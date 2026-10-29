@@ -10,7 +10,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 |---|---|---|---|
 | **0a** | Fondasi Laravel 11, Konfigurasi, `docs/`, Git | 🟢 Selesai | Proyek Laravel 11 terstruktur, konfigurasi `.env`, memori `docs/`, git branch `sprint-0` |
 | **0b** | Pemasang Windows Offline, Mode `--cek`, Docker | 🟢 Selesai | Installer `.exe` Inno Setup, script `--cek`, Docker Compose Jalur D |
-| **1** | Autentikasi, Role RBAC, Layout Antarmuka | ⚪ Belum Dimulai | Login Breeze, 6 role, middleware, seeder akun demo, profil |
+| **1** | Autentikasi, Role RBAC, Layout Antarmuka | 🟢 Selesai | Login Breeze, 6 role, middleware, seeder akun demo, profil |
 | **2** | Master Data Pegawai | ⚪ Belum Dimulai | CRUD Pegawai, unggah foto, import Excel/CSV, seeder 30 dummy |
 | **3** | Registrasi HP & Cetak QR | ⚪ Belum Dimulai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
 | **4** | **Layar Scan P2U, Log & Deteksi Anomali** | ⚪ Belum Dimulai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
@@ -87,7 +87,30 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 4. Catatan Lingkungan & Perintah Pengujian
+## 4. Rincian Sprint 1: Autentikasi, Role RBAC, & Layout Antarmuka
+
+### Tugas Sprint 1:
+- [x] Pasang pustaka autentikasi resmi Laravel Breeze (stack Blade + Alpine.js) selaras dengan arsitektur TALL offline.
+- [x] Implementasikan 6 role pengguna sesuai Brief Bagian 1.5: `super_admin`, `admin_spion`, `petugas_p2u`, `validator`, `pimpinan`, `pegawai`.
+- [x] Daftarkan alias middleware Spatie Permission (`role`, `permission`) pada `bootstrap/app.php`.
+- [x] Rancang layout utama aplikasi dengan sidebar navigasi responsif yang dinamis per role (`resources/views/layouts/app.blade.php`), lencana peran Bahasa Indonesia, dan drawer mobile.
+- [x] Buat database seeder `database/seeders/RoleAndUserSeeder.php` yang menginisialisasi seluruh 6 role dan 1 user demo per role dengan kata sandi terverifikasi.
+- [x] Sediakan halaman manajemen profil pengguna dan ganti kata sandi berbahasa Indonesia formal.
+- [x] Lindungi seluruh rute fungsional dengan middleware role dan terapkan pembatasan laju login (throttling setelah 5 kali gagal).
+- [x] Tulis rangkaian pengujian otomatis fitur `tests/Feature/Auth/AccessControlTest.php` untuk memvalidasi login, throttling, dan respon 403 Forbidden pada akses rute tidak sah.
+
+### Acceptance Criteria Checklist (Sprint 1 / AC M1):
+- [x] Login berhasil menggunakan email/username + password; logout berfungsi normal.
+- [x] Akses URL langsung tanpa izin mengembalikan respons HTTP 403 Forbidden.
+- [x] 5 kali kegagalan login berturut-turut memicu rate limiter (throttle).
+- [x] Seluruh 6 role dapat masuk dan melihat menu sidebar sesuai wewenangnya.
+- [x] Fitur ubah profil dan ubah kata sandi berfungsi normal dengan validasi kata sandi lama.
+- [x] Seluruh antarmuka autentikasi, status sesi, dan pesan kesalahan berbahasa Indonesia formal.
+- [x] Pengujian otomatis Pest lulus 100% (42 passed, 156 assertions).
+
+---
+
+## 5. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)

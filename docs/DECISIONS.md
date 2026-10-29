@@ -182,3 +182,17 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   5. **Bahasa Antarmuka Pemasang Inno Setup:** Tombol dan pesan wizard standar Inno Setup diterjemahkan penuh ke dalam Bahasa Indonesia melalui blok `[Messages]`.
   6. **Suite Pengujian Komprehensif:** Ditambahkan pengujian unit Pest untuk seluruh domain Enums, pengujian query PRAGMA WAL SQLite nyata, serta suite pengujian PowerShell `Deployment.Tests.ps1` (5/5 lulus) untuk memvalidasi skrip deployment secara otomatis.
 - **Alasan:** Menuntaskan seluruh temuan review prioritas sedang dan rendah demi kesempurnaan fondasi aplikasi sebelum memasuki implementasi Sprint 1.
+
+---
+
+### D-015: Arsitektur Autentikasi, Kontrol Akses Berbasis Peran (RBAC), dan Tata Letak Sidebar Dinamis
+- **Tanggal:** 2026-10-30
+- **Status:** Disetujui & Diimplementasikan (Sprint 1)
+- **Sumber Brief:** Bagian 1.5, 3.1, 9 (Sprint 1), AC M1
+- **Keputusan:**
+  1. **Tumpukan Autentikasi Laravel Breeze (Blade + Alpine.js):** Breeze dipasang menggunakan stack Blade + Alpine.js yang selaras dengan arsitektur TALL tanpa ketergantungan framework frontend berat. Seluruh antarmuka autentikasi, status sesi, dan profil diterjemahkan ke dalam Bahasa Indonesia formal.
+  2. **Pengamanan Jalur Registrasi Publik:** Rute pendaftaran mandiri publik (`/register`) dinonaktifkan demi keamanan instalasi lokal Lapas dan dialihkan ke `/login`. Akun petugas diterbitkan secara administratif oleh Super Admin atau database seeder.
+  3. **Penegakan 6 Peran RBAC & Middleware:** 6 role resmi (`super_admin`, `admin_spion`, `petugas_p2u`, `validator`, `pimpinan`, `pegawai`) ditegakkan menggunakan pustaka `spatie/laravel-permission` melalui alias middleware `role`. Percobaan akses langsung ke URL rute di luar wewenang menghasilkan respons 403 Forbidden.
+  4. **Tata Letak Sidebar Dinamis:** Antarmuka aplikasi menggunakan layout sidebar terkelompok secara dinamis sesuai peran aktif pengguna (`@hasanyrole` / `@role`), dilengkapi lencana peran berbahasa Indonesia, penanda rute aktif, dan drawer responsif perangkat mobile.
+  5. **Konfigurasi Database In-Memory untuk Pengujian:** Pengujian otomatis diarahkan menggunakan SQLite `:memory:` pada `phpunit.xml` guna mencegah isu database file locking saat menjalankan transaksi seeder dan rate limiting berulang.
+- **Alasan:** Memenuhi Acceptance Criteria M1 secara menyeluruh dengan perlindungan akses ketat, antarmuka ramah pengguna awam, dan performa pengujian otomatis berkecepatan tinggi.
