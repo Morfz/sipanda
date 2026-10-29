@@ -11,6 +11,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **0a** | Fondasi Laravel 11, Konfigurasi, `docs/`, Git | 🟢 Selesai | Proyek Laravel 11 terstruktur, konfigurasi `.env`, memori `docs/`, git branch `sprint-0` |
 | **0b** | Pemasang Windows Offline, Mode `--cek`, Docker | 🟢 Selesai | Installer `.exe` Inno Setup, script `--cek`, Docker Compose Jalur D |
 | **1** | Autentikasi, Role RBAC, Layout Antarmuka | 🟢 Selesai | Login Breeze, 6 role, middleware, seeder akun demo, profil |
+| **1.1** | Perbaikan Tinjauan PM & Kelola Pengguna (M1) | 🟢 Selesai | Hapus fitur email/self-delete, login multi-identifier, Kelola Pengguna, akses M10 |
 | **2** | Master Data Pegawai | ⚪ Belum Dimulai | CRUD Pegawai, unggah foto, import Excel/CSV, seeder 30 dummy |
 | **3** | Registrasi HP & Cetak QR | ⚪ Belum Dimulai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
 | **4** | **Layar Scan P2U, Log & Deteksi Anomali** | ⚪ Belum Dimulai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
@@ -110,7 +111,36 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 5. Catatan Lingkungan & Perintah Pengujian
+## 5. Rincian Sprint 1.1: Perbaikan Hasil Tinjauan PM & Kelola Pengguna (M1)
+
+### Tugas Sprint 1.1:
+- [x] **Verifikasi & Pelaporan Arsitektur (Bagian A):**
+  - Analisis web server biner Windows (`deploy/windows/src/SpionService.cs` baris 83-94 & `build-installer.ps1` baris 62-86 membuktikan `artisan serve` yang aktif; analisis dampak konkurensi scan/polling/ekspor dan opsi solusi Caddy + `php-cgi`).
+  - Verifikasi build PHP (PHP 8.3.36 ZTS x64 dan pertimbangan beralih ke NTS).
+  - Verifikasi kerahasiaan kata sandi wizard pemasang Inno Setup (`spion-setup.iss` baris 306 argumen `--password`).
+  - Peninjauan `DatabaseSeeder.php` dan `RoleAndUserSeeder.php` serta perlindungan seeding demo di lingkungan produksi (`app()->isProduction()`).
+  - Dukungan multi-identifier login (email, username, NIP).
+- [x] **Pembersihan Fitur Non-Esensial & Keamanan Jaringan Lokal:**
+  - Hapus fitur "hapus akun sendiri" (`destroy` di `ProfileController`, tombol, dan rute DELETE `/profile`). Akun audit tidak pernah dihapus, hanya dinonaktifkan.
+  - Hapus fitur verifikasi email, "lupa kata sandi" lewat email, dan rute publik `/register` beserta controller, view, dan pengujiannya.
+  - Tampilkan bantuan "Hubungi Admin SPION untuk reset kata sandi" di antarmuka login.
+- [x] **Akses Status Sistem (M10):**
+  - Rute `/system/status` dan navigasi sidebar dibuka untuk `super_admin` dan `admin_spion` sesuai spesifikasi M10.
+- [x] **Modul Kelola Pengguna (M1):**
+  - Tambah migrasi kolom `username`, `nip`, `is_active`, dan `must_change_password` pada tabel `users`.
+  - Bangun `UserController` lengkap dengan daftar pengguna, pencarian & filter, form tambah, form edit wewenang peran, toggle status aktif/nonaktif, dan reset kata sandi sementara.
+  - Terapkan batasan peran ketat: `admin_spion` dilarang membuat atau memodifikasi pengguna berkedudukan `super_admin` (403 Forbidden).
+  - Integrasikan pencatatan audit log `spatie/laravel-activitylog` pada seluruh manipulasi akun.
+- [x] **Konfigurasi Git & Keputusan Arsitektur:**
+  - Tambah pengecualian pada `.gitignore` untuk `database/templates/*.xlsx` dan `tests/Fixtures/**`.
+  - Perbarui status keputusan D-009 s.d. D-015 di `docs/DECISIONS.md` menjadi "Diusulkan, menunggu persetujuan PM".
+- [x] **Rangkaian Pengujian Komprehensif:**
+  - Tulis `tests/Feature/UserManagementTest.php` (9 tes baru, 49 assertions).
+  - Total 39 pengujian Pest lulus (171 assertions).
+
+---
+
+## 6. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)

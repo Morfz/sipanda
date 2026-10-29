@@ -4,26 +4,36 @@
         <p class="text-xs text-slate-500 mt-1">Sistem Pengawasan Internal Handphone Pegawai</p>
     </div>
 
-    <!-- Session Status -->
+    <!-- Status Sesi / Flash Message -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
+
+    @if (session('warning'))
+        <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800 flex items-center">
+            <svg class="w-4 h-4 me-2 text-amber-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>{{ session('warning') }}</span>
+        </div>
+    @endif
 
     <form method="POST" action="{{ route('login') }}" class="space-y-4">
         @csrf
 
-        <!-- Email Address -->
+        <!-- Email / Username / NIP -->
         <div>
-            <label for="email" class="block text-sm font-semibold text-slate-700 mb-1">
-                Alamat Email Petugas
+            <label for="login" class="block text-sm font-semibold text-slate-700 mb-1">
+                Alamat Email / Nama Pengguna / NIP
             </label>
-            <input id="email" 
-                   type="email" 
-                   name="email" 
-                   value="{{ old('email') }}" 
+            <input id="login" 
+                   type="text" 
+                   name="login" 
+                   value="{{ old('login', old('email')) }}" 
                    required 
                    autofocus 
                    autocomplete="username"
-                   placeholder="nama@spion.local"
-                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition shadow-sm @error('email') border-rose-500 focus:border-rose-500 focus:ring-rose-100 @enderror">
+                   placeholder="admin@spion.local / NIP"
+                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition shadow-sm @error('login') border-rose-500 focus:border-rose-500 focus:ring-rose-100 @enderror @error('email') border-rose-500 focus:border-rose-500 focus:ring-rose-100 @enderror">
+            <x-input-error :messages="$errors->get('login')" class="mt-1.5" />
             <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
         </div>
 
@@ -33,11 +43,6 @@
                 <label for="password" class="block text-sm font-semibold text-slate-700">
                     Kata Sandi
                 </label>
-                @if (Route::has('password.request'))
-                    <a class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline transition" href="{{ route('password.request') }}">
-                        Lupa kata sandi?
-                    </a>
-                @endif
             </div>
 
             <input id="password" 
@@ -48,6 +53,13 @@
                    placeholder="••••••••••••"
                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition shadow-sm @error('password') border-rose-500 focus:border-rose-500 focus:ring-rose-100 @enderror">
             <x-input-error :messages="$errors->get('password')" class="mt-1.5" />
+        </div>
+
+        <!-- Bantuan Reset Kata Sandi -->
+        <div class="text-right">
+            <p class="text-xs text-slate-500 italic">
+                Hubungi Admin SPION untuk reset kata sandi
+            </p>
         </div>
 
         <!-- Remember Me -->

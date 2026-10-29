@@ -328,6 +328,8 @@ Saat QR dipindai di layar scan:
 - Login dengan username/email + password; logout; ubah password sendiri.
 - ✅ Tiap role hanya melihat menu yang diizinkan; akses URL langsung tanpa izin → 403.
 - ✅ 5 kali gagal login → throttle.
+- **Kelola pengguna** (`super_admin` dan `admin_spion`): daftar, buat akun, ubah role, aktifkan/nonaktifkan, dan **reset kata sandi** (kata sandi sementara, wajib diganti saat login berikutnya). `admin_spion` tidak boleh membuat atau mengubah akun `super_admin`. Akun **tidak pernah dihapus**, hanya dinonaktifkan, agar jejak audit utuh. **Tanpa verifikasi email dan tanpa "lupa kata sandi" lewat email** (jaringan lokal tanpa server email).
+- ✅ Admin dapat membuat akun petugas dan mereset kata sandi tanpa terminal; semua tindakan tercatat di activity log; ada tes otomatis untuk batasan role.
 
 ### M2 — Master pegawai
 - CRUD pegawai, upload foto, aktif/nonaktif, pencarian & filter unit.
@@ -441,6 +443,10 @@ Saat QR dipindai di layar scan:
 ### Sprint 1 — Auth & role
 **Tugas:** Breeze; enam role (Bagian 1.5); middleware per role; layout dengan sidebar menu dinamis; seeder 1 user per role; halaman profil + ganti password.
 **Selesai jika:** AC M1 terpenuhi dan ada tes otomatis untuk hak akses.
+
+### Sprint 1.1 — Perbaikan hasil tinjauan PM (wajib sebelum Sprint 2)
+**Tugas:** (A) verifikasi dan laporkan: web server yang benar-benar dibundel (Caddy atau `artisan serve`), build PHP (ZTS atau NTS), kerahasiaan kata sandi admin di log pemasang, perilaku seeder di lingkungan production, dukungan login dengan username; (B) perbaiki: hapus fitur hapus-akun-sendiri, verifikasi email, dan lupa-kata-sandi lewat email; hapus rute `/register`; halaman Status Sistem dapat diakses `admin_spion` dan `super_admin`; tambahkan **Kelola Pengguna** (Bagian M1); pengecualian `.gitignore` untuk `database/templates/*.xlsx` dan `tests/Fixtures/**`; ubah status keputusan D-009 s.d. D-015 menjadi "Diusulkan" sampai PM menyetujui.
+**Selesai jika:** semua tes lulus, laporan verifikasi lengkap, `docs/` diperbarui, dan **pemasang v1.0.0 lulus uji di VM Windows bersih tanpa internet** (dilaporkan user).
 
 ### Sprint 2 — Master pegawai
 **Tugas:** migrasi + model `employees`; CRUD Livewire; upload foto; import Excel + template unduhan; seeder 30 pegawai dummy.

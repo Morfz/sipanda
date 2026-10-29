@@ -28,6 +28,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if ($request->user()->must_change_password) {
+            return redirect()->route('profile.edit')
+                ->with('warning', 'Kata sandi Anda telah direset. Silakan perbarui kata sandi Anda terlebih dahulu demi keamanan.');
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

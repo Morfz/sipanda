@@ -68,8 +68,11 @@ class InitAdminCommand extends Command
             ['email' => $email],
             [
                 'name' => 'Super Administrator',
+                'username' => 'admin',
                 'password' => Hash::make($password),
                 'email_verified_at' => now(),
+                'is_active' => true,
+                'must_change_password' => false,
             ]
         );
 

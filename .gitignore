@@ -28,6 +28,8 @@
 *.xls
 *.zip
 *.tar.gz
+!database/templates/*.xlsx
+!tests/Fixtures/**
 
 # Storage & Logs
 /storage/*.key

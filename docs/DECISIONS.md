@@ -108,7 +108,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ### D-009: Pemilihan Inno Setup 6 dan Native C# Windows Service Wrapper
 - **Tanggal:** 2026-10-29
-- **Status:** Disetujui & Diimplementasikan (Sprint 0b)
+- **Status:** Diusulkan, menunggu persetujuan PM
 - **Sumber Brief:** Bagian 3.1, 9 (Tugas 2, 5), 9A.3
 - **Keputusan:**
   - Pemasang Windows offline dibangun menggunakan **Inno Setup 6** (arsitektur 64-bit, kompresi LZMA2, wizard 5 langkah Bahasa Indonesia).
@@ -121,7 +121,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ### D-010: Web Server Windows & Logika Deteksi Port Otomatis (Port 80 -> 8080)
 - **Tanggal:** 2026-10-29
-- **Status:** Disetujui & Diimplementasikan (Sprint 0b)
+- **Status:** Diusulkan, menunggu persetujuan PM
 - **Sumber Brief:** Bagian 3.1, 9 (Tugas 4, 5), 9A.3
 - **Keputusan:**
   - Pemasang offline memeriksa ketersediaan Port 80 secara otomatis sebelum instalasi.
@@ -133,7 +133,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ### D-011: Bundel Offline Visual C++ Redistributable 2015–2022 (x64) & Batasan Versi Windows
 - **Tanggal:** 2026-10-29
-- **Status:** Disetujui & Diimplementasikan (Sprint 0b)
+- **Status:** Diusulkan, menunggu persetujuan PM
 - **Sumber Brief:** Bagian 7, 9 (Tugas 5), 9A.3
 - **Keputusan:**
   - Build PHP 8.3 untuk Windows (ZTS Visual C++ 2019 x64) mewajibkan tersedianya **Microsoft Visual C++ 2015–2022 Redistributable (x64)** di mesin target.
@@ -145,7 +145,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ### D-012: Mekanisme Diagnosa Mandiri Anonim & Pemulihan Layanan
 - **Tanggal:** 2026-10-29
-- **Status:** Disetujui & Diimplementasikan (Sprint 0b)
+- **Status:** Diusulkan, menunggu persetujuan PM
 - **Sumber Brief:** Bagian 9A.4, M10
 - **Keputusan:**
   - Disediakan dua skrip pemeliharaan mandiri di Desktop klien:
@@ -158,7 +158,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ### D-013: Penegasan Hardening Pemasang Windows, Sinkronisasi Folder Data, dan Inisialisasi Database
 - **Tanggal:** 2026-10-29
-- **Status:** Disetujui & Diimplementasikan (Sprint 0b - Code Review Hardening)
+- **Status:** Diusulkan, menunggu persetujuan PM
 - **Sumber Brief:** Bagian 0 (Aturan 5, 10), 3.1, 9A.3, 10
 - **Keputusan:**
   1. **Generasi Kunci Aplikasi & Mode Produksi Otomatis:** Skrip build dan installer Windows secara otomatis mengeksekusi `artisan key:generate --force` dan menyetel `APP_ENV=production` serta `APP_DEBUG=false` guna menjamin keamanan instalasi di PC klien bersih.
@@ -172,7 +172,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ### D-014: Penegasan Standar Konvensi Domain, Mode Offline Murni, dan Otomasi Pengujian Deployment
 - **Tanggal:** 2026-10-29
-- **Status:** Disetujui & Diimplementasikan (Sprint 0b - Review Remediation)
+- **Status:** Diusulkan, menunggu persetujuan PM
 - **Sumber Brief:** Bagian 0 (Aturan 4, 9), 3.1, 4, 5, 7, CONVENTIONS Bagian 1, 2, 3
 - **Keputusan:**
   1. **Enums Domain Terstandardisasi:** Disediakan 6 Enum PHP 8.3 (`AnomalyType`, `Direction`, `InspectionResult`, `PhoneStatus`, `UserRole`, `ValidationStatus`) lengkap dengan label formal Bahasa Indonesia di `app/Enums/`.
@@ -187,7 +187,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ### D-015: Arsitektur Autentikasi, Kontrol Akses Berbasis Peran (RBAC), dan Tata Letak Sidebar Dinamis
 - **Tanggal:** 2026-10-30
-- **Status:** Disetujui & Diimplementasikan (Sprint 1)
+- **Status:** Diusulkan, menunggu persetujuan PM
 - **Sumber Brief:** Bagian 1.5, 3.1, 9 (Sprint 1), AC M1
 - **Keputusan:**
   1. **Tumpukan Autentikasi Laravel Breeze (Blade + Alpine.js):** Breeze dipasang menggunakan stack Blade + Alpine.js yang selaras dengan arsitektur TALL tanpa ketergantungan framework frontend berat. Seluruh antarmuka autentikasi, status sesi, dan profil diterjemahkan ke dalam Bahasa Indonesia formal.

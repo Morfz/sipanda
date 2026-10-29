@@ -101,7 +101,7 @@ test('validator dan super_admin dapat mengakses validasi harian, peran lain 403'
     $this->actingAs($operator)->get('/validations')->assertStatus(403);
 });
 
-test('hanya super_admin yang dapat mengakses status sistem dan diagnosa m10, peran lain 403', function () {
+test('super_admin dan admin_spion dapat mengakses status sistem dan diagnosa m10, peran lain 403', function () {
     $superAdmin = User::where('email', 'admin@spion.local')->first();
     $operator = User::where('email', 'operator@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
@@ -109,9 +109,9 @@ test('hanya super_admin yang dapat mengakses status sistem dan diagnosa m10, per
 
     // Diizinkan: 200 OK
     $this->actingAs($superAdmin)->get('/system/status')->assertStatus(200);
+    $this->actingAs($operator)->get('/system/status')->assertStatus(200);
 
     // Ditolak: 403 Forbidden
-    $this->actingAs($operator)->get('/system/status')->assertStatus(403);
     $this->actingAs($validator)->get('/system/status')->assertStatus(403);
     $this->actingAs($p2u)->get('/system/status')->assertStatus(403);
 });

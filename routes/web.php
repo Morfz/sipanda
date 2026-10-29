@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,13 +19,12 @@ Route::get('/', function () {
 // Dashboard Utama (Semua Role Terautentikasi)
 Route::get('/dashboard', function () {
     return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware('auth')->name('dashboard');
 
 // Rute Profil Pengguna & Ganti Password (Semua Role)
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 // Rute Pos Jaga P2U: Scan Handphone (Role: super_admin, petugas_p2u)
@@ -39,6 +39,15 @@ Route::middleware(['auth', 'role:super_admin|petugas_p2u'])->group(function () {
 
 // Rute Data Master Pegawai & Registrasi HP (Role: super_admin, admin_spion)
 Route::middleware(['auth', 'role:super_admin|admin_spion'])->group(function () {
+    // Kelola Pengguna Sistem (M1)
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+    Route::post('/users', [UserController::class, 'store'])->name('users.store');
+    Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+    Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+
     Route::get('/employees', function () {
         return view('placeholder', [
             'title' => 'Master Data Pegawai Lapas',
@@ -74,8 +83,8 @@ Route::middleware(['auth', 'role:super_admin|admin_spion|validator|pimpinan'])->
     })->name('logs');
 });
 
-// Rute Pemeliharaan Sistem & Diagnosa (M10) (Role: super_admin)
-Route::middleware(['auth', 'role:super_admin'])->group(function () {
+// Rute Pemeliharaan Sistem & Diagnosa (M10) (Role: super_admin, admin_spion)
+Route::middleware(['auth', 'role:super_admin|admin_spion'])->group(function () {
     Route::get('/system/status', function () {
         return view('placeholder', [
             'title' => 'Status Sistem & Diagnosa Mandiri (M10)',

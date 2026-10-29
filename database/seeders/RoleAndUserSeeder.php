@@ -33,57 +33,78 @@ class RoleAndUserSeeder extends Seeder
             Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
         }
 
-        // 2. Buat 1 user demo per role
+        // 2. Buat akun demo HANYA di lingkungan non-production (local/testing/development)
+        if (app()->isProduction()) {
+            return;
+        }
+
+        $defaultPassword = Hash::make('PasswordSPION2026!');
+
         $demoUsers = [
             [
                 'name' => 'Super Administrator (IT)',
+                'username' => 'superadmin',
+                'nip' => '198001012005011001',
                 'email' => 'admin@spion.local',
-                'password' => 'PasswordSPION2026!',
+                'password' => $defaultPassword,
                 'role' => UserRole::SUPER_ADMIN->value,
             ],
             [
                 'name' => 'Admin Operator SPION',
+                'username' => 'operator',
+                'nip' => '198502022008011002',
                 'email' => 'operator@spion.local',
-                'password' => 'PasswordSPION2026!',
+                'password' => $defaultPassword,
                 'role' => UserRole::ADMIN_SPION->value,
             ],
             [
                 'name' => 'Petugas Pos Jaga P2U',
+                'username' => 'p2u',
+                'nip' => '199003032012011003',
                 'email' => 'p2u@spion.local',
-                'password' => 'PasswordSPION2026!',
+                'password' => $defaultPassword,
                 'role' => UserRole::PETUGAS_P2U->value,
             ],
             [
                 'name' => 'Ka. KPLP (Validator Harian)',
+                'username' => 'validator',
+                'nip' => '198804042010011004',
                 'email' => 'validator@spion.local',
-                'password' => 'PasswordSPION2026!',
+                'password' => $defaultPassword,
                 'role' => UserRole::VALIDATOR->value,
             ],
             [
                 'name' => 'Kalapas Cirebon (Pimpinan)',
+                'username' => 'kalapas',
+                'nip' => '197505051998011005',
                 'email' => 'kalapas@spion.local',
-                'password' => 'PasswordSPION2026!',
+                'password' => $defaultPassword,
                 'role' => UserRole::PIMPINAN->value,
             ],
             [
                 'name' => 'Pegawai Lapas Contoh',
+                'username' => 'pegawai',
+                'nip' => '199506062018011006',
                 'email' => 'pegawai@spion.local',
-                'password' => 'PasswordSPION2026!',
+                'password' => $defaultPassword,
                 'role' => UserRole::PEGAWAI->value,
             ],
         ];
 
         foreach ($demoUsers as $userData) {
+            $role = $userData['role'];
+            unset($userData['role']);
+
             $user = User::updateOrCreate(
                 ['email' => $userData['email']],
-                [
-                    'name' => $userData['name'],
-                    'password' => Hash::make($userData['password']),
+                array_merge($userData, [
                     'email_verified_at' => now(),
-                ]
+                    'is_active' => true,
+                    'must_change_password' => false,
+                ])
             );
 
-            $user->syncRoles([$userData['role']]);
+            $user->syncRoles([$role]);
         }
     }
 }

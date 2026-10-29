@@ -9,10 +9,6 @@
         </p>
     </header>
 
-    <form id="send-verification" method="post" action="{{ route('verification.send') }}">
-        @csrf
-    </form>
-
     <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-5">
         @csrf
         @method('patch')
@@ -41,21 +37,6 @@
                    value="{{ old('email', $user->email) }}" 
                    required autocomplete="username">
             <x-input-error class="mt-1.5" :messages="$errors->get('email')" />
-
-            @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
-                <div class="mt-2 text-xs text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
-                    <p>Alamat email Anda belum terverifikasi.</p>
-                    <button form="send-verification" class="underline text-indigo-600 font-semibold hover:text-indigo-800 mt-1">
-                        Kirim ulang tautan verifikasi email.
-                    </button>
-
-                    @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-xs text-emerald-600">
-                            Tautan verifikasi baru telah dikirimkan ke alamat email Anda.
-                        </p>
-                    @endif
-                </div>
-            @endif
         </div>
 
         <div class="flex items-center gap-4 pt-2">

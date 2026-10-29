@@ -20,12 +20,5 @@
                 @include('profile.partials.update-password-form')
             </div>
         </div>
-
-        <!-- Hapus Akun (Hanya ditampilkan bila diizinkan) -->
-        <div class="p-6 sm:p-8 bg-white border border-slate-200/80 shadow-sm rounded-2xl">
-            <div class="max-w-xl">
-                @include('profile.partials.delete-user-form')
-            </div>
-        </div>
     </div>
 </x-app-layout>
