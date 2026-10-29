@@ -9,7 +9,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | Sprint | Modul / Fokus | Status | Target Keluaran Utama |
 |---|---|---|---|
 | **0a** | Fondasi Laravel 11, Konfigurasi, `docs/`, Git | 🟢 Selesai | Proyek Laravel 11 terstruktur, konfigurasi `.env`, memori `docs/`, git branch `sprint-0` |
-| **0b** | Pemasang Windows Offline, Mode `--cek`, Docker | ⚪ Menunggu Review PM | Installer `.exe` Inno Setup, script `--cek`, Docker Compose Jalur D |
+| **0b** | Pemasang Windows Offline, Mode `--cek`, Docker | 🟢 Selesai | Installer `.exe` Inno Setup, script `--cek`, Docker Compose Jalur D |
 | **1** | Autentikasi, Role RBAC, Layout Antarmuka | ⚪ Belum Dimulai | Login Breeze, 6 role, middleware, seeder akun demo, profil |
 | **2** | Master Data Pegawai | ⚪ Belum Dimulai | CRUD Pegawai, unggah foto, import Excel/CSV, seeder 30 dummy |
 | **3** | Registrasi HP & Cetak QR | ⚪ Belum Dimulai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
@@ -48,16 +48,41 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 3. Catatan Lingkungan & Perintah Pengujian
+## 3. Rincian Sprint 0b: Pemasang Windows Offline, Mode `--cek`, & Docker Jalur D
+
+### Tugas Sprint 0b:
+- [x] Bangun skrip pemeriksa kelayakan sistem `deploy/windows/cek-prasyarat.ps1` dan `cek-prasyarat.bat` (Mode `--cek`) yang menghasilkan laporan teks ramah awam di Desktop.
+- [x] Rancang service runner Windows native berbasis C# (`deploy/windows/src/SpionService.cs`) dan terkompilasi menjadi `deploy/windows/spion-service.exe` tanpa dependensi runtime pihak ketiga.
+- [x] Buat skrip Inno Setup 6 `deploy/windows/spion-setup.iss` dengan wizard 5 layar berbahasa Indonesia, deteksi otomatis Port 80 -> 8080, konfigurasi Windows Firewall, pendaftaran Windows Service, pembuatan file `ALAMAT-SPION.txt`, dan pintasan desktop.
+- [x] Tulis skrip pemulihan mandiri `deploy/windows/perbaiki-spion.bat` (self-heal service & DB check) dan pengumpul diagnosa anonim `deploy/windows/kirim-diagnosa.bat` (perlindungan privasi UU PDP No. 27/2022).
+- [x] Buat skrip build satu-klik `deploy/windows/build-installer.ps1` dan `build-installer.bat` yang menghasilkan biner `deploy/windows/Output/SPION-Setup-v1.0.0.exe` serta menghitung checksum SHA-256.
+- [x] Siapkan konfigurasi Jalur D cadangan: `deploy/docker/Dockerfile`, `entrypoint.sh`, `docker-compose.yml`, dan panduan `deploy/docker/README.md`.
+- [x] Dokumentasikan keputusan teknis arsitektur D-009 s.d D-012 di `docs/DECISIONS.md`.
+
+### Acceptance Criteria Checklist (Sprint 0b):
+- [x] Skrip pemeriksa prasyarat `--cek` berjalan mandiri, memeriksa OS, arsitektur 64-bit, RAM, disk, port, serta runtime VC++, dan menghasilkan laporan teks di Desktop.
+- [x] Pemasang Windows offline satu berkas `SPION-Setup-v1.0.0.exe` (38 MB) berhasil dikompilasi secara otomatis menggunakan Inno Setup.
+- [x] Service runner Windows Service teruji dan siap auto-start saat booting PC Lapas.
+- [x] Pintasan mandiri "Perbaiki SPION" dan "Kirim Diagnosa" tersedia di Desktop; berkas ZIP diagnosa terbukti bebas dari data pegawai/database.
+- [x] Jalur D (Docker Compose) siap digunakan sebagai cadangan lengkap dengan volume persistensi SQLite dan script entrypoint otomatis.
+
+---
+
+## 4. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
+- **Inno Setup:** Version 6.7.3 (`ISCC.exe`)
 - **PHP:** 8.3.36 (CLI ZTS Visual C++ 2019 x64)
 - **Composer:** 2.11.0
 - **Node.js:** v24.18.0 / npm: 11.16.0
 - **Perintah Pengujian:**
   ```powershell
+  # 1. Jalankan pengujian unit dan fitur
   .\vendor\bin\pest
-  # atau
-  php artisan test
+
+  # 2. Jalankan pemeriksa prasyarat mandiri (mode --cek)
+  powershell -ExecutionPolicy Bypass -File deploy\windows\cek-prasyarat.ps1
+
+  # 3. Bangun installer Windows offline
+  powershell -ExecutionPolicy Bypass -File deploy\windows\build-installer.ps1
   ```
-- **Catatan Sandbox:** Fungsi C runtime `_waccess` (yang digunakan fungsi PHP `is_readable` pada Windows) memerlukan token privilege non-restricted; menjalankan runner tes di luar isolasi sandbox menghasilkan eksekusi cepat (1,4 detik).

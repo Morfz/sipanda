@@ -1,0 +1,202 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.ServiceProcess;
+using System.Threading;
+
+namespace Spion.WindowsService
+{
+    public class SpionService : ServiceBase
+    {
+        public const string ServiceNameString = "SPIONService";
+        public const string DisplayNameString = "SPION — Sistem Pengawasan Internal Handphone";
+        private Process _workerProcess;
+        private Thread _monitorThread;
+        private bool _isStopping = false;
+
+        public SpionService()
+        {
+            this.ServiceName = ServiceNameString;
+            this.CanStop = true;
+            this.CanShutdown = true;
+        }
+
+        protected override void OnStart(string[] args)
+        {
+            _isStopping = false;
+            _monitorThread = new Thread(WorkerLoop)
+            {
+                IsBackground = true
+            };
+            _monitorThread.Start();
+            Log("[INFO] SPION Windows Service berhasil dimulai.");
+        }
+
+        protected override void OnStop()
+        {
+            _isStopping = true;
+            StopWorkerProcess();
+            Log("[INFO] SPION Windows Service telah dihentikan.");
+        }
+
+        protected override void OnShutdown()
+        {
+            OnStop();
+        }
+
+        private void WorkerLoop()
+        {
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string phpExe = Path.Combine(baseDir, "php", "php.exe");
+            if (!File.Exists(phpExe))
+            {
+                phpExe = "php.exe";
+            }
+
+            int port = 80;
+            string portFile = Path.Combine(baseDir, "port.txt");
+            if (File.Exists(portFile))
+            {
+                int.TryParse(File.ReadAllText(portFile).Trim(), out port);
+            }
+            if (port <= 0) port = 80;
+
+            string arguments = string.Format("artisan serve --host=0.0.0.0 --port={0}", port);
+
+            while (!_isStopping)
+            {
+                try
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo
+                    {
+                        FileName = phpExe,
+                        Arguments = arguments,
+                        WorkingDirectory = baseDir,
+                        CreateNoWindow = true,
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+
+                    _workerProcess = new Process { StartInfo = psi };
+                    _workerProcess.OutputDataReceived += (s, e) => { if (e.Data != null) Log("[OUT] " + e.Data); };
+                    _workerProcess.ErrorDataReceived += (s, e) => { if (e.Data != null) Log("[ERR] " + e.Data); };
+
+                    _workerProcess.Start();
+                    _workerProcess.BeginOutputReadLine();
+                    _workerProcess.BeginErrorReadLine();
+
+                    Log(string.Format("[INFO] Server web SPION berjalan di port {0} (PID: {1})", port, _workerProcess.Id));
+
+                    _workerProcess.WaitForExit();
+
+                    if (!_isStopping)
+                    {
+                        Log("[WARN] Server web terhenti tiba-tiba. Memulai ulang dalam 5 detik...");
+                        Thread.Sleep(5000);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log("[ERROR] Galat pada service runner: " + ex.Message);
+                    Thread.Sleep(10000);
+                }
+            }
+        }
+
+        private void StopWorkerProcess()
+        {
+            try
+            {
+                if (_workerProcess != null && !_workerProcess.HasExited)
+                {
+                    _workerProcess.Kill();
+                    _workerProcess.Dispose();
+                    _workerProcess = null;
+                }
+            }
+            catch {}
+        }
+
+        private static void Log(string message)
+        {
+            try
+            {
+                string logDir = @"C:\SPION-Data\logs";
+                if (!Directory.Exists(logDir))
+                {
+                    Directory.CreateDirectory(logDir);
+                }
+                string logFile = Path.Combine(logDir, "service.log");
+                string line = string.Format("[{0:yyyy-MM-dd HH:mm:ss}] {1}{2}", DateTime.Now, message, Environment.NewLine);
+                File.AppendAllText(logFile, line);
+            }
+            catch {}
+        }
+
+        public static void Main(string[] args)
+        {
+            if (args.Length > 0)
+            {
+                string cmd = args[0].ToLower().TrimStart('-', '/');
+                string exePath = Process.GetCurrentProcess().MainModule.FileName;
+
+                switch (cmd)
+                {
+                    case "install":
+                        RunCmd("sc.exe", string.Format("create \"{0}\" binPath= \"\\\"{1}\\\"\" start= auto DisplayName= \"{2}\"", ServiceNameString, exePath, DisplayNameString));
+                        RunCmd("sc.exe", string.Format("failure \"{0}\" reset= 3600 actions= restart/5000/restart/10000/restart/60000", ServiceNameString));
+                        Console.WriteLine("Layanan SPION berhasil didaftarkan sebagai Windows Service.");
+                        return;
+
+                    case "uninstall":
+                        RunCmd("sc.exe", string.Format("stop \"{0}\"", ServiceNameString));
+                        RunCmd("sc.exe", string.Format("delete \"{0}\"", ServiceNameString));
+                        Console.WriteLine("Layanan SPION berhasil dihapus dari Windows Service.");
+                        return;
+
+                    case "start":
+                        RunCmd("sc.exe", string.Format("start \"{0}\"", ServiceNameString));
+                        Console.WriteLine("Perintah start dikirimkan ke Windows Service.");
+                        return;
+
+                    case "stop":
+                        RunCmd("sc.exe", string.Format("stop \"{0}\"", ServiceNameString));
+                        Console.WriteLine("Perintah stop dikirimkan ke Windows Service.");
+                        return;
+
+                    case "run":
+                    case "console":
+                        // Jalankan langsung di console untuk debugging
+                        SpionService directService = new SpionService();
+                        directService.OnStart(args);
+                        Console.WriteLine("SPION berjalan di konsol. Tekan ENTER untuk keluar...");
+                        Console.ReadLine();
+                        directService.OnStop();
+                        return;
+                }
+            }
+
+            // Dijalankan oleh Windows Service Control Manager
+            ServiceBase.Run(new SpionService());
+        }
+
+        private static void RunCmd(string exe, string arguments)
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo(exe, arguments)
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                };
+                Process p = Process.Start(psi);
+                p.WaitForExit();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Galat eksekusi: " + ex.Message);
+            }
+        }
+    }
+}

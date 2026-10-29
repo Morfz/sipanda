@@ -47,6 +47,7 @@
 
 # Builds & Installers
 /deploy/windows/Output/*
+/deploy/windows/bundle/*
 /deploy/windows/*.exe
 *.exe
 

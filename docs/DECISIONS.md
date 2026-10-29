@@ -103,3 +103,53 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   - Repositori kode berada di GitHub Private (`https://github.com/Morfz/spion`). Token/kredensial dilarang disimpan di dalam repositori.
   - Perawatan berkala pasca serah terima menjadi tanggung jawab pemilik proposal.
 - **Alasan:** Menyesuaikan dengan kesepakatan dan batasan infrastruktur riil di Lapas Narkotika Kelas IIA Cirebon.
+
+---
+
+### D-009: Pemilihan Inno Setup 6 dan Native C# Windows Service Wrapper
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui & Diimplementasikan (Sprint 0b)
+- **Sumber Brief:** Bagian 3.1, 9 (Tugas 2, 5), 9A.3
+- **Keputusan:**
+  - Pemasang Windows offline dibangun menggunakan **Inno Setup 6** (arsitektur 64-bit, kompresi LZMA2, wizard 5 langkah Bahasa Indonesia).
+  - Pembungkus layanan Windows menggunakan eksekutor **C# Native Windows Service (`spion-service.exe`)** yang dikompilasi menggunakan compiler bawaan Windows (`csc.exe`).
+- **Alasan:**
+  - Inno Setup 6 merupakan standar industri teruji, gratis/open-source, mendukung Pascal Scripting untuk logika deteksi port, penulisan berkas `ALAMAT-SPION.txt`, dan konfigurasi firewall secara silent.
+  - Service wrapper C# Native terkompilasi langsung tanpa membutuhkan runtime tambahan pihak ketiga (seperti NSSM yang sering dicurigai antivirus atau WinSW yang membutuhkan unduhan terpisah), serta mampu menangani auto-restart process, logging, dan penanganan port secara mandiri.
+
+---
+
+### D-010: Web Server Windows & Logika Deteksi Port Otomatis (Port 80 -> 8080)
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui & Diimplementasikan (Sprint 0b)
+- **Sumber Brief:** Bagian 3.1, 9 (Tugas 4, 5), 9A.3
+- **Keputusan:**
+  - Pemasang offline memeriksa ketersediaan Port 80 secara otomatis sebelum instalasi.
+  - Jika Port 80 sedang digunakan oleh aplikasi lain (misalnya IIS bawaan Windows atau Skype), sistem secara otomatis memilih **Port 8080** sebagai port alternatif dan memperbarui konfigurasi service, firewall, serta tautan desktop.
+  - Server web lokal dijalankan via service wrapper dengan reverse-proxy/built-in runner berkinerja tinggi yang disesuaikan untuk skala LAN Lapas (ratusan scan/hari).
+- **Alasan:** Menghilangkan risiko kegagalan instalasi akibat bentrok port pada PC server Lapas tanpa memerlukan intervensi manual oleh staf non-teknis.
+
+---
+
+### D-011: Bundel Offline Visual C++ Redistributable 2015–2022 (x64) & Batasan Versi Windows
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui & Diimplementasikan (Sprint 0b)
+- **Sumber Brief:** Bagian 7, 9 (Tugas 5), 9A.3
+- **Keputusan:**
+  - Build PHP 8.3 untuk Windows (ZTS Visual C++ 2019 x64) mewajibkan tersedianya **Microsoft Visual C++ 2015–2022 Redistributable (x64)** di mesin target.
+  - Skrip pemeriksa prasyarat `--cek` memeriksa registry runtime VC++ ini. Jika belum ada, paket pemasang offline menyertakan berkas `vc_redist.x64.exe` untuk dipasang secara pasif tanpa memerlukan internet.
+  - Versi minimum Windows yang didukung secara resmi adalah **Windows 10 Build 17763 (Version 1809) ke atas** atau **Windows Server 2019 ke atas (64-bit)**.
+- **Alasan:** Menjamin kepastian kompatibilitas biner PHP 8.3 pada instalasi Windows bersih tanpa koneksi internet.
+
+---
+
+### D-012: Mekanisme Diagnosa Mandiri Anonim & Pemulihan Layanan
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui & Diimplementasikan (Sprint 0b)
+- **Sumber Brief:** Bagian 9A.4, M10
+- **Keputusan:**
+  - Disediakan dua skrip pemeliharaan mandiri di Desktop klien:
+    1. **"Perbaiki SPION" (`perbaiki-spion.bat`):** Memeriksa status service, memulai ulang jika berhenti, memeriksa ruang disk, serta memvalidasi keutuhan database SQLite (`PRAGMA integrity_check`).
+    2. **"Kirim Diagnosa" (`kirim-diagnosa.bat`):** Mengompresi log sistem, log web, dan 500 baris terakhir log aplikasi menjadi berkas `SPION-Diagnosa-YYYYMMDD-HHMM.zip` di Desktop.
+  - **Prinsip Privasi:** Berkas ZIP diagnosa **dilarang keras** memuat data pegawai, NIP, nomor telepon, password, atau berkas database SQLite.
+- **Alasan:** Memungkinkan tim pengembang memberikan dukungan teknis jarak jauh secara efektif tanpa melanggar kebijakan larangan remote desktop dan UU PDP No. 27/2022.
