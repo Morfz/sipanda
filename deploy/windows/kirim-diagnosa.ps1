@@ -54,11 +54,11 @@ $infoLines = @(
     "Status Layanan:"
 )
 
-$service = Get-Service -Name "SPIONService" -ErrorAction SilentlyContinue
+$service = Get-Service -Name "SPION-Web" -ErrorAction SilentlyContinue
 if ($service) {
-    $infoLines += "  - SPIONService : $($service.Status)"
+    $infoLines += "  - SPION-Web (Apache 2.4) : $($service.Status)"
 } else {
-    $infoLines += "  - SPIONService : Tidak terdaftar sebagai Windows Service"
+    $infoLines += "  - SPION-Web (Apache 2.4) : Tidak terdaftar sebagai Windows Service"
 }
 
 # Periksa Disk
@@ -96,11 +96,16 @@ if (Test-Path $serviceLog) {
         Out-File -FilePath "$tempFolder\service.log" -Encoding UTF8 -Force
 }
 
-# 5. Salin Log Web Server (Caddy/Nginx)
-$webLog = "$DataDir\logs\webserver.log"
-if (Test-Path $webLog) {
-    Get-Content -Path $webLog -Tail 200 -ErrorAction SilentlyContinue |
-        Out-File -FilePath "$tempFolder\webserver.log" -Encoding UTF8 -Force
+# 5. Salin Log Web Server Apache & PHP Error Log
+$apacheErrorLog = "$DataDir\logs\apache-error.log"
+if (Test-Path $apacheErrorLog) {
+    Get-Content -Path $apacheErrorLog -Tail 200 -ErrorAction SilentlyContinue |
+        Out-File -FilePath "$tempFolder\apache-error.log" -Encoding UTF8 -Force
+}
+$phpErrorLog = "$DataDir\logs\php-error.log"
+if (Test-Path $phpErrorLog) {
+    Get-Content -Path $phpErrorLog -Tail 200 -ErrorAction SilentlyContinue |
+        Out-File -FilePath "$tempFolder\php-error.log" -Encoding UTF8 -Force
 }
 
 # 6. Kompresi ke ZIP

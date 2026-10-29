@@ -6,7 +6,7 @@
 .env
 .env.backup
 .env.*
-!.env.example
+!/.env.example
 /auth.json
 
 # Database & SQLite Files
@@ -48,8 +48,9 @@
 .phpactor.json
 
 # Builds & Installers
-/deploy/windows/Output/*
-/deploy/windows/bundle/*
+/deploy/windows/Output/
+/deploy/windows/bundle/
+/deploy/windows/vendor/
 /deploy/windows/*.exe
 *.exe
 

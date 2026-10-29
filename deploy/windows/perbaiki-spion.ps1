@@ -10,7 +10,7 @@
 [CmdletBinding()]
 param (
     [string]$DataDir = "C:\SPION-Data",
-    [string]$ServiceName = "SPIONService"
+    [string]$ServiceName = "SPION-Web"
 )
 
 # Baca lokasi data dinamis jika terdaftar di datadir.txt

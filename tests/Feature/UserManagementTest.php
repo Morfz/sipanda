@@ -179,6 +179,33 @@ test('reset kata sandi menghasilkan sandi sementara dan mewajibkan ganti sandi s
     expect($pegawai->fresh()->must_change_password)->toBeFalse();
 });
 
+test('log aktivitas kelola pengguna tidak pernah menyimpan kata sandi sementara maupun hash kata sandi', function () {
+    $superAdmin = User::where('email', 'admin@spion.local')->first();
+    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+
+    $secretTemp = 'RahasiaSuperKetat2026!';
+
+    // Reset sandi
+    $this->actingAs($superAdmin)
+        ->post(route('users.reset-password', $pegawai), [
+            'temporary_password' => $secretTemp,
+        ]);
+
+    $allActivities = Activity::where('subject_id', $pegawai->id)->get();
+    expect($allActivities)->not->toBeEmpty();
+
+    foreach ($allActivities as $act) {
+        $encoded = json_encode($act->toArray());
+        // Tidak boleh memuat teks polos kata sandi
+        expect($encoded)->not->toContain($secretTemp);
+        // Tidak boleh memuat hash password baru di deskripsi atau properti log
+        expect($act->description)->not->toContain('$2y$');
+        if (isset($act->properties['attributes']['password'])) {
+            throw new \Exception('Hash password terdeteksi disimpan di properti activity log!');
+        }
+    }
+});
+
 test('login dapat dilakukan menggunakan username atau NIP', function () {
     $pegawai = User::where('email', 'pegawai@spion.local')->first();
     $pegawai->update([

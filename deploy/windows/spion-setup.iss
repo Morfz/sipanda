@@ -9,7 +9,6 @@
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "Lapas Narkotika Kelas IIA Cirebon"
 #define MyAppURL "https://lapascirebon.kemenkumham.go.id"
-#define MyAppExeName "spion-service.exe"
 
 [Setup]
 AppId={{E68A91F2-7A1B-4C2E-8A95-46D98C1234AB}
@@ -43,7 +42,7 @@ Name: "indonesian"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
 indonesian.WelcomeLabel1=Selamat Datang di Pemasang SPION
-indonesian.WelcomeLabel2=Sistem Pengawasan Internal Handphone Pegawai%nLembaga Pemasyarakatan Narkotika Kelas IIA Cirebon.%n%nPemasang ini akan menyiapkan aplikasi web lokal, runtime PHP, basis data SQLite (mode WAL), dan layanan Windows Service secara otomatis dan offline.
+indonesian.WelcomeLabel2=Sistem Pengawasan Internal Handphone Pegawai%nLembaga Pemasyarakatan Narkotika Kelas IIA Cirebon.%n%nPemasang ini akan menyiapkan aplikasi web lokal, web server Apache 2.4, modul PHP 8.3 ZTS, basis data SQLite (mode WAL), Task Scheduler, dan layanan Windows Service secara otomatis dan offline.
 indonesian.ButtonNext=&Lanjut >
 indonesian.ButtonBack=< &Kembali
 indonesian.ButtonInstall=&Pasang
@@ -58,11 +57,11 @@ indonesian.SelectDirBrowseLabel=Untuk melanjutkan, klik Lanjut. Jika Anda ingin 
 indonesian.ReadyLabel1=Pemasang siap memulai proses instalasi SPION di komputer server Lapas.
 indonesian.ReadyLabel2a=Klik Pasang untuk memulai instalasi.
 indonesian.FinishedHeadingLabel=Pemasangan SPION Selesai
-indonesian.FinishedLabelNoIcons=Aplikasi SPION telah berhasil dipasang di komputer Anda.%nLayanan Windows Service SPION telah diaktifkan secara otomatis.
+indonesian.FinishedLabelNoIcons=Aplikasi SPION telah berhasil dipasang di komputer Anda.%nLayanan Windows Service SPION-Web (Apache 2.4) dan Task Scheduler telah diaktifkan secara otomatis.
 indonesian.ClickFinish=Klik Selesai untuk menutup panduan pemasangan.
 
 [Files]
-; Seluruh berkas aplikasi SPION
+; Seluruh berkas aplikasi SPION (termasuk apache dan php)
 Source: "bundle\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Skrip utilitas mandiri
 Source: "cek-prasyarat.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
@@ -88,95 +87,151 @@ Name: "{autoprograms}\SPION\Kirim Diagnosa"; Filename: "{app}\tools\kirim-diagno
 Name: "{autoprograms}\SPION\Hapus SPION (Uninstall)"; Filename: "{uninstallexe}"
 
 [Run]
-; Registrasi & Jalankan Windows Service
-Filename: "{app}\{#MyAppExeName}"; Parameters: "install"; Flags: runhidden; StatusMsg: "Mendaftarkan Windows Service SPION..."
-Filename: "{app}\{#MyAppExeName}"; Parameters: "start"; Flags: runhidden; StatusMsg: "Memulai layanan web SPION..."
 ; Buka browser pada akhir instalasi bila dipilih
 Filename: "{code:GetAppUrl}"; Flags: shellexec postinstall nowait skipifsilent; Description: "Buka SPION di Peramban Web Sekarang"
 
 [UninstallRun]
-Filename: "{app}\{#MyAppExeName}"; Parameters: "stop"; Flags: runhidden
-Filename: "{app}\{#MyAppExeName}"; Parameters: "uninstall"; Flags: runhidden
+; Hentikan dan hapus layanan Windows Service SPION-Web
+Filename: "net.exe"; Parameters: "stop SPION-Web"; Flags: runhidden
+Filename: "{app}\apache\bin\httpd.exe"; Parameters: "-k uninstall -n SPION-Web"; Flags: runhidden
+; Hapus Task Scheduler
+Filename: "schtasks.exe"; Parameters: "/Delete /TN ""SPION-Scheduler"" /F"; Flags: runhidden
+Filename: "schtasks.exe"; Parameters: "/Delete /TN ""SPION-Backup-Harian"" /F"; Flags: runhidden
 
-; ===============================================================================
-; PASCAL SCRIPTING LOGIC
-; ===============================================================================
 [Code]
 var
   ConfigPage: TInputQueryWizardPage;
   DataDirPage: TInputDirWizardPage;
+  PortPage: TOutputMsgWizardPage;
   DetectedPort: Integer;
   DetectedIP: String;
   SelectedDataDir: String;
 
-// Deteksi apakah Port tertentu sedang aktif
-function IsPortActive(Port: Integer): Boolean;
-var
-  ResultCode: Integer;
-  Command: String;
+// Konversi path Windows ke forward slash (standar Apache)
+function ToForwardSlash(Path: String): String;
 begin
-  Command := Format('powershell -Command "try { $t = New-Object System.Net.Sockets.TcpClient; $t.Connect(''127.0.0.1'', %d); $t.Close(); exit 0 } catch { exit 1 }"', [Port]);
-  Exec('cmd.exe', '/C ' + Command, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Result := (ResultCode = 0);
+  Result := Path;
+  StringChange(Result, '\', '/');
 end;
 
-// Dapatkan IP LAN Lokal
-function QueryLocalIP(): String;
+// Fungsi deteksi ketersediaan port
+function IsPortInUse(Port: Integer): Boolean;
 var
   ResultCode: Integer;
   TempFile: String;
   Lines: TArrayOfString;
 begin
-  TempFile := ExpandConstant('{tmp}\local_ip.txt');
-  Exec('cmd.exe', '/C powershell -Command "[System.Net.Dns]::GetHostAddresses([System.Net.Dns]::GetHostName()) | Where-Object { $_.AddressFamily -eq ''InterNetwork'' -and $_.IPAddressToString -notlike ''127.*'' } | Select-Object -ExpandProperty IPAddressToString -First 1 | Out-File -FilePath ''' + TempFile + ''' -Encoding ascii"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  
-  if FileExists(TempFile) and LoadStringsFromFile(TempFile, Lines) and (GetArrayLength(Lines) > 0) then
-    Result := Trim(Lines[0])
-  else
-    Result := '127.0.0.1';
+  Result := False;
+  TempFile := ExpandConstant('{tmp}\port_check.txt');
+  Exec('cmd.exe', Format('/c netstat -ano | findstr /R /C:":%d " > "%s"', [Port, TempFile]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  if FileExists(TempFile) then
+  begin
+    if LoadStringsFromFile(TempFile, Lines) then
+      Result := (GetArrayLength(Lines) > 0);
+    DeleteFile(TempFile);
+  end;
 end;
 
-// Mode --cek via Command Line
-function CheckPrerequisitesCli(): Boolean;
+// Dapatkan alamat IP LAN utama
+function GetLocalIPAddress(): String;
 var
   ResultCode: Integer;
+  TempFile: String;
+  Lines: TArrayOfString;
+  I, P: Integer;
+  Line: String;
 begin
-  Result := True;
-  if WizardIsTaskSelected('cek') or (Pos('/cek', Lowercase(GetCmdTail)) > 0) then
+  Result := '127.0.0.1';
+  TempFile := ExpandConstant('{tmp}\ip_check.txt');
+  Exec('cmd.exe', Format('/c powershell -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch ''Loopback|vEthernet|Virtual'' -and $_.IPAddress -notlike ''169.254*'' } | Select-Object -First 1).IPAddress" > "%s"', [TempFile]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  if FileExists(TempFile) then
   begin
-    Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{src}\cek-prasyarat.ps1') + '"', '', SW_SHOW, ewWaitUntilTerminated, ResultCode);
-    Result := False; // Keluar setelah cek
+    if LoadStringsFromFile(TempFile, Lines) then
+    begin
+      for I := 0 to GetArrayLength(Lines) - 1 do
+      begin
+        Line := Trim(Lines[I]);
+        if (Length(Line) >= 7) and (Pos('.', Line) > 0) then
+        begin
+          Result := Line;
+          Break;
+        end;
+      end;
+    end;
+    DeleteFile(TempFile);
+  end;
+end;
+
+procedure CheckPrerequisitesCli();
+var
+  ResultCode: Integer;
+  ScriptPath: String;
+begin
+  ScriptPath := ExpandConstant('{src}\cek-prasyarat.ps1');
+  if not FileExists(ScriptPath) then
+    ScriptPath := ExpandConstant('{app}\tools\cek-prasyarat.ps1');
+
+  if FileExists(ScriptPath) then
+  begin
+    Exec('powershell.exe', Format('-NoProfile -ExecutionPolicy Bypass -File "%s"', [ScriptPath]), '', SW_SHOW, ewWaitUntilTerminated, ResultCode);
+  end
+  else
+  begin
+    MsgBox('Skrip pemeriksa prasyarat tidak ditemukan.', mbError, MB_OK);
   end;
 end;
 
 procedure InitializeWizard();
+var
+  PortStatusText: String;
+  PortSuffix: String;
 begin
-  // Deteksi Port Otomatis (80 default, fallback ke 8080)
-  if IsPortActive(80) then
-    DetectedPort := 8080
-  else
-    DetectedPort := 80;
-
-  DetectedIP := QueryLocalIP();
+  DetectedIP := GetLocalIPAddress();
   SelectedDataDir := 'C:\SPION-Data';
 
-  // Halaman Kustom 1: Nama Instansi & Password Admin
-  ConfigPage := CreateInputQueryPage(wpWelcome,
-    'Pengaturan Instansi & Keamanan Awal',
-    'Konfigurasi identitas Lapas dan kata sandi administrator awal.',
-    'Silakan isi identitas instansi dan tentukan kata sandi akun super_admin (minimal 10 karakter):');
+  // Deteksi Port 80 -> Fallback 8080
+  if not IsPortInUse(80) then
+  begin
+    DetectedPort := 80;
+    PortStatusText := 'Port 80 TERSEDIA dan siap digunakan sebagai port utama HTTP LAN Lapas.';
+    PortSuffix := '';
+  end
+  else
+  begin
+    DetectedPort := 8080;
+    PortStatusText := 'PERHATIAN: Port 80 sedang digunakan oleh aplikasi lain.' + #13#10 +
+                      'SPION secara otomatis dialihkan menggunakan Port 8080 agar tidak bentrok.';
+    PortSuffix := ':8080';
+  end;
 
-  ConfigPage.Add('Nama Instansi Lapas:', False);
+  // 1. Halaman Status Port & Jaringan
+  PortPage := CreateOutputMsgPage(wpSelectDir,
+    'Deteksi Port Jaringan & IP LAN',
+    'Hasil pemindaian port server lokal untuk layanan SPION',
+    Format('Alamat IP Server LAN : %s' + #13#10 +
+           'Port Web Terpilih     : %d' + #13#10#13#10 +
+           '%s' + #13#10#13#10 +
+           'Alamat akses aplikasi dari PC Pos Jaga P2U nantinya adalah:' + #13#10 +
+           'http://%s%s', [DetectedIP, DetectedPort, PortStatusText, DetectedIP, PortSuffix]
+    ));
+
+  // 2. Halaman Konfigurasi Instansi & Kata Sandi Super Admin
+  ConfigPage := CreateInputQueryPage(PortPage.ID,
+    'Pengaturan Akun & Instansi Lapas',
+    'Lengkapi parameter identitas server dan kata sandi awal administrator SPION',
+    'Informasi ini digunakan untuk menginisialisasi sistem pengawasan handphone.');
+
+  ConfigPage.Add('Nama Satuan Kerja / Lapas:', False);
   ConfigPage.Values[0] := 'Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon';
 
-  ConfigPage.Add('Kata Sandi Awal Super Admin (min 10 karakter):', True);
+  ConfigPage.Add('Kata Sandi Super Administrator (admin@spion.local):', True);
   ConfigPage.Values[1] := '';
 
-  // Halaman Kustom 2: Pemilihan Folder Data & Cadangan
+  // 3. Halaman Pemilihan Folder Data
   DataDirPage := CreateInputDirPage(ConfigPage.ID,
-    'Pemilihan Lokasi Basis Data & Pencadangan',
-    'Tentukan folder penyimpanan database SQLite dan folder cadangan berkala.',
-    'Folder data utama menyimpan seluruh riwayat pemindaian dan log pengawasan (disarankan drive lokal C:\ atau D:\):',
+    'Lokasi Penyimpanan Data & Basis Data SQLite',
+    'Tentukan lokasi folder penyimpanan basis data, log, dan cadangan (backup)',
+    'Data operasional disimpan terpisah dari folder aplikasi agar aman saat pembaruan versi SPION.',
     False, '');
 
   DataDirPage.Add('Folder Data Utama:');
@@ -255,16 +310,70 @@ begin
   SaveStringsToFile(EnvFile, Lines, False);
 end;
 
-// Simpan File ALAMAT-SPION.txt di Desktop & Konfigurasi Firewall/Database pasca instalasi
+// Konfigurasi berkas httpd.conf Apache
+procedure ConfigureApacheHttpd(const AppDir, DataDir: String; Port: Integer);
+var
+  TemplateFile, TargetFile: String;
+  Lines: TArrayOfString;
+  I: Integer;
+begin
+  TemplateFile := AppDir + '\apache\conf\httpd.conf.template';
+  TargetFile := AppDir + '\apache\conf\httpd.conf';
+
+  if FileExists(TemplateFile) then
+  begin
+    if LoadStringsFromFile(TemplateFile, Lines) then
+    begin
+      for I := 0 to GetArrayLength(Lines) - 1 do
+      begin
+        StringChange(Lines[I], '@@SRVROOT@@', ToForwardSlash(AppDir + '\apache'));
+        StringChange(Lines[I], '@@APP_DIR@@', ToForwardSlash(AppDir));
+        StringChange(Lines[I], '@@PHP_DIR@@', ToForwardSlash(AppDir + '\php'));
+        StringChange(Lines[I], '@@DATA_DIR@@', ToForwardSlash(DataDir));
+        StringChange(Lines[I], '@@PORT@@', IntToStr(Port));
+      end;
+      SaveStringsToFile(TargetFile, Lines, False);
+    end;
+  end;
+end;
+
+// Konfigurasi php.ini produksi
+procedure ConfigurePhpIni(const AppDir, DataDir: String);
+var
+  PhpIniFile: String;
+  Lines: TArrayOfString;
+  I: Integer;
+begin
+  PhpIniFile := AppDir + '\php\php.ini';
+  if FileExists(PhpIniFile) then
+  begin
+    if LoadStringsFromFile(PhpIniFile, Lines) then
+    begin
+      for I := 0 to GetArrayLength(Lines) - 1 do
+      begin
+        StringChange(Lines[I], '@@DATA_DIR@@', ToForwardSlash(DataDir));
+      end;
+      SaveStringsToFile(PhpIniFile, Lines, False);
+    end;
+  end;
+end;
+
+// Simpan File ALAMAT-SPION.txt di Desktop & Konfigurasi Pasca Pemasangan
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
   DesktopPath, InfoFile, UrlPublic: String;
-  InfoContent, EnvFile, DbFile, PhpExe, ArtisanApp: String;
-  InstallLogFile: String;
+  InfoContent, EnvFile, DbFile, PhpExe, ArtisanApp, HttpdExe: String;
+  InstallLogFile, InitPassFile: String;
+  AppDir: String;
 begin
   if CurStep = ssPostInstall then
   begin
+    AppDir := ExpandConstant('{app}');
+    PhpExe := AppDir + '\php\php.exe';
+    HttpdExe := AppDir + '\apache\bin\httpd.exe';
+    ArtisanApp := AppDir;
+
     // 1. Tentukan URL Publik LAN
     if DetectedPort = 80 then
       UrlPublic := Format('http://%s', [DetectedIP])
@@ -272,8 +381,8 @@ begin
       UrlPublic := Format('http://%s:%d', [DetectedIP, DetectedPort]);
 
     // 2. Simpan port.txt & datadir.txt di direktori aplikasi
-    SaveStringToFile(ExpandConstant('{app}\port.txt'), IntToStr(DetectedPort), False);
-    SaveStringToFile(ExpandConstant('{app}\datadir.txt'), SelectedDataDir, False);
+    SaveStringToFile(AppDir + '\port.txt', IntToStr(DetectedPort), False);
+    SaveStringToFile(AppDir + '\datadir.txt', SelectedDataDir, False);
 
     // 3. Siapkan folder data utama
     ForceDirectories(SelectedDataDir + '\database');
@@ -284,8 +393,12 @@ begin
     if not FileExists(DbFile) then
       SaveStringToFile(DbFile, '', False);
 
-    // 4. Konfigurasi berkas .env
-    EnvFile := ExpandConstant('{app}\.env');
+    // 4. Konfigurasi Apache httpd.conf & php.ini
+    ConfigureApacheHttpd(AppDir, SelectedDataDir, DetectedPort);
+    ConfigurePhpIni(AppDir, SelectedDataDir);
+
+    // 5. Konfigurasi berkas .env
+    EnvFile := AppDir + '\.env';
     UpdateEnvKey(EnvFile, 'APP_ENV', 'production');
     UpdateEnvKey(EnvFile, 'APP_DEBUG', 'false');
     UpdateEnvKey(EnvFile, 'APP_URL', GetAppUrl(''));
@@ -293,24 +406,52 @@ begin
     UpdateEnvKey(EnvFile, 'DB_DATABASE', DbFile);
     UpdateEnvKey(EnvFile, 'SPION_INSTITUTION_NAME', '"' + ConfigPage.Values[0] + '"');
 
-    // 5. Inisialisasi Kunci Aplikasi, Migrasi, & Akun Super Admin
-    PhpExe := ExpandConstant('{app}\php\php.exe');
-    ArtisanApp := ExpandConstant('{app}');
-
+    // 6. Inisialisasi Database & Super Admin via Berkas Sementara Ber-ACL Ketat (Tanpa Argumen Password CLI)
     if FileExists(PhpExe) then
     begin
       // Generate APP_KEY
       Exec(PhpExe, 'artisan key:generate --force', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-      // Jalankan migrasi dan buat super_admin
-      Exec(PhpExe, Format('artisan spion:init-admin --password="%s" --institution="%s"', [ConfigPage.Values[1], ConfigPage.Values[0]]), ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      // Siapkan berkas sementara kata sandi
+      InitPassFile := ExpandConstant('{tmp}\spion_init_pass.tmp');
+      SaveStringToFile(InitPassFile, ConfigPage.Values[1], False);
+
+      // Kunci ACL berkas sementara hanya untuk SYSTEM dan Administrators
+      Exec('icacls.exe', Format('"%s" /inheritance:r /grant:r "*S-1-5-32-544:(F)" "*S-1-5-18:(F)"', [InitPassFile]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+      // Jalankan migrasi dan buat super_admin melalui berkas sementara
+      Exec(PhpExe, Format('artisan spion:init-admin --password-file="%s" --institution="%s"', [InitPassFile, ConfigPage.Values[0]]), ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+      // Pastikan berkas sementara kata sandi terhapus seketika
+      if FileExists(InitPassFile) then
+        DeleteFile(InitPassFile);
 
       // Cache konfigurasi untuk performa produksi
       Exec(PhpExe, 'artisan config:cache', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Exec(PhpExe, 'artisan route:cache', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
 
-    // 6. Buat File ALAMAT-SPION.txt di Desktop
+    // 7. Daftarkan & Jalankan Windows Service Apache SPION-Web
+    if FileExists(HttpdExe) then
+    begin
+      // Hapus layanan lama jika ada
+      Exec('net.exe', 'stop SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(HttpdExe, '-k uninstall -n SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+      // Pasang layanan baru
+      Exec(HttpdExe, '-k install -n SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('sc.exe', 'config SPION-Web start= auto', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('sc.exe', 'failure SPION-Web reset= 86400 actions= restart/5000/restart/5000/restart/10000', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('net.exe', 'start SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    end;
+
+    // 8. Buat Task Scheduler (Akun SYSTEM)
+    // a. Laravel Scheduler (Tiap 1 menit)
+    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Scheduler" /TR "\"%s\" \"%s\artisan\" schedule:run" /SC MINUTE /MO 1 /RU "NT AUTHORITY\SYSTEM" /RL HIGHEST', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    // b. Backup Harian (Tiap hari pukul 02:00)
+    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Backup-Harian" /TR "\"%s\" \"%s\artisan\" backup:run" /SC DAILY /ST 02:00 /RU "NT AUTHORITY\SYSTEM" /RL HIGHEST', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+    // 9. Buat File ALAMAT-SPION.txt di Desktop
     DesktopPath := ExpandConstant('{autodesktop}');
     InfoFile := DesktopPath + '\ALAMAT-SPION.txt';
 
@@ -334,18 +475,31 @@ begin
 
     SaveStringToFile(InfoFile, InfoContent, False);
 
-    // 7. Konfigurasi Windows Firewall Otomatis
+    // 10. Konfigurasi Windows Firewall Otomatis
     Exec('netsh.exe', Format('advfirewall firewall add rule name="SPION Web Service (Port %d)" dir=in action=allow protocol=TCP localport=%d profile=private,domain', [DetectedPort, DetectedPort]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-    // 8. Catat Log Pemasangan di <SelectedDataDir>\logs\install.log
+    // 11. Catat Log Pemasangan di <SelectedDataDir>\logs\install.log
     InstallLogFile := SelectedDataDir + '\logs\install.log';
-    SaveStringToFile(InstallLogFile, '[INFO] Pemasangan SPION v1.0.0 berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True);
+    SaveStringToFile(InstallLogFile, '[INFO] Pemasangan SPION v1.0.0 (Apache 2.4 + PHP 8.3 ZTS) berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True);
   end;
 end;
 
 function InitializeSetup(): Boolean;
+var
+  Version: TWindowsVersion;
 begin
   Result := True;
+  GetWindowsVersionEx(Version);
+
+  // Peringatan Tegas jika Windows di bawah Build 17763 (Bukan Penolakan)
+  if (Version.Major < 10) or ((Version.Major = 10) and (Version.Build < 17763)) then
+  begin
+    MsgBox('PERINGATAN SISTEM OPERASI:' + #13#10 +
+           'SPION direkomendasikan berjalan pada Windows 10/11 64-bit (Build 17763 ke atas) atau Windows Server 2019 ke atas.' + #13#10#13#10 +
+           'Versi Windows Anda terdeteksi: ' + IntToStr(Version.Major) + '.' + IntToStr(Version.Minor) + ' Build ' + IntToStr(Version.Build) + '.' + #13#10 +
+           'Instalasi akan tetap dilanjutkan. Pastikan runtime Microsoft Visual C++ 2015-2022 Redistributable (x64) telah terpasang.', mbInformation, MB_OK);
+  end;
+
   // Cek jika dijalankan dengan parameter /cek
   if Pos('/cek', Lowercase(GetCmdTail)) > 0 then
   begin

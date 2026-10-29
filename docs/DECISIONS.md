@@ -108,49 +108,47 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ### D-009: Pemilihan Inno Setup 6 dan Native C# Windows Service Wrapper
 - **Tanggal:** 2026-10-29
-- **Status:** Diusulkan, menunggu persetujuan PM
+- **Status:** Digantikan oleh D-016
 - **Sumber Brief:** Bagian 3.1, 9 (Tugas 2, 5), 9A.3
 - **Keputusan:**
   - Pemasang Windows offline dibangun menggunakan **Inno Setup 6** (arsitektur 64-bit, kompresi LZMA2, wizard 5 langkah Bahasa Indonesia).
-  - Pembungkus layanan Windows menggunakan eksekutor **C# Native Windows Service (`spion-service.exe`)** yang dikompilasi menggunakan compiler bawaan Windows (`csc.exe`).
-- **Alasan:**
-  - Inno Setup 6 merupakan standar industri teruji, gratis/open-source, mendukung Pascal Scripting untuk logika deteksi port, penulisan berkas `ALAMAT-SPION.txt`, dan konfigurasi firewall secara silent.
-  - Service wrapper C# Native terkompilasi langsung tanpa membutuhkan runtime tambahan pihak ketiga (seperti NSSM yang sering dicurigai antivirus atau WinSW yang membutuhkan unduhan terpisah), serta mampu menangani auto-restart process, logging, dan penanganan port secara mandiri.
+  - Pembungkus layanan Windows sebelumnya direncanakan menggunakan eksekutor **C# Native Windows Service (`spion-service.exe`)**. *(Catatan: Telah dipensiunkan pada Sprint 1.2 dan digantikan oleh layanan native Apache httpd `SPION-Web` pada D-016)*.
+- **Alasan:** Inno Setup 6 tetap dipertahankan sebagai standar installer offline industri, sedangkan service runner C# digantikan agar Apache berjalan langsung sebagai Windows Service.
 
 ---
 
 ### D-010: Web Server Windows & Logika Deteksi Port Otomatis (Port 80 -> 8080)
 - **Tanggal:** 2026-10-29
-- **Status:** Diusulkan, menunggu persetujuan PM
+- **Status:** Digantikan oleh D-016
 - **Sumber Brief:** Bagian 3.1, 9 (Tugas 4, 5), 9A.3
 - **Keputusan:**
   - Pemasang offline memeriksa ketersediaan Port 80 secara otomatis sebelum instalasi.
   - Jika Port 80 sedang digunakan oleh aplikasi lain (misalnya IIS bawaan Windows atau Skype), sistem secara otomatis memilih **Port 8080** sebagai port alternatif dan memperbarui konfigurasi service, firewall, serta tautan desktop.
-  - Server web lokal dijalankan via service wrapper dengan reverse-proxy/built-in runner berkinerja tinggi yang disesuaikan untuk skala LAN Lapas (ratusan scan/hari).
-- **Alasan:** Menghilangkan risiko kegagalan instalasi akibat bentrok port pada PC server Lapas tanpa memerlukan intervensi manual oleh staf non-teknis.
+  - Server web sebelumnya menggunakan `artisan serve`. *(Catatan: Telah digantikan oleh Apache 2.4 multi-threaded pada D-016)*.
+- **Alasan:** Logika fallback port 80 ke 8080 tetap dipertahankan, namun web server diganti ke Apache 2.4 untuk mendukung konkurensi penuh.
 
 ---
 
 ### D-011: Bundel Offline Visual C++ Redistributable 2015–2022 (x64) & Batasan Versi Windows
 - **Tanggal:** 2026-10-29
-- **Status:** Diusulkan, menunggu persetujuan PM
+- **Status:** Disetujui PM
 - **Sumber Brief:** Bagian 7, 9 (Tugas 5), 9A.3
 - **Keputusan:**
-  - Build PHP 8.3 untuk Windows (ZTS Visual C++ 2019 x64) mewajibkan tersedianya **Microsoft Visual C++ 2015–2022 Redistributable (x64)** di mesin target.
+  - Build PHP 8.3 untuk Windows (ZTS Visual C++ 2019 x64) dan Apache 2.4 VS16 mewajibkan tersedianya **Microsoft Visual C++ 2015–2022 Redistributable (x64)** di mesin target.
   - Skrip pemeriksa prasyarat `--cek` memeriksa registry runtime VC++ ini. Jika belum ada, paket pemasang offline menyertakan berkas `vc_redist.x64.exe` untuk dipasang secara pasif tanpa memerlukan internet.
-  - Versi minimum Windows yang didukung secara resmi adalah **Windows 10 Build 17763 (Version 1809) ke atas** atau **Windows Server 2019 ke atas (64-bit)**.
-- **Alasan:** Menjamin kepastian kompatibilitas biner PHP 8.3 pada instalasi Windows bersih tanpa koneksi internet.
+  - Versi minimum Windows yang disarankan adalah **Windows 10 Build 17763 (Version 1809) ke atas** atau **Windows Server 2019 ke atas (64-bit)**. Sesuai arahan PM, deteksi versi Windows di bawah build tersebut ditampilkan sebagai **peringatan tegas (*warning*)**, bukan penolakan instalasi.
+- **Alasan:** Menjamin kepastian kompatibilitas biner PHP 8.3 dan Apache 2.4 pada instalasi Windows bersih tanpa koneksi internet, sekaligus fleksibel saat diuji di berbagai lingkungan VM Windows.
 
 ---
 
 ### D-012: Mekanisme Diagnosa Mandiri Anonim & Pemulihan Layanan
 - **Tanggal:** 2026-10-29
-- **Status:** Diusulkan, menunggu persetujuan PM
+- **Status:** Disetujui PM
 - **Sumber Brief:** Bagian 9A.4, M10
 - **Keputusan:**
   - Disediakan dua skrip pemeliharaan mandiri di Desktop klien:
-    1. **"Perbaiki SPION" (`perbaiki-spion.bat`):** Memeriksa status service, memulai ulang jika berhenti, memeriksa ruang disk, serta memvalidasi keutuhan database SQLite (`PRAGMA integrity_check`).
-    2. **"Kirim Diagnosa" (`kirim-diagnosa.bat`):** Mengompresi log sistem, log web, dan 500 baris terakhir log aplikasi menjadi berkas `SPION-Diagnosa-YYYYMMDD-HHMM.zip` di Desktop.
+    1. **"Perbaiki SPION" (`perbaiki-spion.bat`):** Memeriksa status service `SPION-Web`, memulai ulang jika berhenti, memeriksa ruang disk, serta memvalidasi keutuhan database SQLite (`PRAGMA integrity_check`).
+    2. **"Kirim Diagnosa" (`kirim-diagnosa.bat`):** Mengompresi log sistem, log web Apache, log PHP, dan 500 baris terakhir log aplikasi menjadi berkas `SPION-Diagnosa-YYYYMMDD-HHMM.zip` di Desktop.
   - **Prinsip Privasi:** Berkas ZIP diagnosa **dilarang keras** memuat data pegawai, NIP, nomor telepon, password, atau berkas database SQLite.
 - **Alasan:** Memungkinkan tim pengembang memberikan dukungan teknis jarak jauh secara efektif tanpa melanggar kebijakan larangan remote desktop dan UU PDP No. 27/2022.
 
@@ -158,41 +156,59 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ### D-013: Penegasan Hardening Pemasang Windows, Sinkronisasi Folder Data, dan Inisialisasi Database
 - **Tanggal:** 2026-10-29
-- **Status:** Diusulkan, menunggu persetujuan PM
+- **Status:** Disetujui PM
 - **Sumber Brief:** Bagian 0 (Aturan 5, 10), 3.1, 9A.3, 10
 - **Keputusan:**
   1. **Generasi Kunci Aplikasi & Mode Produksi Otomatis:** Skrip build dan installer Windows secara otomatis mengeksekusi `artisan key:generate --force` dan menyetel `APP_ENV=production` serta `APP_DEBUG=false` guna menjamin keamanan instalasi di PC klien bersih.
-  2. **Inisialisasi Database & Super Admin Mandiri:** Disediakan console command `spion:init-admin` yang dipanggil langsung oleh installer pada tahap pasca-instalasi untuk mengeksekusi `migrate --force`, menginisialisasi role `super_admin` Spatie, dan mendaftarkan akun super admin awal dengan kata sandi yang dikonfigurasikan pada wizard.
+  2. **Inisialisasi Database & Super Admin Mandiri:** Disediakan console command `spion:init-admin` yang dipanggil langsung oleh installer pada tahap pasca-instalasi untuk mengeksekusi `migrate --force`, menginisialisasi role `super_admin` Spatie, dan mendaftarkan akun super admin awal.
   3. **Sinkronisasi Folder Data Kustom:** Installer menulis berkas `port.txt` dan `datadir.txt`, serta memperbarui entri `DB_DATABASE` pada `.env` secara dinamis ke lokasi data yang dipilih klien (default `C:\SPION-Data\database\database.sqlite`).
   4. **Hak Akses Direktori Ketat (Least Privilege):** Direktori data dan database diatur dengan izin `admins-full system-full` pada Windows (mencabut `users-full`), serta `chmod -R 775` dengan kepemilikan `www-data:www-data` pada Dockerfile Jalur D guna mematuhi prinsip perlindungan integritas data audit dan UU PDP.
-  5. **Dukungan Dual-Runner Windows Service:** Runner C# (`SpionService.cs`) mendukung deteksi biner web server terdedikasi (Caddy) bila tersedia di folder aplikasi dan fallback ke `artisan serve` dengan penerusan variabel lingkungan `SPION_PORT` dan `SPION_DATA`.
-- **Alasan:** Menutup seluruh temuan kritis (prioritas tinggi) hasil review Sprint 0b agar aplikasi dapat beroperasi stabil, aman, dan tanpa intervensi manual pada komputer klien Lapas.
+- **Alasan:** Menutup seluruh temuan kritis hasil review Sprint 0b agar aplikasi dapat beroperasi stabil, aman, dan tanpa intervensi manual pada komputer klien Lapas.
 
 ---
 
 ### D-014: Penegasan Standar Konvensi Domain, Mode Offline Murni, dan Otomasi Pengujian Deployment
 - **Tanggal:** 2026-10-29
-- **Status:** Diusulkan, menunggu persetujuan PM
+- **Status:** Disetujui PM
 - **Sumber Brief:** Bagian 0 (Aturan 4, 9), 3.1, 4, 5, 7, CONVENTIONS Bagian 1, 2, 3
 - **Keputusan:**
   1. **Enums Domain Terstandardisasi:** Disediakan 6 Enum PHP 8.3 (`AnomalyType`, `Direction`, `InspectionResult`, `PhoneStatus`, `UserRole`, `ValidationStatus`) lengkap dengan label formal Bahasa Indonesia di `app/Enums/`.
   2. **Penegasan Mode Offline Intranet Murni:** Seluruh tautan font eksternal (`fonts.bunny.net`) dan fallback CDN diputus dari antarmuka web, digantikan dengan font stack sistem operasi lokal serta bundel Vite lokal.
   3. **Penegasan SQLite WAL & Timeout PDO di Provider:** Ditambahkan konfigurasi `PDO::ATTR_TIMEOUT => 60` pada `config/database.php` dan penegakan `PRAGMA journal_mode = WAL;`, `synchronous = NORMAL;`, `busy_timeout = 60000;` saat boot di `AppServiceProvider.php`.
-  4. **Penyempurnaan Skrip Pemeliharaan Desktop:** Skrip `perbaiki-spion.ps1` dan `kirim-diagnosa.ps1` membaca lokasi folder data dinamis via `datadir.txt`, memperbaiki penelusuran path database/log, dan menyertakan `service.log` dalam arsip diagnosa anonim.
+  4. **Penyempurnaan Skrip Pemeliharaan Desktop:** Skrip `perbaiki-spion.ps1` dan `kirim-diagnosa.ps1` membaca lokasi folder data dinamis via `datadir.txt`, memperbaiki penelusuran path database/log, dan menyertakan log Apache & PHP dalam arsip diagnosa anonim.
   5. **Bahasa Antarmuka Pemasang Inno Setup:** Tombol dan pesan wizard standar Inno Setup diterjemahkan penuh ke dalam Bahasa Indonesia melalui blok `[Messages]`.
-  6. **Suite Pengujian Komprehensif:** Ditambahkan pengujian unit Pest untuk seluruh domain Enums, pengujian query PRAGMA WAL SQLite nyata, serta suite pengujian PowerShell `Deployment.Tests.ps1` (5/5 lulus) untuk memvalidasi skrip deployment secara otomatis.
-- **Alasan:** Menuntaskan seluruh temuan review prioritas sedang dan rendah demi kesempurnaan fondasi aplikasi sebelum memasuki implementasi Sprint 1.
+  6. **Suite Pengujian Komprehensif:** Ditambahkan pengujian unit Pest untuk seluruh domain Enums, pengujian query PRAGMA WAL SQLite nyata, serta suite pengujian PowerShell `Deployment.Tests.ps1` (8/8 lulus) untuk memvalidasi skrip deployment secara otomatis.
+- **Alasan:** Menuntaskan seluruh temuan review prioritas sedang dan rendah demi kesempurnaan fondasi aplikasi.
 
 ---
 
 ### D-015: Arsitektur Autentikasi, Kontrol Akses Berbasis Peran (RBAC), dan Tata Letak Sidebar Dinamis
 - **Tanggal:** 2026-10-30
-- **Status:** Diusulkan, menunggu persetujuan PM
+- **Status:** Disetujui PM
 - **Sumber Brief:** Bagian 1.5, 3.1, 9 (Sprint 1), AC M1
 - **Keputusan:**
   1. **Tumpukan Autentikasi Laravel Breeze (Blade + Alpine.js):** Breeze dipasang menggunakan stack Blade + Alpine.js yang selaras dengan arsitektur TALL tanpa ketergantungan framework frontend berat. Seluruh antarmuka autentikasi, status sesi, dan profil diterjemahkan ke dalam Bahasa Indonesia formal.
-  2. **Pengamanan Jalur Registrasi Publik:** Rute pendaftaran mandiri publik (`/register`) dinonaktifkan demi keamanan instalasi lokal Lapas dan dialihkan ke `/login`. Akun petugas diterbitkan secara administratif oleh Super Admin atau database seeder.
+  2. **Pengamanan Jalur Registrasi Publik:** Rute pendaftaran mandiri publik (`/register`), verifikasi email, dan lupa kata sandi email dinonaktifkan demi keamanan instalasi lokal Lapas tanpa server email.
   3. **Penegakan 6 Peran RBAC & Middleware:** 6 role resmi (`super_admin`, `admin_spion`, `petugas_p2u`, `validator`, `pimpinan`, `pegawai`) ditegakkan menggunakan pustaka `spatie/laravel-permission` melalui alias middleware `role`. Percobaan akses langsung ke URL rute di luar wewenang menghasilkan respons 403 Forbidden.
   4. **Tata Letak Sidebar Dinamis:** Antarmuka aplikasi menggunakan layout sidebar terkelompok secara dinamis sesuai peran aktif pengguna (`@hasanyrole` / `@role`), dilengkapi lencana peran berbahasa Indonesia, penanda rute aktif, dan drawer responsif perangkat mobile.
-  5. **Konfigurasi Database In-Memory untuk Pengujian:** Pengujian otomatis diarahkan menggunakan SQLite `:memory:` pada `phpunit.xml` guna mencegah isu database file locking saat menjalankan transaksi seeder dan rate limiting berulang.
+  5. **Modul Kelola Pengguna (M1):** Administrator (`super_admin` dan `admin_spion`) dapat mengelola akun petugas, mengubah wewenang, mengaktifkan/menonaktifkan, dan mereset kata sandi dengan kata sandi sementara yang wajib diganti saat login berikutnya. `admin_spion` diblokir keras (403) dari mengelola atau membuat akun `super_admin`.
 - **Alasan:** Memenuhi Acceptance Criteria M1 secara menyeluruh dengan perlindungan akses ketat, antarmuka ramah pengguna awam, dan performa pengujian otomatis berkecepatan tinggi.
+
+---
+
+### D-016: Web Server Produksi Windows Menggunakan Apache httpd 2.4 (VS16 Win64) + mod_php (PHP 8.3 ZTS) dan Task Scheduler Otomatis
+- **Tanggal:** 2026-10-30
+- **Status:** Disetujui PM & Diimplementasikan (Sprint 1.2)
+- **Sumber Brief:** Bagian 3.1, 9 (Sprint 1.2), Catatan Keputusan PM D-016
+- **Keputusan:**
+  1. **Migrasi Web Server Produksi:** Menggantikan `artisan serve` dan wrapper biner `spion-service.exe` dengan **Apache httpd 2.4 (Win64 VS16)** biner resmi Apache Lounge (`httpd-2.4.57-win64-VS16.zip`, SHA-256: `210B8D3610729B5DA8B223CE914EAF5F553D77F8EEE106B5804E6271C3AB15E2`).
+  2. **Integrasi mod_php:** Memanfaatkan modul native Apache `php8apache2_4.dll` yang dimuat langsung ke dalam worker pool Apache mpm_winnt bersama runtime PHP 8.3 ZTS yang sudah dibundel. Caddy + php-cgi dijadikan opsi cadangan bila Apache terbukti gagal.
+  3. **Konfigurasi Server Terisolasi:** Konfigurasi `httpd.conf` menetapkan `DocumentRoot` ke direktori `public/`, `AllowOverride All`, blokir akses di luar `public/` (`Require all denied`), penyesuaian port dinamis (80 atau 8080 fallback), dan pemisahan berkas log ke folder data (`apache-access.log` dan `apache-error.log`).
+  4. **Pemasangan Layanan Windows Native:** Dipasang langsung sebagai Windows Service bernama `SPION-Web` via `httpd.exe -k install -n SPION-Web`, dikonfigurasi auto-start (`sc.exe config SPION-Web start= auto`), dan pemulihan otomatis saat gagal (`sc.exe failure SPION-Web reset= 86400 actions= restart/5000/restart/5000/restart/10000`).
+  5. **Konfigurasi php.ini Produksi:** Mengaktifkan seluruh ekstensi yang dibutuhkan (`pdo_sqlite`, `sqlite3`, `mbstring`, `openssl`, `fileinfo`, `gd`, `zip`, `intl`, `curl`), OPcache aktif, `display_errors = Off`, `log_errors = On` ke `php-error.log`, batas unggah `upload_max_filesize` dan `post_max_size` 20M, `max_execution_time = 60`, `memory_limit = 256M`, dan timezone `Asia/Jakarta`.
+  6. **Task Scheduler Otomatis:** Pemasang secara otomatis mendaftarkan dua jadwal tugas Windows (Task Scheduler) di bawah akun `NT AUTHORITY\SYSTEM`:
+     - `SPION-Scheduler`: Mengeksekusi `php artisan schedule:run` setiap 1 menit.
+     - `SPION-Backup-Harian`: Mengeksekusi `php artisan backup:run` setiap hari pukul 02:00 pagi.
+  7. **Kerahasiaan Kata Sandi Instalasi:** Kata sandi administrator dari wizard tidak lagi dikirimkan melalui argumen baris perintah melainkan disimpan ke dalam berkas sementara ber-ACL ketat (hanya `NT AUTHORITY\SYSTEM` dan `BUILTIN\Administrators`) yang dibaca lalu segera dihapus oleh perintah console `spion:init-admin` pada seluruh jalur eksekusi (baik sukses maupun gagal).
+  8. **Hasil Uji Konkurensi:** Terbukti bahwa saat permintaan lambat (10 detik) sedang berlangsung, endpoint `/login` dan `/up` tetap merespons cepat masing-masing dalam 780 ms dan 878 ms (< 1 detik).
+- **Alasan:** Menghilangkan risiko bottle-neck antrean pemindaian barcode di Pos P2U akibat pembagian thread tunggal pada `artisan serve`, serta menjamin automasi pemeliharaan backup harian dan perlindungan kredensial administrator.

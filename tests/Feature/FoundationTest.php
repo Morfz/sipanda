@@ -53,3 +53,23 @@ test('perintah inisialisasi spion:init-admin berhasil membuat super_admin dan ro
     expect(Hash::check('TesSuperAdmin123!', $admin->password))->toBeTrue();
     expect($admin->hasRole('super_admin'))->toBeTrue();
 });
+
+test('perintah spion:init-admin dapat membaca kata sandi dari berkas sementara dan menghapusnya seketika', function () {
+    $tempFile = storage_path('framework/testing_pass.tmp');
+    file_put_contents($tempFile, 'PasswordDariFileTmp123!');
+
+    expect(file_exists($tempFile))->toBeTrue();
+
+    $exitCode = Artisan::call('spion:init-admin', [
+        '--password-file' => $tempFile,
+        '--email' => 'admin_file@spion.local',
+    ]);
+
+    expect($exitCode)->toBe(0);
+    // Berkas sementara harus terhapus seketika
+    expect(file_exists($tempFile))->toBeFalse();
+
+    $admin = User::where('email', 'admin_file@spion.local')->first();
+    expect($admin)->not->toBeNull();
+    expect(Hash::check('PasswordDariFileTmp123!', $admin->password))->toBeTrue();
+});

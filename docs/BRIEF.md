@@ -242,7 +242,7 @@ Karena biaya masih bisa bertambah, fitur P2/P3 dan setiap permintaan di luar bri
 | Excel | `maatwebsite/excel` | Import pegawai & ekspor laporan |
 | Real-time dashboard | **Polling Livewire tiap 5–10 detik** | Lebih sederhana dari WebSocket, cukup untuk skala ini |
 | Deploy | **Jalur I (utama): pemasang Windows offline satu berkas.** **Jalur D (cadangan): Docker Compose**, hanya bila server ternyata Linux. **Jalur H (hosting online): tidak dikerjakan** kecuali ada instruksi tertulis PM (izin penyimpanan data online belum ada). Detail di Bagian 9A. | Pengembang tidak bisa hadir, akses jarak jauh tidak diizinkan, klien non-teknis |
-| Pemasang Windows | **Inno Setup** (atau alat sejenis yang Gemini usulkan beserta alasannya) + build PHP untuk Windows + web server ringan (Caddy atau Nginx), dijalankan sebagai **Windows Service** (mis. lewat NSSM atau cara lain yang Gemini usulkan dan uji) | Satu berkas `.exe`, tanpa internet, tanpa konfigurasi manual |
+| Pemasang Windows | **Inno Setup 6** + **Apache httpd 2.4 (64-bit, VS16) + mod_php dengan PHP 8.3 ZTS**, berjalan sebagai Windows Service Apache sendiri (keputusan PM D-016, menggantikan `artisan serve`). Cadangan bila Apache terbukti gagal: Caddy + beberapa proses `php-cgi` NTS, **hanya setelah dilaporkan ke PM**. | Multi-thread bawaan, tanpa pembungkus layanan buatan sendiri, satu berkas `.exe` offline |
 | Testing | **Pest/PHPUnit** | Uji logika scan & hak akses |
 
 **Alternatif stack tidak dianjurkan:** rencana pemasang offline (Bagian 9A) dibangun di atas Laravel + SQLite. Jika agen pembuat mengusulkan stack lain, jelaskan dampaknya terhadap pemasang dan tunggu persetujuan PM.
@@ -446,7 +446,12 @@ Saat QR dipindai di layar scan:
 
 ### Sprint 1.1 — Perbaikan hasil tinjauan PM (wajib sebelum Sprint 2)
 **Tugas:** (A) verifikasi dan laporkan: web server yang benar-benar dibundel (Caddy atau `artisan serve`), build PHP (ZTS atau NTS), kerahasiaan kata sandi admin di log pemasang, perilaku seeder di lingkungan production, dukungan login dengan username; (B) perbaiki: hapus fitur hapus-akun-sendiri, verifikasi email, dan lupa-kata-sandi lewat email; hapus rute `/register`; halaman Status Sistem dapat diakses `admin_spion` dan `super_admin`; tambahkan **Kelola Pengguna** (Bagian M1); pengecualian `.gitignore` untuk `database/templates/*.xlsx` dan `tests/Fixtures/**`; ubah status keputusan D-009 s.d. D-015 menjadi "Diusulkan" sampai PM menyetujui.
-**Selesai jika:** semua tes lulus, laporan verifikasi lengkap, `docs/` diperbarui, dan **pemasang v1.0.0 lulus uji di VM Windows bersih tanpa internet** (dilaporkan user).
+**Selesai jika:** semua tes lulus, laporan verifikasi lengkap, `docs/` diperbarui, dan laporan verifikasi bagian A diterima PM. Uji VM Windows bersih dilakukan user **setelah Sprint 1.2**.
+
+### Sprint 1.2 — Web server produksi & penguatan pemasang (wajib sebelum Sprint 2)
+**Keputusan PM (D-016):** ganti `artisan serve` (satu utas di Windows) dengan **Apache httpd 2.4 + mod_php** memakai PHP 8.3 ZTS yang sudah dibundel.
+**Tugas:** bundel Apache (catat sumber, versi, SHA-256, dan periksa lisensi redistribusi); konfigurasi DocumentRoot `public/`, port dari `port.txt`, `mod_rewrite`, blokir akses di luar `public/`, log ke folder data; pasang sebagai Windows Service dengan mulai otomatis dan pemulihan otomatis; `php.ini` produksi; pastikan Task Scheduler `schedule:run` tiap menit dan backup harian terpasang; pensiunkan `spion-service.exe` bila tidak dipakai lagi; **kata sandi admin tidak boleh lewat argumen baris perintah** (berkas sementara ber-ACL ketat yang dihapus pada semua jalur); uji konkurensi (permintaan lambat tidak boleh menahan `/login` dan `/up`); pastikan log aktivitas tidak menyimpan kata sandi sementara maupun hash-nya.
+**Selesai jika:** semua tes lulus, hasil ukur konkurensi dilaporkan, pemasang yang dijalankan dengan `/LOG` terbukti tidak memuat kata sandi, `DECISIONS.md` memuat D-016, dan paket bukti tinjauan dikirim ke PM.
 
 ### Sprint 2 — Master pegawai
 **Tugas:** migrasi + model `employees`; CRUD Livewire; upload foto; import Excel + template unduhan; seeder 30 pegawai dummy.

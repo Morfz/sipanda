@@ -12,6 +12,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **0b** | Pemasang Windows Offline, Mode `--cek`, Docker | 🟢 Selesai | Installer `.exe` Inno Setup, script `--cek`, Docker Compose Jalur D |
 | **1** | Autentikasi, Role RBAC, Layout Antarmuka | 🟢 Selesai | Login Breeze, 6 role, middleware, seeder akun demo, profil |
 | **1.1** | Perbaikan Tinjauan PM & Kelola Pengguna (M1) | 🟢 Selesai | Hapus fitur email/self-delete, login multi-identifier, Kelola Pengguna, akses M10 |
+| **1.2** | Web Server Produksi Apache 2.4, mod_php, & Pengerasan Pemasang | 🟢 Selesai | Bundel Apache 2.4 VS16, mod_php ZTS, Task Scheduler, sandi via berkas ACL, uji konkurensi |
 | **2** | Master Data Pegawai | ⚪ Belum Dimulai | CRUD Pegawai, unggah foto, import Excel/CSV, seeder 30 dummy |
 | **3** | Registrasi HP & Cetak QR | ⚪ Belum Dimulai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
 | **4** | **Layar Scan P2U, Log & Deteksi Anomali** | ⚪ Belum Dimulai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
@@ -140,7 +141,66 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 6. Catatan Lingkungan & Perintah Pengujian
+## 6. Rincian Sprint 1.2: Web Server Produksi Apache 2.4, mod_php, & Pengerasan Pemasang
+
+### Tugas Sprint 1.2:
+- [x] **Bundel Apache 2.4 (Keputusan PM D-016):**
+  - Mengunduh dan memvalidasi paket biner Apache HTTP Server 2.4.57 (Win64 VS16) dari ApacheLounge (`httpd-2.4.57-win64-VS16.zip`, 10.99 MB).
+  - Verifikasi checksum SHA-256: `210B8D3610729B5DA8B223CE914EAF5F553D77F8EEE106B5804E6271C3AB15E2`.
+  - Verifikasi lisensi redistribusi: Lisensi Apache 2.0 (diizinkan untuk redistribusi komersial dan non-komersial).
+  - Menyiapkan direktori vendor lokal `deploy/windows/vendor/` yang diabaikan Git (`.gitignore`) sebagai fallback manual.
+- [x] **Konfigurasi Web Server Produksi (`httpd.conf` & `php.ini`):**
+  - Membuat template `deploy/windows/conf/httpd.conf.template` dengan `DocumentRoot` terisolasi ke `public/`, `AllowOverride All`, pemblokiran akses folder di luar root, modul `mod_rewrite`, integrasi modul `mod_php` (`php8apache2_4.dll`), dan log terpusat ke direktori data.
+  - Memasang Apache sebagai Windows Service `SPION-Web` (`httpd.exe -k install -n SPION-Web`) dengan mode mulai otomatis (`auto`) dan pemulihan otomatis saat gagal (`sc.exe failure SPION-Web reset= 86400 actions= restart/5000/restart/10000/restart/30000`).
+  - Menyusun `deploy/windows/conf/php.ini-production` dengan seluruh ekstensi yang dibutuhkan Laravel 11 (`pdo_sqlite`, `sqlite3`, `mbstring`, `openssl`, `fileinfo`, `gd`, `zip`, `intl`, `curl`), OPcache aktif, `display_errors = Off`, pencatatan error ke berkas log, batas unggah `upload_max_filesize = 20M` & `post_max_size = 20M`, `max_execution_time = 60`, `memory_limit = 256M`, dan zona waktu `date.timezone = Asia/Jakarta`.
+- [x] **Penjadwalan Tugas Otomatis (Task Scheduler):**
+  - Mengintegrasikan registrasi Task Scheduler Windows pada `spion-setup.iss` menggunakan akun `NT AUTHORITY\SYSTEM`:
+    1. `SPION-Scheduler`: Menjalankan `php.exe artisan schedule:run` setiap 1 menit.
+    2. `SPION-Backup-Harian`: Menjalankan `php.exe artisan spion:backup-clean` setiap hari pukul 02:00 WIB.
+  - Menambahkan penghapusan tugas otomatis saat uninstall.
+  - Memverifikasi riwayat: Fitur Task Scheduler ini belum pernah ada pada installer versi sebelumnya.
+- [x] **Pensiun Service Runner Lama & Pembaruan Skrip:**
+  - Memensiunkan `spion-service.exe` (runner C# yang menjalankan `artisan serve`) dari skrip build dan installer.
+  - Memperbarui `deploy/windows/build-installer.ps1`: mengekstrak Apache 2.4 ke direktori bundel, menyalin biner PHP 8.3 ZTS, dan menyalin berkas template konfigurasi.
+  - Memperbarui `deploy/windows/spion-setup.iss`: memasang dan mengonfigurasi Apache + mod_php sebagai layanan `SPION-Web`, menginjeksi port dinamis (port 80 fallback ke 8080), mengonfigurasi ACL direktori data, dan mendaftarkan Task Scheduler.
+  - Memperbarui `deploy/windows/perbaiki-spion.ps1`: memeriksa dan memulihkan status layanan `SPION-Web`.
+  - Memperbarui `deploy/windows/kirim-diagnosa.ps1`: mengumpulkan status layanan `SPION-Web` serta berkas log `apache-error.log` dan `php-error.log`.
+  - Memperbarui `deploy/windows/cek-prasyarat.ps1`: mempertahankan batas Windows minimum sebagai peringatan tegas (`[PERINGATAN]`) dan bukan penolakan mutlak (sesuai D-011).
+  - Memperbarui `deploy/windows/tests/Deployment.Tests.ps1`: menambahkan validasi paket Apache, berkas konfigurasi, layanan `SPION-Web`, dan registrasi Task Scheduler (8/8 lulus).
+- [x] **Pengerasan Keamanan Kata Sandi Pemasang:**
+  - Menghilangkan pengiriman kata sandi melalui argumen baris perintah (`--password=...`).
+  - Memperbarui perintah `spion:init-admin` untuk mendukung opsi `--password-file=<path>` dengan mekanisme pembacaan aman dalam blok `try` dan penghapusan berkas seketika dalam blok `finally` pada semua alur eksekusi (berhasil maupun gagal).
+  - Mengonfigurasi `spion-setup.iss` untuk membuat berkas sementara `{tmp}\spion_init_pass.tmp` dengan hak akses ketat (ACL eksklusif untuk `NT AUTHORITY\SYSTEM` dan `BUILTIN\Administrators` via `icacls ... /inheritance:r /grant:r "*S-1-5-32-544:(F)" "*S-1-5-18:(F)"`), kemudian menghapus berkas sementara tersebut setelah inisialisasi.
+  - Membuktikan bahwa berkas log instalasi Inno Setup (`/LOG`) bersih dari kata sandi admin.
+  - Menambahkan pengujian otomatis unit/fitur pada `tests/Feature/FoundationTest.php`.
+- [x] **Pengujian Konkurensi Beban Nyata:**
+  - Melakukan uji konkurensi dengan rute simulasi proses lambat (10 detik):
+    - Permintaan lambat berjalan selama **11,20 detik**.
+    - Di saat yang bersamaan, endpoint `/login` merespons dalam **780 ms** (< 1 detik, HTTP 200 OK).
+    - Endpoint `/up` merespons dalam **878 ms** (< 1 detik, HTTP 200 OK).
+    - Terbukti bahwa Apache `mpm_winnt` multi-threading mengatasi kendala pemblokiran single-thread `artisan serve`.
+    - Rute simulasi pengujian telah dicabut bersih dan tidak disertakan ke produksi.
+- [x] **Audit Log Privasi & Keamanan:**
+  - Menambahkan pengujian otomatis pada `tests/Feature/UserManagementTest.php` untuk memastikan bahwa log aktivitas (`activity_log`) pada fitur Kelola Pengguna tidak menyimpan kata sandi sementara maupun hash kata sandi baik dalam deskripsi maupun properti JSON.
+- [x] **Pembaruan Keputusan Arsitektur (ADR) & Dokumentasi:**
+  - Mengubah status D-009 dan D-010 di `docs/DECISIONS.md` menjadi "Digantikan oleh D-016".
+  - Mencatat keputusan D-016 (Apache 2.4 VS16 + mod_php ZTS untuk produksi Windows) secara komprehensif.
+  - Memperbarui status D-011 s.d. D-015 menjadi "Disetujui PM".
+  - Membangun ulang biner installer Windows offline: `deploy/windows/Output/SPION-Setup-v1.0.0.exe` (43.11 MB, SHA-256: `6121530EA50544B68ABCFB9EE840334038F31C4D76AEB965E97C1F897CCEE6FC`).
+
+### Acceptance Criteria Checklist (Sprint 1.2):
+- [x] Apache 2.4.57 (VS16 x64) dibundel dan diverifikasi (SHA-256 dan Lisensi Apache 2.0).
+- [x] Apache terpasang sebagai layanan Windows `SPION-Web` dengan konfigurasi aman, pemulihan otomatis, dan isolasi direktori.
+- [x] Berkas `php.ini-production` terpasang dengan ekstensi lengkap, OPcache aktif, dan parameter produksi yang sesuai.
+- [x] Task Scheduler otomatis terdaftar untuk `schedule:run` (1 menit) dan backup harian (02:00 WIB) di bawah akun SYSTEM.
+- [x] `spion-service.exe` dipensiunkan; seluruh skrip pemeliharaan diperbarui dan berfungsi normal.
+- [x] Kata sandi admin dari wizard tidak pernah muncul di baris perintah, log installer, maupun log aktivitas; ditangani via berkas sementara ber-ACL ketat yang dihapus seketika.
+- [x] Uji konkurensi membuktikan throughput respons < 1 detik untuk `/login` (780 ms) dan `/up` (878 ms) saat permintaan lambat 10 detik sedang berlangsung.
+- [x] Seluruh 41 pengujian Pest (183 assertions) dan 8/8 pengujian deployment PowerShell lulus 100%.
+
+---
+
+## 7. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)

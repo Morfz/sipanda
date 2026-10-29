@@ -18,6 +18,7 @@ class InitAdminCommand extends Command
      */
     protected $signature = 'spion:init-admin 
                             {--password= : Kata sandi untuk super_admin}
+                            {--password-file= : Berkas sementara yang memuat kata sandi super_admin}
                             {--institution= : Nama instansi Lapas}
                             {--email=admin@spion.local : Email login super_admin}';
 
@@ -62,7 +63,24 @@ class InitAdminCommand extends Command
 
         // 4. Buat / perbarui pengguna super_admin
         $email = $this->option('email') ?: 'admin@spion.local';
-        $password = $this->option('password') ?: 'AdminSPION2026!';
+        $password = null;
+
+        if ($passFile = $this->option('password-file')) {
+            try {
+                if (File::exists($passFile)) {
+                    $password = trim(File::get($passFile));
+                }
+            } finally {
+                // Hapus berkas kata sandi sementara pada seluruh jalur (sukses maupun gagal)
+                if (File::exists($passFile)) {
+                    File::delete($passFile);
+                }
+            }
+        }
+
+        if (empty($password)) {
+            $password = $this->option('password') ?: 'AdminSPION2026!';
+        }
 
         $user = User::updateOrCreate(
             ['email' => $email],

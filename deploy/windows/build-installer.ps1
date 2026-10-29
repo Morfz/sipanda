@@ -3,8 +3,8 @@
     Skrip Kompilasi Pemasang Offline Windows SPION
     Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 .DESCRIPTION
-    Menyiapkan bundel aplikasi lengkap, dependensi runtime PHP, berkas konfigurasi,
-    dan mengompilasinya menjadi satu berkas instalasi offline (.exe) menggunakan Inno Setup.
+    Menyiapkan bundel aplikasi lengkap, Apache 2.4 (VS16 Win64), runtime PHP 8.3 ZTS,
+    berkas konfigurasi produksi, dan mengompilasinya menjadi satu berkas instalasi offline (.exe).
 #>
 
 [CmdletBinding()]
@@ -19,6 +19,7 @@ $scriptDir = $PSScriptRoot
 $projectRoot = (Resolve-Path "$scriptDir\..\..").Path
 $bundleDir = "$scriptDir\bundle"
 $outputDir = "$scriptDir\Output"
+$vendorDir = "$scriptDir\vendor"
 
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "             MEMULAI PROSES BUILD PEMASANG WINDOWS OFFLINE SPION                " -ForegroundColor Yellow
@@ -32,7 +33,6 @@ Write-Host ""
 
 # 1. Cek Ketersediaan Inno Setup Compiler (ISCC.exe)
 if (!(Test-Path $InnoCompiler)) {
-    # Cek lokasi alternatif di Program Files
     $altInno = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
     if (Test-Path $altInno) {
         $InnoCompiler = $altInno
@@ -40,10 +40,10 @@ if (!(Test-Path $InnoCompiler)) {
         throw "Inno Setup Compiler (ISCC.exe) tidak ditemukan di '$InnoCompiler'. Harap instal Inno Setup 6 terlebih dahulu."
     }
 }
-Write-Host "[1/5] Inno Setup terverifikasi: $InnoCompiler" -ForegroundColor Green
+Write-Host "[1/6] Inno Setup terverifikasi: $InnoCompiler" -ForegroundColor Green
 
 # 2. Siapkan Folder Bundle
-Write-Host "[2/5] Menyiapkan struktur berkas bundel..." -ForegroundColor Cyan
+Write-Host "[2/6] Menyiapkan struktur berkas bundel..." -ForegroundColor Cyan
 if (Test-Path $bundleDir) {
     Remove-Item -Path $bundleDir -Recurse -Force
 }
@@ -51,7 +51,7 @@ New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 
 # 3. Salin Berkas Aplikasi Inti (Kecualikan .git, cache, node_modules)
-Write-Host "[3/5] Menyalin berkas aplikasi Laravel 11..." -ForegroundColor Cyan
+Write-Host "[3/6] Menyalin berkas aplikasi Laravel 11..." -ForegroundColor Cyan
 $excludeItems = @('.git', 'node_modules', 'tests', 'temp_laravel', 'deploy', '.phpunit.cache')
 $sourceItems = Get-ChildItem -Path $projectRoot -Force | Where-Object { $excludeItems -notcontains $_.Name }
 
@@ -59,10 +59,32 @@ foreach ($item in $sourceItems) {
     Copy-Item -Path $item.FullName -Destination "$bundleDir\" -Recurse -Force
 }
 
-# 4. Bundel Runtime PHP Portabel ke dalam bundle/php
-Write-Host "[4/5] Membundel runtime PHP 8.3 & WinSW service wrapper..." -ForegroundColor Cyan
+# 4. Bundel Apache 2.4 (VS16 Win64) ke dalam bundle/apache
+Write-Host "[4/6] Membundel Apache httpd 2.4 (Win64 VS16)..." -ForegroundColor Cyan
+$apacheZip = "$vendorDir\httpd-2.4.57-win64-VS16.zip"
+if (!(Test-Path $apacheZip)) {
+    throw "Berkas zip Apache tidak ditemukan di '$apacheZip'. Harap letakkan berkas Apache 2.4 VS16 Win64 di direktori '$vendorDir'."
+}
 
-# Resolusi path PHP secara dinamis
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$tempApacheExtract = "$bundleDir\temp_apache"
+[System.IO.Compression.ZipFile]::ExtractToDirectory($apacheZip, $tempApacheExtract)
+
+$apacheSourceDir = "$tempApacheExtract\Apache24"
+$apacheDestDir = "$bundleDir\apache"
+
+if (Test-Path $apacheSourceDir) {
+    Move-Item -Path $apacheSourceDir -Destination $apacheDestDir -Force
+    Remove-Item -Path $tempApacheExtract -Recurse -Force
+} else {
+    throw "Folder Apache24 tidak ditemukan di dalam arsip $apacheZip."
+}
+
+# Salin template httpd.conf ke dalam konfigurasi Apache
+Copy-Item -Path "$scriptDir\conf\httpd.conf.template" -Destination "$apacheDestDir\conf\httpd.conf.template" -Force
+
+# 5. Bundel Runtime PHP 8.3 ZTS ke dalam bundle/php
+Write-Host "[5/6] Membundel runtime PHP 8.3 ZTS & modul mod_php..." -ForegroundColor Cyan
 $phpSourceDir = $null
 $phpCmd = Get-Command php -ErrorAction SilentlyContinue
 if ($phpCmd -and (Test-Path $phpCmd.Source)) {
@@ -85,7 +107,15 @@ if ($phpSourceDir -and (Test-Path $phpSourceDir)) {
     Write-Warning "Direktori sumber PHP tidak ditemukan. Pastikan php.exe tersedia."
 }
 
-# Pastikan .env awal di bundel diturunkan dari .env.example dan dikonfigurasi untuk produksi
+# Pastikan modul php8apache2_4.dll tersedia
+if (!(Test-Path "$phpDestDir\php8apache2_4.dll")) {
+    Write-Warning "Modul php8apache2_4.dll tidak ditemukan di '$phpDestDir'. Pastikan build PHP adalah ZTS."
+}
+
+# Terapkan berkas php.ini produksi
+Copy-Item -Path "$scriptDir\conf\php.ini-production" -Destination "$phpDestDir\php.ini" -Force
+
+# Konfigurasi .env awal produksi
 if (Test-Path "$bundleDir\.env.example") {
     Copy-Item -Path "$bundleDir\.env.example" -Destination "$bundleDir\.env" -Force
     $envContent = Get-Content "$bundleDir\.env" -Raw
@@ -103,36 +133,27 @@ if (Test-Path $bundledPhp) {
     & $bundledPhp "$bundleDir\artisan" key:generate --force | Out-Null
 }
 
-# Siapkan Service Wrapper (Native C# Windows Service)
-$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$src = "$scriptDir\src\SpionService.cs"
-if ((Test-Path $csc) -and (Test-Path $src)) {
-    & $csc /nologo /target:exe "/out:$bundleDir\spion-service.exe" /r:System.ServiceProcess.dll "$src"
-    Copy-Item -Path "$bundleDir\spion-service.exe" -Destination "$scriptDir\spion-service.exe" -Force
-}
-Copy-Item -Path "$scriptDir\spion-service.xml" -Destination "$bundleDir\spion-service.xml" -Force
-
-# 5. Kompilasi Installer Inno Setup
-Write-Host "[5/5] Mengompilasi installer dengan Inno Setup..." -ForegroundColor Cyan
+# 6. Kompilasi Installer Inno Setup
+Write-Host "[6/6] Mengompilasi installer dengan Inno Setup..." -ForegroundColor Cyan
 $issPath = "$scriptDir\spion-setup.iss"
 
 & "$InnoCompiler" "/DMyAppVersion=$Version" "/O$outputDir" "$issPath"
+if ($LASTEXITCODE -ne 0) {
+    throw "Kompilasi Inno Setup gagal dengan exit code $LASTEXITCODE."
+}
 
 $installerPath = "$outputDir\SPION-Setup-v$Version.exe"
 if (Test-Path $installerPath) {
     $sha256 = (Get-FileHash -Path $installerPath -Algorithm SHA256).Hash
-    $fileSizeMB = [math]::Round((Get-Item $installerPath).Length / 1MB, 2)
-
+    $sizeMB = [math]::Round((Get-Item $installerPath).Length / 1MB, 2)
     Write-Host ""
     Write-Host "================================================================================" -ForegroundColor Green
-    Write-Host "                PEMASANG BERHASIL DIBUAT (BUILD SUCCESSFUL)!                    " -ForegroundColor Green
+    Write-Host "              BUILD PEMASANG SPION BERHASIL DISELESAIKAN!                       " -ForegroundColor Green
     Write-Host "================================================================================" -ForegroundColor Green
-    Write-Host "Lokasi Installer : $installerPath" -ForegroundColor White
-    Write-Host "Ukuran Berkas    : $fileSizeMB MB" -ForegroundColor White
-    Write-Host "Checksum SHA-256 : $sha256" -ForegroundColor Yellow
+    Write-Host "Lokasi Berkas : $installerPath" -ForegroundColor White
+    Write-Host "Ukuran Berkas : $sizeMB MB" -ForegroundColor White
+    Write-Host "SHA-256 Hash  : $sha256" -ForegroundColor Yellow
     Write-Host "================================================================================" -ForegroundColor Green
-    Write-Host ""
-    Write-Host "Simpan nilai Checksum di atas pada berkas panduan serah terima untuk verifikasi integritas berkas oleh klien." -ForegroundColor White
 } else {
-    throw "Gagal menemukan berkas installer yang dihasilkan di '$installerPath'."
+    throw "Gagal menghasilkan berkas installer di '$installerPath'."
 }

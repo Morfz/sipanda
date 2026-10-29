@@ -91,6 +91,21 @@ Assert-Test "Skrip perbaiki-spion.ps1 memiliki sintaks PowerShell valid" {
     $errors.Count -eq 0
 }
 
+# 4. Uji Kesiapan Konfigurasi Apache 2.4 (D-016)
+Write-Host "4. Menguji berkas konfigurasi Apache 2.4 & PHP 8.3..."
+Assert-Test "Paket biner Apache 2.4 VS16 Win64 tersedia di deploy/windows/vendor" {
+    Test-Path "$scriptsDir\vendor\httpd-2.4.57-win64-VS16.zip"
+}
+
+Assert-Test "Template httpd.conf dan php.ini-production tersedia" {
+    (Test-Path "$scriptsDir\conf\httpd.conf.template") -and (Test-Path "$scriptsDir\conf\php.ini-production")
+}
+
+Assert-Test "Skrip spion-setup.iss mengonfigurasi layanan SPION-Web dan Task Scheduler" {
+    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
+    ($issContent -match "SPION-Web") -and ($issContent -match "SPION-Scheduler") -and ($issContent -match "password-file")
+}
+
 # Bersihkan direktori tes sementara
 Remove-Item -Path $tempTestDir -Recurse -Force -ErrorAction SilentlyContinue
 
