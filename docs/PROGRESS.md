@@ -66,6 +66,17 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 - [x] Pintasan mandiri "Perbaiki SPION" dan "Kirim Diagnosa" tersedia di Desktop; berkas ZIP diagnosa terbukti bebas dari data pegawai/database.
 - [x] Jalur D (Docker Compose) siap digunakan sebagai cadangan lengkap dengan volume persistensi SQLite dan script entrypoint otomatis.
 
+### Review Kode Mandatori & Hardening Prioritas Tinggi (Pasca Sprint 0b):
+- [x] **[T-01] Generasi APP_KEY:** Bundel instalasi dan installer Inno Setup otomatis membangkitkan `APP_KEY` unik dan menyetel `APP_ENV=production` serta `APP_DEBUG=false`.
+- [x] **[T-02] Penanganan Port Fallback:** Installer menuliskan `port.txt` secara konsisten ke direktori aplikasi untuk dibaca oleh service runner.
+- [x] **[T-03] Inisialisasi Database & Super Admin:** Dibuat command `spion:init-admin` yang dipanggil installer saat setup selesai untuk migrasi skema dan inisialisasi akun administrator dari input wizard.
+- [x] **[T-04] Sinkronisasi Lokasi Database:** Parameter folder data kustom (`SelectedDataDir`) disinkronkan ke variabel `DB_DATABASE` pada berkas `.env`.
+- [x] **[T-05] Izin Direktori Ketat:** Izin folder data diubah dari `users-full` menjadi `admins-full system-full`.
+- [x] **[T-06] Hak Akses Aman Docker:** Folder storage dan database pada `Dockerfile` diatur `chmod 775` dengan pemilik `www-data:www-data`, serta ditambahkan berkas `.dockerignore`.
+- [x] **[T-07] Runner Konkurensi & Lingkungan:** `SpionService.cs` mendukung dynamic datadir, lingkungan `SPION_PORT`, dan deteksi server Caddy jika tersedia.
+- [x] **Pengujian Fitur Fondasi:** 7 tes Pest lulus (19 assertions) termasuk pengujian command `spion:init-admin`.
+- [x] **Installer Dikompilasi Ulang:** Berkas `deploy/windows/Output/SPION-Setup-v1.0.0.exe` sukses dibangun ulang (SHA-256: `AD44873E58B5EFA57A9F9EFDEBF674910C9D14C9A4F3E2BC7C9CDFA41D916FC6`).
+
 ---
 
 ## 4. Catatan Lingkungan & Perintah Pengujian

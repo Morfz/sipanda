@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\User;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
+
+class InitAdminCommand extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'spion:init-admin 
+                            {--password= : Kata sandi untuk super_admin}
+                            {--institution= : Nama instansi Lapas}
+                            {--email=admin@spion.local : Email login super_admin}';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Inisialisasi basis data SPION, migrasi tabel, dan pembuatan akun super_admin awal';
+
+    /**
+     * Execute the console command.
+     */
+    public function handle(): int
+    {
+        $this->info('==> Memulai inisialisasi basis data SPION...');
+
+        // 1. Pastikan berkas SQLite ada jika menggunakan driver sqlite
+        if (config('database.default') === 'sqlite') {
+            $dbPath = config('database.connections.sqlite.database');
+            if ($dbPath && $dbPath !== ':memory:') {
+                $dir = dirname($dbPath);
+                if (!File::isDirectory($dir)) {
+                    File::makeDirectory($dir, 0755, true);
+                    $this->info("Folder basis data dibuat: {$dir}");
+                }
+                if (!File::exists($dbPath)) {
+                    File::put($dbPath, '');
+                    $this->info("Berkas basis data dibuat: {$dbPath}");
+                }
+            }
+        }
+
+        // 2. Jalankan migrasi
+        $this->info('==> Menjalankan migrasi database...');
+        Artisan::call('migrate', ['--force' => true], $this->output);
+
+        // 3. Buat role super_admin jika belum ada
+        $role = Role::firstOrCreate(
+            ['name' => 'super_admin', 'guard_name' => 'web']
+        );
+
+        // 4. Buat / perbarui pengguna super_admin
+        $email = $this->option('email') ?: 'admin@spion.local';
+        $password = $this->option('password') ?: 'AdminSPION2026!';
+
+        $user = User::updateOrCreate(
+            ['email' => $email],
+            [
+                'name' => 'Super Administrator',
+                'password' => Hash::make($password),
+                'email_verified_at' => now(),
+            ]
+        );
+
+        if (!$user->hasRole('super_admin')) {
+            $user->assignRole($role);
+        }
+
+        // 5. Perbarui nama instansi di .env bila disediakan
+        if ($institution = $this->option('institution')) {
+            $envPath = base_path('.env');
+            if (File::exists($envPath)) {
+                $envContent = File::get($envPath);
+                if (preg_match('/^SPION_INSTITUTION_NAME=.*$/m', $envContent)) {
+                    $envContent = preg_replace('/^SPION_INSTITUTION_NAME=.*$/m', 'SPION_INSTITUTION_NAME="' . addcslashes($institution, '"\\') . '"', $envContent);
+                } else {
+                    $envContent .= PHP_EOL . 'SPION_INSTITUTION_NAME="' . addcslashes($institution, '"\\') . '"';
+                }
+                File::put($envPath, $envContent);
+            }
+        }
+
+        $this->info("==> Akun Super Administrator berhasil dibuat/diperbarui:");
+        $this->line("    Email : {$email}");
+        $this->line("    Role  : super_admin");
+        if ($institution) {
+            $this->line("    Lapas : {$institution}");
+        }
+
+        return Command::SUCCESS;
+    }
+}

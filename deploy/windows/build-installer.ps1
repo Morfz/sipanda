@@ -59,33 +59,56 @@ foreach ($item in $sourceItems) {
     Copy-Item -Path $item.FullName -Destination "$bundleDir\" -Recurse -Force
 }
 
-# Pastikan .env awal di bundel diturunkan dari .env.example
-if (Test-Path "$bundleDir\.env.example") {
-    Copy-Item -Path "$bundleDir\.env.example" -Destination "$bundleDir\.env" -Force
-}
-
 # 4. Bundel Runtime PHP Portabel ke dalam bundle/php
 Write-Host "[4/5] Membundel runtime PHP 8.3 & WinSW service wrapper..." -ForegroundColor Cyan
-$phpSourceDir = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\PHP.PHP.8.3_Microsoft.Winget.Source_8wekyb3d8bbwe"
-$phpDestDir = "$bundleDir\php"
 
-if (Test-Path $phpSourceDir) {
+# Resolusi path PHP secara dinamis
+$phpSourceDir = $null
+$phpCmd = Get-Command php -ErrorAction SilentlyContinue
+if ($phpCmd -and (Test-Path $phpCmd.Source)) {
+    $phpSourceDir = Split-Path -Parent $phpCmd.Source
+}
+if (!$phpSourceDir -or !(Test-Path "$phpSourceDir\php.exe")) {
+    $wingetDir = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\PHP.PHP.8.3_Microsoft.Winget.Source_8wekyb3d8bbwe"
+    if (Test-Path "$wingetDir\php.exe") {
+        $phpSourceDir = $wingetDir
+    } elseif (Test-Path "C:\php\php.exe") {
+        $phpSourceDir = "C:\php"
+    }
+}
+
+$phpDestDir = "$bundleDir\php"
+if ($phpSourceDir -and (Test-Path $phpSourceDir)) {
     New-Item -ItemType Directory -Path $phpDestDir -Force | Out-Null
     Copy-Item -Path "$phpSourceDir\*" -Destination $phpDestDir -Recurse -Force
 } else {
-    Write-Warning "Direktori sumber PHP WinGet tidak ditemukan. Memastikan php.exe global tersedia."
+    Write-Warning "Direktori sumber PHP tidak ditemukan. Pastikan php.exe tersedia."
+}
+
+# Pastikan .env awal di bundel diturunkan dari .env.example dan dikonfigurasi untuk produksi
+if (Test-Path "$bundleDir\.env.example") {
+    Copy-Item -Path "$bundleDir\.env.example" -Destination "$bundleDir\.env" -Force
+    $envContent = Get-Content "$bundleDir\.env" -Raw
+    $envContent = $envContent -replace 'APP_ENV=local', 'APP_ENV=production'
+    $envContent = $envContent -replace 'APP_DEBUG=true', 'APP_DEBUG=false'
+    [IO.File]::WriteAllText("$bundleDir\.env", $envContent)
+}
+
+# Generate APP_KEY awal jika php tersedia
+$bundledPhp = "$phpDestDir\php.exe"
+if (!(Test-Path $bundledPhp) -and (Get-Command php -ErrorAction SilentlyContinue)) {
+    $bundledPhp = (Get-Command php).Source
+}
+if (Test-Path $bundledPhp) {
+    & $bundledPhp "$bundleDir\artisan" key:generate --force | Out-Null
 }
 
 # Siapkan Service Wrapper (Native C# Windows Service)
-if (Test-Path "$scriptDir\spion-service.exe") {
-    Copy-Item -Path "$scriptDir\spion-service.exe" -Destination "$bundleDir\spion-service.exe" -Force
-} else {
-    # Kompilasi spion-service.exe jika belum ada
-    $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-    $src = "$scriptDir\src\SpionService.cs"
-    if ((Test-Path $csc) -and (Test-Path $src)) {
-        & $csc /nologo /target:exe "/out:$bundleDir\spion-service.exe" /r:System.ServiceProcess.dll "$src"
-    }
+$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+$src = "$scriptDir\src\SpionService.cs"
+if ((Test-Path $csc) -and (Test-Path $src)) {
+    & $csc /nologo /target:exe "/out:$bundleDir\spion-service.exe" /r:System.ServiceProcess.dll "$src"
+    Copy-Item -Path "$bundleDir\spion-service.exe" -Destination "$scriptDir\spion-service.exe" -Force
 }
 Copy-Item -Path "$scriptDir\spion-service.xml" -Destination "$bundleDir\spion-service.xml" -Force
 

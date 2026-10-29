@@ -44,9 +44,10 @@ WORKDIR /var/www/html
 # Salin seluruh berkas aplikasi
 COPY . /var/www/html
 
-# Izin folder penyimpanan & database
+# Izin folder penyimpanan & database (keamanan terisolasi, hindari 777)
 RUN mkdir -p /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database \
-    && chmod -R 777 /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database \
+    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database
 
 # Salin entrypoint script
 COPY deploy/docker/entrypoint.sh /usr/local/bin/entrypoint.sh

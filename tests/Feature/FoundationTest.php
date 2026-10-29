@@ -1,7 +1,10 @@
 <?php
 
+use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Spatie\Activitylog\Models\Activity;
 
@@ -29,4 +32,19 @@ test('paket pendukung resmi spion terdaftar dan dapat diakses', function () {
     expect(class_exists(\Barryvdh\DomPDF\Facade\Pdf::class))->toBeTrue();
     expect(class_exists(\Maatwebsite\Excel\Facades\Excel::class))->toBeTrue();
     expect(class_exists(\Livewire\Livewire::class))->toBeTrue();
+});
+
+test('perintah inisialisasi spion:init-admin berhasil membuat super_admin dan role', function () {
+    $exitCode = Artisan::call('spion:init-admin', [
+        '--password' => 'TesSuperAdmin123!',
+        '--institution' => 'Lapas Narkotika Cirebon',
+        '--email' => 'admin@spion.local',
+    ]);
+
+    expect($exitCode)->toBe(0);
+
+    $admin = User::where('email', 'admin@spion.local')->first();
+    expect($admin)->not->toBeNull();
+    expect(Hash::check('TesSuperAdmin123!', $admin->password))->toBeTrue();
+    expect($admin->hasRole('super_admin'))->toBeTrue();
 });

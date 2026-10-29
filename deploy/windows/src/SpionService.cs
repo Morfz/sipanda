@@ -44,6 +44,22 @@ namespace Spion.WindowsService
             OnStop();
         }
 
+        private static string GetDataDir()
+        {
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string dataDirFile = Path.Combine(baseDir, "datadir.txt");
+                if (File.Exists(dataDirFile))
+                {
+                    string dir = File.ReadAllText(dataDirFile).Trim();
+                    if (!string.IsNullOrEmpty(dir)) return dir;
+                }
+            }
+            catch {}
+            return @"C:\SPION-Data";
+        }
+
         private void WorkerLoop()
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -61,7 +77,20 @@ namespace Spion.WindowsService
             }
             if (port <= 0) port = 80;
 
-            string arguments = string.Format("artisan serve --host=0.0.0.0 --port={0}", port);
+            string dataDir = GetDataDir();
+
+            // Cek apakah web server terdedikasi (Caddy) tersedia
+            string caddyExe = Path.Combine(baseDir, "caddy.exe");
+            if (!File.Exists(caddyExe))
+            {
+                caddyExe = Path.Combine(baseDir, "caddy", "caddy.exe");
+            }
+
+            bool useCaddy = File.Exists(caddyExe);
+            string serverExe = useCaddy ? caddyExe : phpExe;
+            string arguments = useCaddy 
+                ? string.Format("run --config \"{0}\"", Path.Combine(baseDir, "Caddyfile"))
+                : string.Format("artisan serve --host=0.0.0.0 --port={0}", port);
 
             while (!_isStopping)
             {
@@ -69,7 +98,7 @@ namespace Spion.WindowsService
                 {
                     ProcessStartInfo psi = new ProcessStartInfo
                     {
-                        FileName = phpExe,
+                        FileName = serverExe,
                         Arguments = arguments,
                         WorkingDirectory = baseDir,
                         CreateNoWindow = true,
@@ -77,6 +106,10 @@ namespace Spion.WindowsService
                         RedirectStandardOutput = true,
                         RedirectStandardError = true
                     };
+
+                    psi.EnvironmentVariables["SPION_PORT"] = port.ToString();
+                    psi.EnvironmentVariables["SPION_ROOT"] = baseDir;
+                    psi.EnvironmentVariables["SPION_DATA"] = dataDir;
 
                     _workerProcess = new Process { StartInfo = psi };
                     _workerProcess.OutputDataReceived += (s, e) => { if (e.Data != null) Log("[OUT] " + e.Data); };
@@ -86,7 +119,7 @@ namespace Spion.WindowsService
                     _workerProcess.BeginOutputReadLine();
                     _workerProcess.BeginErrorReadLine();
 
-                    Log(string.Format("[INFO] Server web SPION berjalan di port {0} (PID: {1})", port, _workerProcess.Id));
+                    Log(string.Format("[INFO] Server web SPION ({0}) berjalan di port {1} (PID: {2})", useCaddy ? "Caddy" : "PHP CLI", port, _workerProcess.Id));
 
                     _workerProcess.WaitForExit();
 
@@ -122,7 +155,7 @@ namespace Spion.WindowsService
         {
             try
             {
-                string logDir = @"C:\SPION-Data\logs";
+                string logDir = Path.Combine(GetDataDir(), "logs");
                 if (!Directory.Exists(logDir))
                 {
                     Directory.CreateDirectory(logDir);

@@ -57,9 +57,9 @@ Source: "kirim-diagnosa.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "kirim-diagnosa.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
 
 [Dirs]
-Name: "{code:GetDataDir}\database"; Permissions: users-full
-Name: "{code:GetDataDir}\logs"; Permissions: users-full
-Name: "{code:GetDataDir}\backups"; Permissions: users-full
+Name: "{code:GetDataDir}\database"; Permissions: admins-full system-full
+Name: "{code:GetDataDir}\logs"; Permissions: admins-full system-full
+Name: "{code:GetDataDir}\backups"; Permissions: admins-full system-full
 
 [Icons]
 Name: "{autodesktop}\Buka SPION"; Filename: "{code:GetAppUrl}"; IconFilename: "{app}\public\favicon.ico"
@@ -210,12 +210,41 @@ begin
     Result := Format('http://localhost:%d', [DetectedPort]);
 end;
 
-// Simpan File ALAMAT-SPION.txt di Desktop & Konfigurasi Firewall/Task pasca instalasi
+// Perbarui nilai key dalam berkas .env
+procedure UpdateEnvKey(const EnvFile, Key, Value: String);
+var
+  Lines: TArrayOfString;
+  I: Integer;
+  Found: Boolean;
+  Prefix: String;
+begin
+  if not FileExists(EnvFile) then Exit;
+  LoadStringsFromFile(EnvFile, Lines);
+  Found := False;
+  Prefix := Key + '=';
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    if (Pos(Prefix, Lines[I]) = 1) or (Pos('# ' + Prefix, Lines[I]) = 1) then
+    begin
+      Lines[I] := Prefix + Value;
+      Found := True;
+      Break;
+    end;
+  end;
+  if not Found then
+  begin
+    SetArrayLength(Lines, GetArrayLength(Lines) + 1);
+    Lines[GetArrayLength(Lines) - 1] := Prefix + Value;
+  end;
+  SaveStringsToFile(EnvFile, Lines, False);
+end;
+
+// Simpan File ALAMAT-SPION.txt di Desktop & Konfigurasi Firewall/Database pasca instalasi
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
   DesktopPath, InfoFile, UrlPublic: String;
-  InfoContent: String;
+  InfoContent, EnvFile, DbFile, PhpExe, ArtisanApp: String;
   InstallLogFile: String;
 begin
   if CurStep = ssPostInstall then
@@ -226,7 +255,46 @@ begin
     else
       UrlPublic := Format('http://%s:%d', [DetectedIP, DetectedPort]);
 
-    // 2. Buat File ALAMAT-SPION.txt di Desktop
+    // 2. Simpan port.txt & datadir.txt di direktori aplikasi
+    SaveStringToFile(ExpandConstant('{app}\port.txt'), IntToStr(DetectedPort), False);
+    SaveStringToFile(ExpandConstant('{app}\datadir.txt'), SelectedDataDir, False);
+
+    // 3. Siapkan folder data utama
+    ForceDirectories(SelectedDataDir + '\database');
+    ForceDirectories(SelectedDataDir + '\logs');
+    ForceDirectories(SelectedDataDir + '\backups');
+
+    DbFile := SelectedDataDir + '\database\database.sqlite';
+    if not FileExists(DbFile) then
+      SaveStringToFile(DbFile, '', False);
+
+    // 4. Konfigurasi berkas .env
+    EnvFile := ExpandConstant('{app}\.env');
+    UpdateEnvKey(EnvFile, 'APP_ENV', 'production');
+    UpdateEnvKey(EnvFile, 'APP_DEBUG', 'false');
+    UpdateEnvKey(EnvFile, 'APP_URL', GetAppUrl(''));
+    UpdateEnvKey(EnvFile, 'DB_CONNECTION', 'sqlite');
+    UpdateEnvKey(EnvFile, 'DB_DATABASE', DbFile);
+    UpdateEnvKey(EnvFile, 'SPION_INSTITUTION_NAME', '"' + ConfigPage.Values[0] + '"');
+
+    // 5. Inisialisasi Kunci Aplikasi, Migrasi, & Akun Super Admin
+    PhpExe := ExpandConstant('{app}\php\php.exe');
+    ArtisanApp := ExpandConstant('{app}');
+
+    if FileExists(PhpExe) then
+    begin
+      // Generate APP_KEY
+      Exec(PhpExe, 'artisan key:generate --force', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+      // Jalankan migrasi dan buat super_admin
+      Exec(PhpExe, Format('artisan spion:init-admin --password="%s" --institution="%s"', [ConfigPage.Values[1], ConfigPage.Values[0]]), ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+      // Cache konfigurasi untuk performa produksi
+      Exec(PhpExe, 'artisan config:cache', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(PhpExe, 'artisan route:cache', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    end;
+
+    // 6. Buat File ALAMAT-SPION.txt di Desktop
     DesktopPath := ExpandConstant('{autodesktop}');
     InfoFile := DesktopPath + '\ALAMAT-SPION.txt';
 
@@ -237,6 +305,9 @@ begin
                    'Alamat untuk PC ini (Server)   : ' + GetAppUrl('') + #13#10 +
                    'Alamat untuk PC Pos Jaga (P2U) : ' + UrlPublic + #13#10 +
                    'Alamat Layar Scan Langsung     : ' + UrlPublic + '/scan' + #13#10 + #13#10 +
+                   'Kredensial Super Admin Awal:' + #13#10 +
+                   '- Email    : admin@spion.local' + #13#10 +
+                   '- Password : (Sesuai kata sandi yang diisi saat instalasi)' + #13#10 + #13#10 +
                    'CARA MENGAKSES DARI PC POS JAGA / KLIEN LAIN:' + #13#10 +
                    '1. Pastikan PC Pos Jaga dan PC Server terhubung ke kabel LAN / switch yang sama.' + #13#10 +
                    '2. Buka peramban Google Chrome atau Microsoft Edge di PC Pos Jaga.' + #13#10 +
@@ -247,12 +318,11 @@ begin
 
     SaveStringToFile(InfoFile, InfoContent, False);
 
-    // 3. Konfigurasi Windows Firewall Otomatis
+    // 7. Konfigurasi Windows Firewall Otomatis
     Exec('netsh.exe', Format('advfirewall firewall add rule name="SPION Web Service (Port %d)" dir=in action=allow protocol=TCP localport=%d profile=private,domain', [DetectedPort, DetectedPort]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-    // 4. Catat Log Pemasangan di C:\SPION-Data\logs\install.log
+    // 8. Catat Log Pemasangan di <SelectedDataDir>\logs\install.log
     InstallLogFile := SelectedDataDir + '\logs\install.log';
-    ForceDirectories(SelectedDataDir + '\logs');
     SaveStringToFile(InstallLogFile, '[INFO] Pemasangan SPION v1.0.0 berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True);
   end;
 end;

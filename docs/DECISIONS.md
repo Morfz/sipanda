@@ -153,3 +153,17 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
     2. **"Kirim Diagnosa" (`kirim-diagnosa.bat`):** Mengompresi log sistem, log web, dan 500 baris terakhir log aplikasi menjadi berkas `SPION-Diagnosa-YYYYMMDD-HHMM.zip` di Desktop.
   - **Prinsip Privasi:** Berkas ZIP diagnosa **dilarang keras** memuat data pegawai, NIP, nomor telepon, password, atau berkas database SQLite.
 - **Alasan:** Memungkinkan tim pengembang memberikan dukungan teknis jarak jauh secara efektif tanpa melanggar kebijakan larangan remote desktop dan UU PDP No. 27/2022.
+
+---
+
+### D-013: Penegasan Hardening Pemasang Windows, Sinkronisasi Folder Data, dan Inisialisasi Database
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui & Diimplementasikan (Sprint 0b - Code Review Hardening)
+- **Sumber Brief:** Bagian 0 (Aturan 5, 10), 3.1, 9A.3, 10
+- **Keputusan:**
+  1. **Generasi Kunci Aplikasi & Mode Produksi Otomatis:** Skrip build dan installer Windows secara otomatis mengeksekusi `artisan key:generate --force` dan menyetel `APP_ENV=production` serta `APP_DEBUG=false` guna menjamin keamanan instalasi di PC klien bersih.
+  2. **Inisialisasi Database & Super Admin Mandiri:** Disediakan console command `spion:init-admin` yang dipanggil langsung oleh installer pada tahap pasca-instalasi untuk mengeksekusi `migrate --force`, menginisialisasi role `super_admin` Spatie, dan mendaftarkan akun super admin awal dengan kata sandi yang dikonfigurasikan pada wizard.
+  3. **Sinkronisasi Folder Data Kustom:** Installer menulis berkas `port.txt` dan `datadir.txt`, serta memperbarui entri `DB_DATABASE` pada `.env` secara dinamis ke lokasi data yang dipilih klien (default `C:\SPION-Data\database\database.sqlite`).
+  4. **Hak Akses Direktori Ketat (Least Privilege):** Direktori data dan database diatur dengan izin `admins-full system-full` pada Windows (mencabut `users-full`), serta `chmod -R 775` dengan kepemilikan `www-data:www-data` pada Dockerfile Jalur D guna mematuhi prinsip perlindungan integritas data audit dan UU PDP.
+  5. **Dukungan Dual-Runner Windows Service:** Runner C# (`SpionService.cs`) mendukung deteksi biner web server terdedikasi (Caddy) bila tersedia di folder aplikasi dan fallback ke `artisan serve` dengan penerusan variabel lingkungan `SPION_PORT` dan `SPION_DATA`.
+- **Alasan:** Menutup seluruh temuan kritis (prioritas tinggi) hasil review Sprint 0b agar aplikasi dapat beroperasi stabil, aman, dan tanpa intervensi manual pada komputer klien Lapas.
