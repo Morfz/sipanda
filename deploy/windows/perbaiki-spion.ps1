@@ -13,6 +13,15 @@ param (
     [string]$ServiceName = "SPIONService"
 )
 
+# Baca lokasi data dinamis jika terdaftar di datadir.txt
+$datadirFile = Join-Path $PSScriptRoot "..\datadir.txt"
+if (Test-Path $datadirFile) {
+    $readDataDir = (Get-Content $datadirFile -Raw).Trim()
+    if (![string]::IsNullOrEmpty($readDataDir)) {
+        $DataDir = $readDataDir
+    }
+}
+
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "                 PINTASAN PERBAIKI SISTEM SPION MANDIRI                        " -ForegroundColor Yellow
 Write-Host "             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                 " -ForegroundColor Cyan
@@ -60,17 +69,17 @@ if ($service) {
 }
 
 # 3. Periksa Integritas Database SQLite
-$dbPath = "$DataDir\database\spion.sqlite"
+$dbPath = "$DataDir\database\database.sqlite"
 if (!(Test-Path $dbPath)) {
-    # Cek lokasi alternatif jika belum dipindahkan
-    $dbPath = "$PSScriptRoot\..\..\database\database.sqlite"
+    # Cek lokasi alternatif di folder instalasi aplikasi
+    $dbPath = Join-Path $PSScriptRoot "..\database\database.sqlite"
 }
 
 Write-Host "3. Memeriksa Integritas Database SQLite..." -NoNewline
 if (Test-Path $dbPath) {
     try {
         # Gunakan query PRAGMA integrity_check via PHP atau .NET System.Data.SQLite / File size
-        $phpExe = "$PSScriptRoot\php\php.exe"
+        $phpExe = Join-Path $PSScriptRoot "..\php\php.exe"
         if (!(Test-Path $phpExe)) { $phpExe = "php.exe" }
         
         $integrityResult = & $phpExe -r "

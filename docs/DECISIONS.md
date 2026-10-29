@@ -167,3 +167,18 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   4. **Hak Akses Direktori Ketat (Least Privilege):** Direktori data dan database diatur dengan izin `admins-full system-full` pada Windows (mencabut `users-full`), serta `chmod -R 775` dengan kepemilikan `www-data:www-data` pada Dockerfile Jalur D guna mematuhi prinsip perlindungan integritas data audit dan UU PDP.
   5. **Dukungan Dual-Runner Windows Service:** Runner C# (`SpionService.cs`) mendukung deteksi biner web server terdedikasi (Caddy) bila tersedia di folder aplikasi dan fallback ke `artisan serve` dengan penerusan variabel lingkungan `SPION_PORT` dan `SPION_DATA`.
 - **Alasan:** Menutup seluruh temuan kritis (prioritas tinggi) hasil review Sprint 0b agar aplikasi dapat beroperasi stabil, aman, dan tanpa intervensi manual pada komputer klien Lapas.
+
+---
+
+### D-014: Penegasan Standar Konvensi Domain, Mode Offline Murni, dan Otomasi Pengujian Deployment
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui & Diimplementasikan (Sprint 0b - Review Remediation)
+- **Sumber Brief:** Bagian 0 (Aturan 4, 9), 3.1, 4, 5, 7, CONVENTIONS Bagian 1, 2, 3
+- **Keputusan:**
+  1. **Enums Domain Terstandardisasi:** Disediakan 6 Enum PHP 8.3 (`AnomalyType`, `Direction`, `InspectionResult`, `PhoneStatus`, `UserRole`, `ValidationStatus`) lengkap dengan label formal Bahasa Indonesia di `app/Enums/`.
+  2. **Penegasan Mode Offline Intranet Murni:** Seluruh tautan font eksternal (`fonts.bunny.net`) dan fallback CDN diputus dari antarmuka web, digantikan dengan font stack sistem operasi lokal serta bundel Vite lokal.
+  3. **Penegasan SQLite WAL & Timeout PDO di Provider:** Ditambahkan konfigurasi `PDO::ATTR_TIMEOUT => 60` pada `config/database.php` dan penegakan `PRAGMA journal_mode = WAL;`, `synchronous = NORMAL;`, `busy_timeout = 60000;` saat boot di `AppServiceProvider.php`.
+  4. **Penyempurnaan Skrip Pemeliharaan Desktop:** Skrip `perbaiki-spion.ps1` dan `kirim-diagnosa.ps1` membaca lokasi folder data dinamis via `datadir.txt`, memperbaiki penelusuran path database/log, dan menyertakan `service.log` dalam arsip diagnosa anonim.
+  5. **Bahasa Antarmuka Pemasang Inno Setup:** Tombol dan pesan wizard standar Inno Setup diterjemahkan penuh ke dalam Bahasa Indonesia melalui blok `[Messages]`.
+  6. **Suite Pengujian Komprehensif:** Ditambahkan pengujian unit Pest untuk seluruh domain Enums, pengujian query PRAGMA WAL SQLite nyata, serta suite pengujian PowerShell `Deployment.Tests.ps1` (5/5 lulus) untuk memvalidasi skrip deployment secara otomatis.
+- **Alasan:** Menuntaskan seluruh temuan review prioritas sedang dan rendah demi kesempurnaan fondasi aplikasi sebelum memasuki implementasi Sprint 1.

@@ -3,8 +3,6 @@
 # Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 # ===============================================================================
 
-version: '3.8'
-
 services:
   spion-app:
     build:

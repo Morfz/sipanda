@@ -1,0 +1,105 @@
+<#
+.SYNOPSIS
+    Pengujian Otomatis Skrip Deployment Windows SPION
+    Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+.DESCRIPTION
+    Memvalidasi keberhasilan eksekusi, sintaks, dan keluaran dari:
+    - cek-prasyarat.ps1 (Pemeriksa kelayakan sistem)
+    - perbaiki-spion.ps1 (Pemulihan layanan & basis data)
+    - kirim-diagnosa.ps1 (Pengumpul diagnosa anonim UU PDP)
+#>
+
+$testDir = $PSScriptRoot
+$scriptsDir = (Resolve-Path "$testDir\..").Path
+$tempTestDir = Join-Path $env:TEMP "SPION-Test-$(Get-Random)"
+New-Item -ItemType Directory -Path $tempTestDir -Force | Out-Null
+
+$results = @{
+    Total = 0
+    Passed = 0
+    Failed = 0
+}
+
+function Assert-Test([string]$name, [scriptblock]$condition) {
+    $script:results.Total++
+    try {
+        $passed = & $condition
+        if ($passed) {
+            Write-Host "  [PASS] $name" -ForegroundColor Green
+            $script:results.Passed++
+        } else {
+            Write-Host "  [FAIL] $name" -ForegroundColor Red
+            $script:results.Failed++
+        }
+    } catch {
+        Write-Host "  [ERROR] $name : $($_.Exception.Message)" -ForegroundColor Red
+        $script:results.Failed++
+    }
+}
+
+Write-Host "================================================================================" -ForegroundColor Cyan
+Write-Host "            PENGUJIAN SKRIP DEPLOYMENT & PEMELIHARAAN SPION                    " -ForegroundColor Yellow
+Write-Host "================================================================================" -ForegroundColor Cyan
+
+# 1. Uji cek-prasyarat.ps1
+Write-Host "1. Menguji cek-prasyarat.ps1..."
+$cekReport = Join-Path $tempTestDir "LAPORAN-TEST.txt"
+& "$scriptsDir\cek-prasyarat.ps1" -OutputFile $cekReport | Out-Null
+
+Assert-Test "Berkas laporan cek-prasyarat berhasil dibuat" {
+    Test-Path $cekReport
+}
+
+Assert-Test "Laporan memuat kesimpulan kelayakan sistem" {
+    $content = Get-Content $cekReport -Raw
+    $content -match "KESIMPULAN KELAYAKAN"
+}
+
+# 2. Uji kirim-diagnosa.ps1
+Write-Host "2. Menguji kirim-diagnosa.ps1..."
+$diagnosaDir = Join-Path $tempTestDir "DataDummy"
+New-Item -ItemType Directory -Path "$diagnosaDir\logs" -Force | Out-Null
+"Install OK" | Out-File "$diagnosaDir\logs\install.log"
+"Service OK" | Out-File "$diagnosaDir\logs\service.log"
+
+& "$scriptsDir\kirim-diagnosa.ps1" -DataDir $diagnosaDir -DesktopPath $tempTestDir | Out-Null
+
+$zipFiles = Get-ChildItem -Path $tempTestDir -Filter "SPION-Diagnosa-*.zip"
+Assert-Test "Berkas ZIP diagnosa berhasil dibuat di target direktori" {
+    $zipFiles.Count -ge 1
+}
+
+Assert-Test "Arsip ZIP diagnosa TIDAK memuat berkas database (UU PDP Compliance)" {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($zipFiles[0].FullName)
+    $hasDb = $false
+    foreach ($entry in $zip.Entries) {
+        if ($entry.FullName -like "*.sqlite*" -or $entry.FullName -like "*database*") {
+            $hasDb = $true
+            break
+        }
+    }
+    $zip.Dispose()
+    -not $hasDb
+}
+
+# 3. Uji sintaks perbaiki-spion.ps1
+Write-Host "3. Menguji perbaiki-spion.ps1..."
+Assert-Test "Skrip perbaiki-spion.ps1 memiliki sintaks PowerShell valid" {
+    $errors = $null
+    [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\perbaiki-spion.ps1", [ref]$null, [ref]$errors) | Out-Null
+    $errors.Count -eq 0
+}
+
+# Bersihkan direktori tes sementara
+Remove-Item -Path $tempTestDir -Recurse -Force -ErrorAction SilentlyContinue
+
+Write-Host "================================================================================" -ForegroundColor Cyan
+Write-Host "HASIL PENGUJIAN: $($results.Passed)/$($results.Total) Lulus ($($results.Failed) Gagal)" -ForegroundColor $(if ($results.Failed -eq 0) { "Green" } else { "Red" })
+Write-Host "================================================================================" -ForegroundColor Cyan
+
+if ($results.Failed -gt 0) {
+    exit 1
+} else {
+    exit 0
+}

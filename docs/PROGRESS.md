@@ -66,7 +66,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 - [x] Pintasan mandiri "Perbaiki SPION" dan "Kirim Diagnosa" tersedia di Desktop; berkas ZIP diagnosa terbukti bebas dari data pegawai/database.
 - [x] Jalur D (Docker Compose) siap digunakan sebagai cadangan lengkap dengan volume persistensi SQLite dan script entrypoint otomatis.
 
-### Review Kode Mandatori & Hardening Prioritas Tinggi (Pasca Sprint 0b):
+### Review Kode Mandatori & Hardening Prioritas Tinggi, Sedang, & Rendah (Pasca Sprint 0b):
 - [x] **[T-01] Generasi APP_KEY:** Bundel instalasi dan installer Inno Setup otomatis membangkitkan `APP_KEY` unik dan menyetel `APP_ENV=production` serta `APP_DEBUG=false`.
 - [x] **[T-02] Penanganan Port Fallback:** Installer menuliskan `port.txt` secara konsisten ke direktori aplikasi untuk dibaca oleh service runner.
 - [x] **[T-03] Inisialisasi Database & Super Admin:** Dibuat command `spion:init-admin` yang dipanggil installer saat setup selesai untuk migrasi skema dan inisialisasi akun administrator dari input wizard.
@@ -74,8 +74,16 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 - [x] **[T-05] Izin Direktori Ketat:** Izin folder data diubah dari `users-full` menjadi `admins-full system-full`.
 - [x] **[T-06] Hak Akses Aman Docker:** Folder storage dan database pada `Dockerfile` diatur `chmod 775` dengan pemilik `www-data:www-data`, serta ditambahkan berkas `.dockerignore`.
 - [x] **[T-07] Runner Konkurensi & Lingkungan:** `SpionService.cs` mendukung dynamic datadir, lingkungan `SPION_PORT`, dan deteksi server Caddy jika tersedia.
-- [x] **Pengujian Fitur Fondasi:** 7 tes Pest lulus (19 assertions) termasuk pengujian command `spion:init-admin`.
-- [x] **Installer Dikompilasi Ulang:** Berkas `deploy/windows/Output/SPION-Setup-v1.0.0.exe` sukses dibangun ulang (SHA-256: `AD44873E58B5EFA57A9F9EFDEBF674910C9D14C9A4F3E2BC7C9CDFA41D916FC6`).
+- [x] **[S-01 & S-02] Koreksi Path Skrip Mandiri:** Fallback path database dan log di `perbaiki-spion.ps1` dan `kirim-diagnosa.ps1` dikoreksi serta membaca `datadir.txt` secara dinamis. Nama database diseragamkan menjadi `database.sqlite`.
+- [x] **[S-03] Pengumpulan Log Service:** `kirim-diagnosa.ps1` menyertakan `service.log` runner.
+- [x] **[S-06] LAN Offline Total:** Ketergantungan font eksternal Bunny Fonts dan CDN Tailwind pada `welcome.blade.php` dicopot sepenuhnya, digantikan system fonts lokal dan Vite bundle.
+- [x] **[S-07] SQLite WAL & Timeout PDO:** Opsi `PDO::ATTR_TIMEOUT => 60` ditambahkan pada `config/database.php` dan booting PRAGMA WAL/synchronous/busy_timeout ditegakkan pada `AppServiceProvider.php`.
+- [x] **[S-08] Struktur Domain Enums:** 6 Enum PHP 8.3 (`AnomalyType`, `Direction`, `InspectionResult`, `PhoneStatus`, `UserRole`, `ValidationStatus`) dibuat lengkap di `app/Enums/`.
+- [x] **[S-09] Pesan Bahasa Indonesia Inno Setup:** Tombol dan teks wizard Inno Setup diterjemahkan penuh dalam Bahasa Indonesia di bagian `[Messages]`.
+- [x] **[R-03 & R-05] Pembersihan & Peningkatan Tes:** Kerangka tes contoh bawaan Laravel digantikan dengan pengujian komprehensif `DomainEnumsTest.php` dan verifikasi nyata eksekusi query PRAGMA WAL SQLite.
+- [x] **[R-04] Pengujian Otomatis PowerShell:** Dibuat suite pengujian `deploy/windows/tests/Deployment.Tests.ps1` (5/5 passed).
+- [x] **[R-06] Docker Compose Modern:** Atribut usang `version: '3.8'` dihapus dari `docker-compose.yml`.
+- [x] **Pengujian Otomatis Penuh:** 12 tes Pest lulus (51 assertions) + 5 tes deployment PowerShell lulus.
 
 ---
 

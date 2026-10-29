@@ -44,6 +44,22 @@ Name: "indonesian"; MessagesFile: "compiler:Default.isl"
 [Messages]
 indonesian.WelcomeLabel1=Selamat Datang di Pemasang SPION
 indonesian.WelcomeLabel2=Sistem Pengawasan Internal Handphone Pegawai%nLembaga Pemasyarakatan Narkotika Kelas IIA Cirebon.%n%nPemasang ini akan menyiapkan aplikasi web lokal, runtime PHP, basis data SQLite (mode WAL), dan layanan Windows Service secara otomatis dan offline.
+indonesian.ButtonNext=&Lanjut >
+indonesian.ButtonBack=< &Kembali
+indonesian.ButtonInstall=&Pasang
+indonesian.ButtonCancel=&Batal
+indonesian.ButtonFinish=&Selesai
+indonesian.ExitSetupTitle=Batalkan Pemasangan SPION
+indonesian.ExitSetupMessage=Apakah Anda yakin ingin membatalkan pemasangan SPION? Seluruh proses persiapan sistem akan dibatalkan.
+indonesian.WizardSelectDir=Pemilihan Lokasi Instalasi
+indonesian.SelectDirDesc=Tentukan folder tujuan pemasangan program SPION.
+indonesian.SelectDirLabel3=Pemasang akan memasang aplikasi SPION ke dalam folder berikut:
+indonesian.SelectDirBrowseLabel=Untuk melanjutkan, klik Lanjut. Jika Anda ingin memilih folder lain, klik Telusuri.
+indonesian.ReadyLabel1=Pemasang siap memulai proses instalasi SPION di komputer server Lapas.
+indonesian.ReadyLabel2a=Klik Pasang untuk memulai instalasi.
+indonesian.FinishedHeadingLabel=Pemasangan SPION Selesai
+indonesian.FinishedLabelNoIcons=Aplikasi SPION telah berhasil dipasang di komputer Anda.%nLayanan Windows Service SPION telah diaktifkan secara otomatis.
+indonesian.ClickFinish=Klik Selesai untuk menutup panduan pemasangan.
 
 [Files]
 ; Seluruh berkas aplikasi SPION

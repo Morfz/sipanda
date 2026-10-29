@@ -16,6 +16,15 @@ param (
     [string]$DesktopPath = [Environment]::GetFolderPath('Desktop')
 )
 
+# Baca lokasi data dinamis jika terdaftar di datadir.txt
+$datadirFile = Join-Path $PSScriptRoot "..\datadir.txt"
+if (Test-Path $datadirFile) {
+    $readDataDir = (Get-Content $datadirFile -Raw).Trim()
+    if (![string]::IsNullOrEmpty($readDataDir)) {
+        $DataDir = $readDataDir
+    }
+}
+
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmm'
 $zipFileName = "SPION-Diagnosa-$timestamp.zip"
 $targetZip = Join-Path -Path $DesktopPath -ChildPath $zipFileName
@@ -72,7 +81,7 @@ if (Test-Path $installLog) {
 # 3. Salin Log Laravel (Disaring untuk memastikan keamanan)
 $laravelLog = "$DataDir\logs\laravel.log"
 if (!(Test-Path $laravelLog)) {
-    $laravelLog = "$PSScriptRoot\..\..\storage\logs\laravel.log"
+    $laravelLog = Join-Path $PSScriptRoot "..\storage\logs\laravel.log"
 }
 if (Test-Path $laravelLog) {
     # Salin 500 baris terakhir agar ukuran ringkas
@@ -80,14 +89,21 @@ if (Test-Path $laravelLog) {
         Out-File -FilePath "$tempFolder\laravel_last_500_lines.log" -Encoding UTF8 -Force
 }
 
-# 4. Salin Log Web Server (Caddy/Nginx)
+# 4. Salin Log Windows Service Runner SPION
+$serviceLog = "$DataDir\logs\service.log"
+if (Test-Path $serviceLog) {
+    Get-Content -Path $serviceLog -Tail 300 -ErrorAction SilentlyContinue |
+        Out-File -FilePath "$tempFolder\service.log" -Encoding UTF8 -Force
+}
+
+# 5. Salin Log Web Server (Caddy/Nginx)
 $webLog = "$DataDir\logs\webserver.log"
 if (Test-Path $webLog) {
     Get-Content -Path $webLog -Tail 200 -ErrorAction SilentlyContinue |
         Out-File -FilePath "$tempFolder\webserver.log" -Encoding UTF8 -Force
 }
 
-# 5. Kompresi ke ZIP
+# 6. Kompresi ke ZIP
 if (Test-Path $targetZip) { Remove-Item -Path $targetZip -Force }
 try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
