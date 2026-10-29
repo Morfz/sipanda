@@ -1,0 +1,60 @@
+# Dependencies
+/node_modules
+/vendor
+
+# Environment & Secrets
+.env
+.env.backup
+.env.*
+!.env.example
+/auth.json
+
+# Database & SQLite Files
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/database/*.sqlite
+/database/*.sqlite-wal
+/database/*.sqlite-shm
+
+# Backups & Data Exports
+/storage/app/backups/*
+/storage/backups/*
+/backup/*
+*.bak
+*.sql
+*.csv
+*.xlsx
+*.xls
+*.zip
+*.tar.gz
+
+# Storage & Logs
+/storage/*.key
+/storage/pail
+/storage/logs/*.log
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/public/storage
+/public/hot
+/public/build
+
+# Testing & Cache
+/.phpunit.cache
+/.phpunit.result.cache
+.phpactor.json
+
+# Builds & Installers
+/deploy/windows/Output/*
+/deploy/windows/*.exe
+*.exe
+
+# IDE & OS Files
+.DS_Store
+Thumbs.db
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed

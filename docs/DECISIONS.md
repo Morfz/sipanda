@@ -1,0 +1,105 @@
+# Log Keputusan Arsitektur & Bisnis (DECISIONS.md)
+
+Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis proyek SPION. Keputusan yang dicatat di sini tidak boleh diubah tanpa persetujuan Project Manager (Claude) dan Pemilik Produk. Setiap penambahan atau perubahan pustaka/arsitektur wajib dicatat di sini.
+
+---
+
+## Daftar Keputusan
+
+### D-001: Penentuan Prioritas Scope Rilis 1.0 (P1, P2, P3)
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 2.4
+- **Keputusan:**
+  - **P1 (Wajib Rilis 1.0):** M1 (Auth & Role), M2 (Master Pegawai), M3 (Registrasi HP & QR), M4 (Layar Scan P2U), M5 (Log & Anomali), Dashboard ringkas, Backup otomatis + restore, M10 (Status Sistem & Diagnosa), serta Pemasang Windows offline + paket serah terima. Bagian P1 tidak boleh dikorbankan demi P2/P3.
+  - **P2 (Rilis 1.0 jika kapasitas muat):** Grafik dashboard lengkap, audit log menyeluruh.
+  - **P3 (Rilis 1.1 / Permintaan Perubahan):** M7 (Validasi harian Ka.KPLP), M8 (Laporan otomatis PDF & Excel).
+  - Setiap penambahan di luar P1 diperlakukan sebagai permintaan perubahan berbiaya.
+- **Alasan:** Menjaga fokus penyelesaian sistem utama di tengah batasan anggaran awal proposal (±Rp4 juta untuk pengembangan aplikasi) dan risiko teknis implementasi di lapangan.
+
+---
+
+### D-002: Pemilihan Stack Backend Laravel 11 dan PHP 8.3
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 3.1
+- **Keputusan:** Backend menggunakan Laravel 11 dengan runtime PHP 8.3.
+- **Alasan:** Mempercepat implementasi CRUD, sistem autentikasi, otorisasi berbasis peran (RBAC), serta pembuatan laporan. Ekosistem PHP sangat umum dan mudah dirawat oleh instansi pemerintah di kemudian hari.
+
+---
+
+### D-003: SQLite Mode WAL sebagai Default Database dengan Arsitektur Netral
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 3.1 & 7
+- **Keputusan:**
+  - Database bawaan (default) adalah SQLite yang dikonfigurasi dalam mode WAL (*Write-Ahead Logging*) dengan `busy_timeout` yang memadai untuk menangani konkurensi (minimal 5 pengguna simultan).
+  - Opsi koneksi ke MySQL 8 / MariaDB tetap disediakan melalui konfigurasi `.env`.
+  - Seluruh query wajib netral database (menggunakan Eloquent ORM atau Query Builder standar, tanpa klausa SQL spesifik vendor).
+- **Alasan:** Menghilangkan kebutuhan instalasi server basis data terpisah (seperti MySQL Service) di PC klien Lapas yang non-teknis. Backup data menjadi sangat sederhana (cukup menyalin berkas database). Skala data (±500 HP dan ratusan scan/hari) sangat aman ditangani oleh SQLite mode WAL.
+
+---
+
+### D-004: Frontend TALL Stack (Blade + Livewire 3 + Tailwind CSS + Alpine.js) & Chart.js
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 3.1
+- **Keputusan:**
+  - Antarmuka dibangun dengan Blade, Livewire 3, Tailwind CSS, dan Alpine.js.
+  - Visualisasi grafik dashboard menggunakan Chart.js (dibundel lokal/offline).
+  - Pembaruan real-time dashboard menggunakan polling Livewire berkala (interval 5–10 detik), bukan WebSocket.
+- **Alasan:** Menghadirkan antarmuka reaktif dan interaktif tanpa kerumitan arsitektur SPA terpisah. Polling interval 5–10 detik sangat memadai untuk beban ratusan scan per hari di LAN lokal tanpa membebani server.
+
+---
+
+### D-005: Pustaka Pendukung Resmi
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 3.1
+- **Keputusan:** Mengadopsi paket-paket standar berikut:
+  - Autentikasi & Role: `laravel/breeze` dan `spatie/laravel-permission`
+  - Audit Trail: `spatie/laravel-activitylog`
+  - Backup Otomatis: `spatie/laravel-backup`
+  - Generator QR: `simplesoftwareio/simple-qrcode`
+  - Ekspor PDF: `barryvdh/laravel-dompdf`
+  - Impor & Ekspor Excel: `maatwebsite/excel`
+  - Framework Pengujian: Pest / PHPUnit
+- **Alasan:** Paket-paket tersebut merupakan standar industri yang stabil, terdokumentasi dengan baik, dan mudah diintegrasikan ke Laravel 11.
+
+---
+
+### D-006: Jalur Distribusi: Pemasang Windows Offline (Jalur I) sebagai Jalur Utama
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 3.1, 9A.1, 9A.2, 9A.3
+- **Keputusan:**
+  - **Jalur I (Utama):** Pemasang offline satu berkas `SPION-Setup-vX.Y.Z.exe` (menggunakan Inno Setup). Aplikasi, PHP, web server ringan (Caddy/Nginx), dan SQLite dibundel sepenuhnya sehingga dapat dipasang tanpa koneksi internet.
+  - Aplikasi dijalankan sebagai **Windows Service** (auto-start saat booting, restart otomatis bila gagal).
+  - **Jalur D (Cadangan):** `docker-compose.yml` untuk lingkungan Linux atau staf teknis.
+  - **Jalur H (Cloud Hosting): Dilarang/Tidak Dikerjakan** karena belum ada izin resmi penyimpanan data kepegawaian Lapas di luar fasilitas.
+- **Alasan:** Pengembang tidak dapat hadir di lokasi Lapas dan akses jarak jauh (remote desktop) tidak diizinkan. Klien adalah staf non-teknis, sehingga instalasi harus sepenuhnya otomatis dan mandiri.
+
+---
+
+### D-007: Prinsip Mandiri: Pasang Sendiri, Pulihkan Sendiri, Diagnosis Sendiri
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 9A.1, 9A.3, 9A.4, M10
+- **Keputusan:**
+  - Pemasang menyertakan mode pemeriksa prasyarat `--cek` sebelum instalasi.
+  - Desktop PC klien dilengkapi pintasan: "Buka SPION", "Layar Scan", "Perbaiki SPION" (self-heal service/DB check), dan "Kirim Diagnosa" (menghasilkan berkas ZIP anonim tanpa data pribadi untuk bantuan teknis).
+  - Modul M10 (Status Sistem & Diagnosa) menyediakan indikator visual kesehatan sistem berbasis bahasa awam.
+- **Alasan:** Menjamin operasional aplikasi tetap berkelanjutan tanpa ketergantungan kehadiran fisik developer.
+
+---
+
+### D-008: Keputusan Operasional dari Pemilik Proposal
+- **Tanggal:** 2026-10-29
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 11.1
+- **Keputusan:**
+  - SPION dibangun dari nol (belum ada prototipe sebelumnya).
+  - Sistem Operasi target PC server adalah Windows 64-bit.
+  - Repositori kode berada di GitHub Private (`https://github.com/Morfz/spion`). Token/kredensial dilarang disimpan di dalam repositori.
+  - Perawatan berkala pasca serah terima menjadi tanggung jawab pemilik proposal.
+- **Alasan:** Menyesuaikan dengan kesepakatan dan batasan infrastruktur riil di Lapas Narkotika Kelas IIA Cirebon.

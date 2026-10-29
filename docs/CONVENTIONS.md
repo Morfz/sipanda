@@ -1,0 +1,143 @@
+# Pedoman & Konvensi Pengembangan SPION (CONVENTIONS.md)
+
+Dokumen ini menjadi acuan tunggal untuk seluruh konvensi kode, arsitektur folder, tata nama (*naming conventions*), antarmuka pengguna, serta aturan bisnis yang wajib dipatuhi oleh seluruh agen pembuat (Lead Developer) dan peninjau (Reviewer).
+
+---
+
+## 1. Aturan Kerja & Filosofi Kode
+
+1. **Satu Sprint Per Sesi:** Kerjakan hanya sprint yang diinstruksikan oleh Project Manager (Claude). Dilarang melompat atau mengerjakan sprint berikutnya mendahului instruksi.
+2. **Kode Lengkap & Bersih:** Dilarang menggunakan placeholder, potongan semu, komentar `// TODO`, atau simbol elipsis `...`. Kode harus utuh, fungsional, dan siap pakai.
+3. **Penyajian Kode:** Setiap file yang dibuat atau dimodifikasi harus diawali dengan **path lengkap** yang jelas.
+4. **Bahasa:**
+   - **Antarmuka Pengguna (UI), Pesan Flash, & Notifikasi:** Wajib menggunakan **Bahasa Indonesia** formal, lugas, dan ramah pengguna awam.
+   - **Kode, Variabel, Fungsi, Database, & Commit Git:** Wajib menggunakan **Bahasa Inggris** sesuai konvensi standar Laravel.
+5. **Keamanan & Privasi Data:**
+   - Patuhi UU PDP No. 27/2022: Hanya kumpulkan data yang benar-benar esensial untuk pengawasan administratif. Dilarang membuat fitur pelacakan GPS, pembacaan galeri, pesan, atau log panggilan.
+   - Jangan pernah menaruh *hardcoded* kredensial, URL lokal, path direktori absolut mesin pengembang, atau kunci rahasia ke dalam basis kode. Gunakan variabel lingkungan `.env`.
+   - Hanya gunakan **data dummy** selama proses pengembangan dan pengujian.
+6. **Desain untuk Pengguna Non-Teknis:**
+   - Seluruh proses instalasi, perbaikan, pencadangan, dan pemulihan harus dapat berjalan otomatis melalui skrip instalasi (.exe) dan panduan berbahasa awam tanpa memerlukan akses terminal manual oleh pegawai Lapas.
+
+---
+
+## 2. Arsitektur & Struktur Folder Proyek
+
+Mengikuti struktur standar Laravel 11 dengan pengelompokan komponen Livewire, Enums, dan Service Classes:
+
+```text
+spion/
+├── app/
+│   ├── Enums/                     # Enum PHP 8.3 untuk status & tipe domain
+│   │   ├── AnomalyType.php        # UNKNOWN_QR, INACTIVE_PHONE, DOUBLE_SCAN, STILL_INSIDE, OVER_LIMIT, MANUAL_FLAG
+│   │   ├── Direction.php          # IN, OUT
+│   │   ├── InspectionResult.php   # OK, FLAGGED
+│   │   ├── PhoneStatus.php        # PENDING, APPROVED, REJECTED, REVOKED
+│   │   ├── UserRole.php           # SUPER_ADMIN, ADMIN_SPION, PETUGAS_P2U, VALIDATOR, PIMPINAN, PEGAWAI
+│   │   └── ValidationStatus.php   # PENDING, VALIDATED, REJECTED
+│   ├── Http/
+│   │   ├── Controllers/           # Controller standar (Auth, Export/Download file)
+│   │   └── Middleware/            # Role & permission middleware
+│   ├── Livewire/                  # Komponen Livewire 3
+│   │   ├── Auth/                  # Login, Profile
+│   │   ├── Dashboard/             # Monitoring Dashboard
+│   │   ├── Employees/             # CRUD Pegawai & Impor
+│   │   ├── Phones/                # Registrasi HP & Cetak QR
+│   │   ├── Scan/                  # Layar Scan Utama P2U
+│   │   ├── Logs/                  # Riwayat Scan & Deteksi Anomali
+│   │   ├── Validations/           # Validasi Harian Ka.KPLP
+│   │   └── System/                # Status Sistem & Diagnosa (M10)
+│   ├── Models/                    # Eloquent Models (netral database)
+│   │   ├── User.php
+│   │   ├── Employee.php
+│   │   ├── Phone.php
+│   │   ├── PhoneLog.php
+│   │   ├── DailyValidation.php
+│   │   ├── Violation.php
+│   │   └── Setting.php
+│   └── Services/                  # Logika bisnis terisolasi
+│       ├── ScanService.php        # Validasi scan, penentuan arah, double-scan check
+│       ├── AnomalyService.php     # Evaluasi & pencatatan anomali
+│       ├── QrCodeService.php      # Pembuatan token & rendering QR Code
+│       └── SystemHealthService.php# Cek disk, database WAL, backup status
+├── database/
+│   ├── migrations/                # Migrasi skema database netral
+│   ├── seeders/                   # Seeder akun demo per role & data dummy
+│   └── factories/                 # Model factories untuk testing
+├── deploy/
+│   ├── docker/                    # Jalur D (Cadangan): docker-compose & Dockerfile
+│   └── windows/                   # Jalur I (Utama): Skrip Inno Setup (.iss), installer helper, service runner
+├── docs/                          # Dokumentasi & memori proyek
+│   ├── BRIEF.md                   # Sumber kebenaran proyek
+│   ├── CONVENTIONS.md             # Pedoman kode & arsitektur (dokumen ini)
+│   ├── DECISIONS.md               # Log keputusan arsitektur (ADR)
+│   └── PROGRESS.md                # Pelacak progres sprint & acceptance criteria
+├── resources/
+│   └── views/                     # Blade templates & Livewire views
+├── routes/
+│   ├── web.php                    # Web routes terproteksi middleware role
+│   └── console.php                # Jadwal scheduler harian (Laravel 11)
+└── tests/                         # Pengujian otomatis Pest / PHPUnit
+    ├── Feature/                   # Pengujian logika scan, auth, role, export/import
+    └── Unit/                      # Pengujian unit service & aturan bisnis
+```
+
+---
+
+## 3. Konvensi Database & Model
+
+1. **Netralitas Database (Database Agnostic):**
+   - Dilarang keras menulis raw SQL yang spesifik vendor tertentu (misal sintaks khusus MySQL).
+   - Selalu gunakan Laravel Schema Builder, Eloquent ORM, atau Query Builder standar.
+   - Kolom boolean harus kompatibel dengan SQLite (integer 0/1) dan MySQL (tinyint).
+2. **Kaidah Mutabilitas Data:**
+   - `employees` & `phones`: Wajib mendukung **Soft Deletes** (`SoftDeletes` trait) agar riwayat tidak putus.
+   - `phone_logs`: **Bersifat Append-Only & Immutable**. Tidak boleh ada fitur update atau delete baik di antarmuka maupun route/controller untuk menjaga integritas barang bukti audit.
+   - `activity_log`: Dikelola otomatis oleh `spatie/laravel-activitylog` untuk memantau perubahan data master, persetujuan, dan validasi.
+3. **Konkurensi SQLite:**
+   - SQLite wajib dikonfigurasi pada mode **WAL (Write-Ahead Logging)** dengan opsi timeout:
+     ```php
+     'options' => [
+         PDO::ATTR_TIMEOUT => 60,
+     ],
+     ```
+   - Jalankan `PRAGMA journal_mode=WAL;` dan `PRAGMA synchronous=NORMAL;` pada boot database.
+
+---
+
+## 4. Konvensi Antarmuka & Layar Scan P2U
+
+1. **Pola Layar Scan P2U (Modul M4):**
+   - Mode layar penuh (*fullscreen*) dengan teks berukuran besar dan kontras tinggi.
+   - Menggunakan elemen `<input>` tunggal yang **selalu autofocus** (didukung script Alpine.js untuk mengembalikan fokus otomatis dalam 100ms pasca scan).
+   - Tidak memerlukan driver/SDK khusus (memanfaatkan emulasi keyboard HID dari scanner USB).
+   - Menyediakan fitur cadangan (*fallback*) berupa pencarian manual pegawai (NIP/Nama) bila stiker QR rusak atau kotor.
+2. **Respons Visual & Audio:**
+   - **Sukses:** Latar belakang hijau terang, informasi foto pegawai, nama, NIP, unit, merek/model HP, dan arah (`MASUK` atau `KELUAR`). Disertai suara konfirmasi positif (beep nada tinggi).
+   - **Gagal/Anomali:** Latar belakang merah terang, pesan kesalahan jelas (misal: "QR Tidak Dikenal", "HP Belum Disetujui", "Scan Ganda Terdeteksi"). Disertai suara peringatan (buzzer nada rendah).
+   - Hasil scan tertahan di layar minimal 2–3 detik sebelum otomatis siap menerima scan berikutnya.
+   - Menampilkan tabel mini berisi **10 pemindaian terakhir**.
+
+---
+
+## 5. Konvensi Logika Bisnis & Deteksi Anomali
+
+1. **Arah Otomatis:**
+   - Jika `phones.current_location == 'outside'`, arah scan berikutnya otomatis `IN`.
+   - Jika `phones.current_location == 'inside'`, arah scan berikutnya otomatis `OUT`.
+2. **Pencegahan Scan Ganda (Double Scan):**
+   - Pemindaian pada token yang sama dalam selang waktu `< 10 detik` ditolak otomatis sebagai `DOUBLE_SCAN` tanpa mencatat perubahan arah lokasi.
+3. **Penanganan Token QR:**
+   - Token QR berupa string acak unik aman (UUID v4 atau ULID bertaraf kriptografis, contoh format: `SPION-01J...`).
+   - Token **tidak boleh** memuat data pribadi pegawai secara langsung.
+   - Token lama wajib dibatalkan saat dilakukan pencetakan ulang atau penggantian perangkat.
+4. **Validasi Harian Ka.KPLP:**
+   - Saat status tanggal divalidasi (`VALIDATED`) oleh Ka.KPLP, seluruh log pada tanggal tersebut dikunci.
+
+---
+
+## 6. Konvensi Pengujian (Testing)
+
+1. Semua skenario aturan bisnis pemindaian (Bagian 5 BRIEF) wajib diuji melalui Feature Tests otomatis.
+2. Setiap pengujian endpoint harus memverifikasi bahwa otorisasi peran (*role-based access*) berfungsi dengan benar (menghasilkan status HTTP 403 bagi peran yang tidak berwenang).
+3. Pengujian impor data Excel wajib mencakup uji validasi format kolom, duplikasi NIP, dan penanganan baris gagal.
