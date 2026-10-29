@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
+use App\Livewire\Employees\Index as EmployeeIndex;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -48,12 +50,9 @@ Route::middleware(['auth', 'role:super_admin|admin_spion'])->group(function () {
     Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
     Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
 
-    Route::get('/employees', function () {
-        return view('placeholder', [
-            'title' => 'Master Data Pegawai Lapas',
-            'subtitle' => 'Manajemen Identitas Pegawai dan Impor Excel/CSV',
-        ]);
-    })->name('employees');
+    // Master Data Pegawai (M2)
+    Route::get('/employees/template', [EmployeeController::class, 'downloadTemplate'])->name('employees.template');
+    Route::get('/employees', EmployeeIndex::class)->name('employees');
 
     Route::get('/phones', function () {
         return view('placeholder', [

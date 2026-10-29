@@ -14,8 +14,9 @@
             }
         </style>
 
-        <!-- Scripts -->
+        <!-- Scripts & Styles -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @livewireStyles
     </head>
     <body class="h-full font-sans antialiased text-slate-800" x-data="{ sidebarOpen: false }">
         <div class="min-h-full flex flex-col lg:flex-row">
@@ -266,5 +267,6 @@
                 </main>
             </div>
         </div>
+        @livewireScripts
     </body>
 </html>

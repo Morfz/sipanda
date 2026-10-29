@@ -13,7 +13,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **1** | Autentikasi, Role RBAC, Layout Antarmuka | 🟢 Selesai | Login Breeze, 6 role, middleware, seeder akun demo, profil |
 | **1.1** | Perbaikan Tinjauan PM & Kelola Pengguna (M1) | 🟢 Selesai | Hapus fitur email/self-delete, login multi-identifier, Kelola Pengguna, akses M10 |
 | **1.2** | Web Server Produksi Apache 2.4, mod_php, & Pengerasan Pemasang | 🟢 Selesai | Bundel Apache 2.4 VS16, mod_php ZTS, Task Scheduler, sandi via berkas ACL, uji konkurensi |
-| **2** | Master Data Pegawai | ⚪ Belum Dimulai | CRUD Pegawai, unggah foto, import Excel/CSV, seeder 30 dummy |
+| **2** | Master Data Pegawai | 🟢 Selesai | CRUD Livewire, upload foto, import Excel/CSV, seeder 30 dummy |
 | **3** | Registrasi HP & Cetak QR | ⚪ Belum Dimulai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
 | **4** | **Layar Scan P2U, Log & Deteksi Anomali** | ⚪ Belum Dimulai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
 | **5** | Dashboard & Validasi Harian Ka.KPLP | ⚪ Belum Dimulai | Dashboard polling, grafik Chart.js, validasi harian pengunci log |
@@ -200,7 +200,55 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 7. Catatan Lingkungan & Perintah Pengujian
+## 7. Rincian Sprint 2: Master Data Pegawai (M2)
+
+### Tugas Sprint 2:
+- [x] **Migrasi & Model Data `employees`:**
+  - Membuat migrasi `create_employees_table` dengan atribut `id`, `nip` (string unik 30), `full_name`, `position`, `unit` (indeks), `phone_number`, `photo_path`, `is_active` (boolean default true), timestamps, dan `softDeletes()`.
+  - Membangun model Eloquent `app/Models/Employee.php` lengkap dengan trait `SoftDeletes`, `LogsActivity` (Spatie), relasi `phones()` (persiapan Sprint 3), accessor URL foto dan inisial, serta query scope (`scopeActive`, `scopeSearch`, `scopeUnit`).
+- [x] **Komponen Livewire 3 Penuh (`App\Livewire\Employees\Index`):**
+  - Mengembangkan komponen reaktif `Index.php` dan antarmuka `resources/views/livewire/employees/index.blade.php`.
+  - Mengimplementasikan pencarian teks instan (Nama / NIP) dengan debounce 300ms.
+  - Mengimplementasikan filter dropdown unit kerja (`KPLP`, `Kamtib`, `Binadik`, `Giatja`, `Tata Usaha`) dan filter status (`Aktif`, `Nonaktif`).
+  - Menampilkan ringkasan statistik (Total Pegawai, Pegawai Aktif, Pegawai Nonaktif).
+  - Paginasi data dinamis (10, 25, 50 baris per halaman).
+- [x] **Unggah & Pratinjau Foto Pegawai:**
+  - Integrasi Livewire `WithFileUploads` untuk mengunggah foto resmi pegawai dengan batasan maksimal 2 MB dan format gambar valid.
+  - Menampilkan pratinjau foto instan (*temporaryUrl*) dan indikator pemuatan (*loading indicator*).
+  - Penyimpanan foto pada storage disk `public/employees/photos` dengan penghapusan otomatis foto lama saat foto diperbarui.
+- [x] **Operasi CRUD & Aksi Cepat:**
+  - Modal tambah pegawai baru dan modal edit data pegawai dengan validasi form Bahasa Indonesia yang ketat.
+  - Aksi 1-klik pengalihan status aktif / nonaktif pegawai (`toggleStatus`) dengan umpan balik cepat.
+  - Aksi hapus pegawai menggunakan mekanisme *Soft Delete* lengkap dengan modal konfirmasi keselamatan data audit.
+- [x] **Impor Massal Excel/CSV & Template Unduhan:**
+  - Membangun class export `app/Exports/EmployeeTemplateExport.php` dan rute unduh `/employees/template` yang menghasilkan berkas Excel `Template_Import_Pegawai_SPION.xlsx` terformat dengan baris rujukan contoh.
+  - Membangun class import `app/Imports/EmployeesImport.php` (`ToCollection`, `WithHeadingRow`) yang memproses baris secara cepat dalam transaksi database batch.
+  - Deteksi duplikasi NIP internal antar baris berkas impor maupun terhadap database sistem.
+  - Modal laporan hasil impor transparan: menampilkan kartu jumlah baris sukses vs gagal, serta tabel rincian kesalahan baris demi baris (Nomor baris, NIP, Nama, Alasan error).
+- [x] **Seeder 30 Pegawai Dummy Lapas:**
+  - Membuat `database/seeders/EmployeeSeeder.php` yang menginisialisasi 30 data pegawai realistis khas Lapas Narkotika Kelas IIA Cirebon di 5 unit kerja.
+  - Terintegrasi pada `DatabaseSeeder.php` dan aman dari eksekusi di lingkungan produksi (`!app()->isProduction()`).
+- [x] **Audit Trail & Keamanan Akses:**
+  - Seluruh tindakan penambahan, pengubahan, penghapusan soft delete, toggle status, dan impor massal tercatat di Spatie Activitylog.
+  - Pembatasan akses route `/employees` ketat: hanya dapat diakses oleh `super_admin` dan `admin_spion` (role lain ditolak 403 Forbidden).
+- [x] **Rangkaian Pengujian Otomatis Komprehensif:**
+  - Tulis 12 pengujian fitur Pest di `tests/Feature/EmployeeManagementTest.php` (51 assertions).
+  - Total pengujian proyek meningkat menjadi 53 passed (234 assertions) tanpa ada regresi.
+
+### Acceptance Criteria Checklist (Sprint 2 / AC M2):
+- [x] CRUD pegawai lengkap (tambah, lihat, ubah, hapus soft delete, aktif/nonaktif, pencarian & filter unit/status).
+- [x] Upload foto resmi pegawai berfungsi dengan pratinjau dan penyimpanan storage publik.
+- [x] NIP unik terjamin oleh constraint skema database dan validasi form/impor.
+- [x] Unduhan template rujukan impor Excel berfungsi normal (`.xlsx`).
+- [x] Impor Excel/CSV dapat memproses berkas dan menampilkan laporan baris sukses vs gagal secara transparan.
+- [x] Baris error dilaporkan dengan jelas mencakup nomor baris dan alasan spesifik.
+- [x] Uji kinerja impor 100 baris data pegawai selesai < 10 detik (hasil uji: **0.20 detik**).
+- [x] Seeder 30 dummy pegawai Lapas Cirebon siap digunakan untuk pengujian offline.
+- [x] Seluruh 53 pengujian Pest (234 assertions) dan 8/8 tes deployment PowerShell lulus 100%.
+
+---
+
+## 8. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)

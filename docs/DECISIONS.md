@@ -212,3 +212,20 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   7. **Kerahasiaan Kata Sandi Instalasi:** Kata sandi administrator dari wizard tidak lagi dikirimkan melalui argumen baris perintah melainkan disimpan ke dalam berkas sementara ber-ACL ketat (hanya `NT AUTHORITY\SYSTEM` dan `BUILTIN\Administrators`) yang dibaca lalu segera dihapus oleh perintah console `spion:init-admin` pada seluruh jalur eksekusi (baik sukses maupun gagal).
   8. **Hasil Uji Konkurensi:** Terbukti bahwa saat permintaan lambat (10 detik) sedang berlangsung, endpoint `/login` dan `/up` tetap merespons cepat masing-masing dalam 780 ms dan 878 ms (< 1 detik).
 - **Alasan:** Menghilangkan risiko bottle-neck antrean pemindaian barcode di Pos P2U akibat pembagian thread tunggal pada `artisan serve`, serta menjamin automasi pemeliharaan backup harian dan perlindungan kredensial administrator.
+
+---
+
+### D-017: Arsitektur Master Data Pegawai (M2), Livewire 3 CRUD, Manajemen Foto, & Impor Massal Excel/CSV Berkinerja Tinggi
+- **Tanggal:** 2026-10-30
+- **Status:** Disetujui PM & Diimplementasikan (Sprint 2)
+- **Sumber Brief:** Bagian 2.1 (M2), 3.1, 4, 9 (Sprint 2), AC M2
+- **Keputusan:**
+  1. **Skema & Model `employees`:** Menggunakan kolom `id`, `nip` (string unik 30), `full_name`, `position`, `unit`, `phone_number`, `photo_path`, `is_active` (boolean default true), timestamps, dan `softDeletes()`. Soft delete menjamin riwayat keluar-masuk barang bukti di Pos P2U tidak putus saat pegawai dimutasi/pensiun.
+  2. **Komponen Livewire 3 Penuh (`App\Livewire\Employees\Index`):** Mengelola tabel data pegawai dengan pencarian instan (nama/NIP), filter unit kerja, filter status aktif/nonaktif, paginasi responsif, modal tambah/ubah pegawai, toggle status aktif/nonaktif 1-klik, dan modal konfirmasi soft delete.
+  3. **Unggah & Pratinjau Foto Pegawai:** Menggunakan trait Livewire `WithFileUploads` dengan validasi gambar (maksimal 2 MB), pratinjau instan sebelum disimpan, dan penyimpanan terisolasi di disk `public/employees/photos`. Foto ini menjadi dasar pencocokan visual petugas di Layar Scan P2U (Modul M4).
+  4. **Impor Massal Excel/CSV (`maatwebsite/excel`):** Menggunakan class `EmployeesImport` berbasis `ToCollection` dengan transaksi database batch (chunk 100 baris). Mendukung deteksi duplikasi NIP internal berkas maupun terhadap database, validasi format, dan penyusunan laporan rincian kesalahan baris demi baris secara transparan di antarmuka web.
+  5. **Unduhan Format Template:** Disediakan rute `/employees/template` yang menghasilkan berkas Excel `Template_Import_Pegawai_SPION.xlsx` terformat dengan contoh data riil untuk memudahkan petugas administrasi Lapas.
+  6. **Seeder 30 Pegawai Dummy:** Menyiapkan 30 data pegawai realistis khas Lapas Narkotika Kelas IIA Cirebon yang mencakup 5 seksi/unit utama (KPLP, Kamtib, Binadik, Giatja, Tata Usaha).
+  7. **Audit Trail Spatie Activitylog:** Setiap aksi manipulasi data pegawai (tambah, ubah, hapus soft delete, pengalihan status, serta impor massal) dicatat otomatis di tabel `activity_log`.
+  8. **Pemenuhan Acceptance Criteria AC M2:** NIP unik terjamin oleh constraint skema dan validasi; uji kinerja impor 100 baris selesai dalam waktu 0.20 detik (jauh di bawah batas AC < 10 detik); baris gagal dilaporkan dengan nomor baris dan alasan spesifik.
+- **Alasan:** Memenuhi seluruh spesifikasi fungsional Modul M2 dengan arsitektur reaktif, aman, dan berkinerja tinggi pada jaringan lokal offline.
