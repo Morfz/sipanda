@@ -220,6 +220,41 @@ test('akun yang ber-role pegawai ditolak 403 saat mengakses dashboard maupun rut
     $this->actingAs($legacyPegawai)->get('/reports')->assertStatus(403);
 });
 
+test('akun yang tersangkut dengan sesi pegawai otomatis dibersihkan saat mengakses halaman login sehingga tidak terjebak', function () {
+    $legacyPegawai = User::create([
+        'name' => 'Pegawai Sesi Lama',
+        'email' => 'sesi_pegawai@spion.local',
+        'username' => 'sesi_pegawai',
+        'password' => Hash::make('PasswordSPION2026!'),
+        'is_active' => true,
+    ]);
+    $legacyPegawai->assignRole(UserRole::PEGAWAI->value);
+
+    // Saat mengakses halaman /login, sesi pegawai otomatis diakhiri dan halaman login tampil (200 OK)
+    $response = $this->actingAs($legacyPegawai)->get('/login');
+    $response->assertOk();
+    $this->assertGuest();
+});
+
+test('akun yang ber-role pegawai dapat melakukan logout via post maupun get', function () {
+    $legacyPegawai = User::create([
+        'name' => 'Pegawai Ingin Keluar',
+        'email' => 'keluar_pegawai@spion.local',
+        'username' => 'keluar_pegawai',
+        'password' => Hash::make('PasswordSPION2026!'),
+        'is_active' => true,
+    ]);
+    $legacyPegawai->assignRole(UserRole::PEGAWAI->value);
+
+    // Logout via POST berhasil dan diarahkan ke login
+    $this->actingAs($legacyPegawai)->post('/logout')->assertRedirect(route('login'));
+    $this->assertGuest();
+
+    // Logout via GET berhasil dan diarahkan ke login
+    $this->actingAs($legacyPegawai)->get('/logout')->assertRedirect(route('login'));
+    $this->assertGuest();
+});
+
 /*
 |--------------------------------------------------------------------------
 | B.5: Perintah Artisan spion:deactivate-pegawai-accounts
