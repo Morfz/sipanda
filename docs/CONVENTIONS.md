@@ -141,3 +141,16 @@ spion/
 1. Semua skenario aturan bisnis pemindaian (Bagian 5 BRIEF) wajib diuji melalui Feature Tests otomatis.
 2. Setiap pengujian endpoint harus memverifikasi bahwa otorisasi peran (*role-based access*) berfungsi dengan benar (menghasilkan status HTTP 403 bagi peran yang tidak berwenang).
 3. Pengujian impor data Excel wajib mencakup uji validasi format kolom, duplikasi NIP, dan penanganan baris gagal.
+
+---
+
+## 7. Konvensi Batasan Akun Pengguna & Entitas Pegawai (MVP SPION)
+
+1. **Pemisahan Entitas:** Pegawai Lapas merupakan entitas **DATA** murni pada tabel `employees`, bukan akun pengguna (`users`).
+2. **5 Peran Akun MVP:** Sistem hanya mengizinkan akun login untuk 5 peran pengawasan fungsional: `super_admin`, `admin_spion`, `petugas_p2u`, `validator`, dan `pimpinan`.
+3. **Role `pegawai` Dicadangkan untuk Fase 2:** Baris role `pegawai` pada tabel `roles` tetap dipertahankan untuk kesiapan Fase 2 (Portal Mandiri Pegawai). Pada fase MVP ini:
+   - Dilarang membuat akun ber-role `pegawai` di seeder maupun factory.
+   - Peran `pegawai` dihilangkan dari antarmuka Kelola Pengguna (`users.create`, `users.edit`, dan filter `users.index`).
+   - Server wajib menolak (HTTP 422) setiap permintaan pembuatan atau pengubahan akun dengan peran `pegawai`.
+   - Akun yang kebetulan memiliki peran `pegawai` diblokir total: ditolak saat autentikasi login dan ditolak HTTP 403 Forbidden pada seluruh rute melalui middleware `EnsureNotPegawai`.
+4. **Isolasi Operasional:** Pembuatan, pembaruan, maupun pengimporan data pada tabel `employees` dan pendaftaran perangkat pada tabel `phones` tidak pernah dan tidak boleh memicu pembuatan entitas `User`.

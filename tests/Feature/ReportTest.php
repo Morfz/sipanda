@@ -18,7 +18,8 @@ beforeEach(function () {
     $this->validator  = User::where('username', 'validator')->first();
     $this->pimpinan   = User::where('username', 'kalapas')->first();
     $this->petugasP2u = User::where('username', 'p2u')->first();
-    $this->pegawai    = User::where('username', 'pegawai')->first();
+    $this->pegawai    = User::factory()->create();
+    $this->pegawai->assignRole('pegawai');
 
     // Buat data transaksi contoh untuk laporan
     $this->employee = Employee::create([

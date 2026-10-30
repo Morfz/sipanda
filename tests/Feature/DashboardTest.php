@@ -27,14 +27,13 @@ test('tamu tidak terautentikasi dialihkan ke halaman login saat mengakses /dashb
     $response->assertRedirect('/login');
 });
 
-test('seluruh peran terautentikasi dapat mengakses dashboard monitoring M6', function () {
+test('seluruh peran terautentikasi yang diizinkan dapat mengakses dashboard monitoring M6', function () {
     $roles = [
         UserRole::SUPER_ADMIN->value,
         UserRole::ADMIN_SPION->value,
         UserRole::PETUGAS_P2U->value,
         UserRole::VALIDATOR->value,
         UserRole::PIMPINAN->value,
-        UserRole::PEGAWAI->value,
     ];
 
     foreach ($roles as $roleName) {
@@ -44,6 +43,11 @@ test('seluruh peran terautentikasi dapat mengakses dashboard monitoring M6', fun
             ->assertOk()
             ->assertSeeLivewire(DashboardIndex::class);
     }
+
+    // Role pegawai ditolak 403
+    $pegawai = User::factory()->create();
+    $pegawai->assignRole(UserRole::PEGAWAI->value);
+    $this->actingAs($pegawai)->get('/dashboard')->assertForbidden();
 });
 
 test('komponen livewire dashboard menghitung angka metrik kartu yang cocok persis dengan data log dan handphone (AC M6)', function () {

@@ -157,7 +157,7 @@ Repositori: **`https://github.com/Morfz/spion`** (harus **Private**).
 | `petugas_p2u` | Petugas pengamanan di P2U | **Scan** QR, periksa HP, catat hasil |
 | `validator` | Ka.KPLP (Kepala Pengamanan) | **Validasi** data harian, lihat dashboard |
 | `pimpinan` | Kalapas, Kepala Seksi Adm Kamtib | Lihat dashboard & laporan (read-only) |
-| `pegawai` | Pegawai Lapas | (Opsional, fase 2) lihat HP miliknya dan ajukan pendaftaran |
+| `pegawai` | Pegawai Lapas | **Tidak ada akun di MVP.** Pegawai hanya tercatat sebagai data (`employees`). Role ini dicadangkan untuk fase 2 dan **tidak boleh** dibuat, dipilih di Kelola Pengguna, di-seed, atau dibuat otomatis saat pegawai didaftarkan atau diimpor. |
 
 ### 1.6 Alur bisnis (SOP resmi dari proposal)
 
@@ -330,6 +330,8 @@ Saat QR dipindai di layar scan:
 - ✅ 5 kali gagal login → throttle.
 - **Kelola pengguna** (`super_admin` dan `admin_spion`): daftar, buat akun, ubah role, aktifkan/nonaktifkan, dan **reset kata sandi** (kata sandi sementara, wajib diganti saat login berikutnya). `admin_spion` tidak boleh membuat atau mengubah akun `super_admin`. Akun **tidak pernah dihapus**, hanya dinonaktifkan, agar jejak audit utuh. **Tanpa verifikasi email dan tanpa "lupa kata sandi" lewat email** (jaringan lokal tanpa server email).
 - ✅ Admin dapat membuat akun petugas dan mereset kata sandi tanpa terminal; semua tindakan tercatat di activity log; ada tes otomatis untuk batasan role.
+- **Tidak ada akun untuk pegawai biasa.** Akun hanya untuk `super_admin`, `admin_spion`, `petugas_p2u`, `validator`, dan `pimpinan`. Membuat atau mengimpor data pegawai **tidak pernah** membuat akun. Server menolak role `pegawai` (422), dan akun ber-role `pegawai` yang kebetulan ada tidak dapat login atau mengakses halaman apa pun.
+- ✅ Ada tes otomatis untuk ketiga batasan di atas.
 
 ### M2 — Master pegawai
 - CRUD pegawai, upload foto, aktif/nonaktif, pencarian & filter unit.
@@ -452,6 +454,10 @@ Saat QR dipindai di layar scan:
 **Keputusan PM (D-016):** ganti `artisan serve` (satu utas di Windows) dengan **Apache httpd 2.4 + mod_php** memakai PHP 8.3 ZTS yang sudah dibundel.
 **Tugas:** bundel Apache (catat sumber, versi, SHA-256, dan periksa lisensi redistribusi); konfigurasi DocumentRoot `public/`, port dari `port.txt`, `mod_rewrite`, blokir akses di luar `public/`, log ke folder data; pasang sebagai Windows Service dengan mulai otomatis dan pemulihan otomatis; `php.ini` produksi; pastikan Task Scheduler `schedule:run` tiap menit dan backup harian terpasang; pensiunkan `spion-service.exe` bila tidak dipakai lagi; **kata sandi admin tidak boleh lewat argumen baris perintah** (berkas sementara ber-ACL ketat yang dihapus pada semua jalur); uji konkurensi (permintaan lambat tidak boleh menahan `/login` dan `/up`); pastikan log aktivitas tidak menyimpan kata sandi sementara maupun hash-nya.
 **Selesai jika:** semua tes lulus, hasil ukur konkurensi dilaporkan, pemasang yang dijalankan dengan `/LOG` terbukti tidak memuat kata sandi, `DECISIONS.md` memuat D-016, dan paket bukti tinjauan dikirim ke PM.
+
+### Sprint 1.3 — Penguatan runtime & rantai pasok pemasang (wajib sebelum Sprint 2)
+**Tugas:** (A) investigasi dan laporan: versi Apache terbaru yang berpasangan dengan PHP yang dibundel (apakah perlu PHP 8.4 + build VS17), kutipan lisensi redistribusi Apache Lounge dan komponen bawaannya, akun layanan yang dipakai; (B) kerjakan: jalankan layanan dan tugas terjadwal dengan **akun berhak minimum yang sama** (bukan SYSTEM); verifikasi SHA-256 semua komponen vendor di skrip build + `docs/BUILD.md`; pengerasan `httpd.conf`; `php.ini` CLI konsisten; alur pembaruan yang aman terhadap `opcache.validate_timestamps=0`; ukur ulang konkurensi (median dan p95, tulis paralel ke SQLite); skrip `verifikasi-vm.ps1` untuk dijalankan user di VM.
+**Selesai jika:** laporan A diterima PM, semua tes lulus, pembaruan 1.0.0 → 1.0.1 terbukti menjaga data, dan paket bukti dikirim ke PM. Setelah itu: tinjauan Opus 4.6 atas `deploy/windows/**`, lalu uji VM final oleh user.
 
 ### Sprint 2 — Master pegawai
 **Tugas:** migrasi + model `employees`; CRUD Livewire; upload foto; import Excel + template unduhan; seeder 30 pegawai dummy.

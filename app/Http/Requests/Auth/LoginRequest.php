@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -66,6 +67,14 @@ class LoginRequest extends FormRequest
 
             throw ValidationException::withMessages([
                 $errorKey => 'Akun Anda dinonaktifkan. Silakan hubungi Administrator SPION.',
+            ]);
+        }
+
+        if ($user->hasRole(UserRole::PEGAWAI->value)) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                $errorKey => 'Akun dengan peran Pegawai tidak diizinkan masuk ke sistem SPION MVP.',
             ]);
         }
 

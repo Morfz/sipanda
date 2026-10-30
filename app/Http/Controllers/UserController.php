@@ -40,7 +40,7 @@ class UserController extends Controller
         }
 
         $users = $query->paginate(10)->withQueryString();
-        $roles = UserRole::cases();
+        $roles = UserRole::allowedCases();
 
         return view('users.index', compact('users', 'roles'));
     }
@@ -52,7 +52,7 @@ class UserController extends Controller
     {
         $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
-        $roles = collect(UserRole::cases())->filter(function ($role) use ($isSuperAdmin) {
+        $roles = collect(UserRole::allowedCases())->filter(function ($role) use ($isSuperAdmin) {
             return $isSuperAdmin || $role !== UserRole::SUPER_ADMIN;
         });
 
@@ -75,7 +75,7 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'username' => ['nullable', 'string', 'alpha_dash', 'max:50', 'unique:users,username'],
             'nip' => ['nullable', 'string', 'digits_between:8,25', 'unique:users,nip'],
-            'role' => ['required', 'string', 'in:' . implode(',', UserRole::values())],
+            'role' => ['required', 'string', 'in:' . implode(',', UserRole::allowedValues())],
             'password' => ['required', 'string', 'min:8'],
             'must_change_password' => ['nullable', 'boolean'],
         ]);
@@ -111,7 +111,7 @@ class UserController extends Controller
             abort(403, 'Admin SPION tidak memiliki izin untuk mengedit akun Super Administrator.');
         }
 
-        $roles = collect(UserRole::cases())->filter(function ($role) use ($isSuperAdmin) {
+        $roles = collect(UserRole::allowedCases())->filter(function ($role) use ($isSuperAdmin) {
             return $isSuperAdmin || $role !== UserRole::SUPER_ADMIN;
         });
 
@@ -138,7 +138,7 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'username' => ['nullable', 'string', 'alpha_dash', 'max:50', 'unique:users,username,' . $user->id],
             'nip' => ['nullable', 'string', 'digits_between:8,25', 'unique:users,nip,' . $user->id],
-            'role' => ['required', 'string', 'in:' . implode(',', UserRole::values())],
+            'role' => ['required', 'string', 'in:' . implode(',', UserRole::allowedValues())],
         ]);
 
         $user->update([

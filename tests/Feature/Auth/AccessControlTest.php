@@ -29,17 +29,16 @@ test('seeder berhasil menyiapkan seluruh 6 role dan pengguna demo', function () 
     expect(User::where('email', 'p2u@spion.local')->first()?->hasRole(UserRole::PETUGAS_P2U->value))->toBeTrue();
     expect(User::where('email', 'validator@spion.local')->first()?->hasRole(UserRole::VALIDATOR->value))->toBeTrue();
     expect(User::where('email', 'kalapas@spion.local')->first()?->hasRole(UserRole::PIMPINAN->value))->toBeTrue();
-    expect(User::where('email', 'pegawai@spion.local')->first()?->hasRole(UserRole::PEGAWAI->value))->toBeTrue();
+    expect(User::where('email', 'pegawai@spion.local')->first())->toBeNull();
 });
 
-test('seluruh peran dapat login dan mengakses dashboard utama', function () {
+test('seluruh peran yang diizinkan dapat login dan mengakses dashboard utama', function () {
     $emails = [
         'admin@spion.local',
         'operator@spion.local',
         'p2u@spion.local',
         'validator@spion.local',
         'kalapas@spion.local',
-        'pegawai@spion.local',
     ];
 
     foreach ($emails as $email) {
@@ -55,7 +54,8 @@ test('petugas_p2u, admin_spion, dan super_admin dapat mengakses layar scan p2u, 
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $operator = User::where('email', 'operator@spion.local')->first();
     $superAdmin = User::where('email', 'admin@spion.local')->first();
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+    $pegawai = User::factory()->create();
+    $pegawai->assignRole(UserRole::PEGAWAI->value);
     $validator = User::where('email', 'validator@spion.local')->first();
     $pimpinan = User::where('email', 'kalapas@spion.local')->first();
 
@@ -74,7 +74,8 @@ test('admin_spion dan super_admin dapat mengelola master pegawai dan registrasi 
     $operator = User::where('email', 'operator@spion.local')->first();
     $superAdmin = User::where('email', 'admin@spion.local')->first();
     $p2u = User::where('email', 'p2u@spion.local')->first();
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+    $pegawai = User::factory()->create();
+    $pegawai->assignRole(UserRole::PEGAWAI->value);
 
     // Diizinkan: 200 OK
     $this->actingAs($operator)->get('/employees')->assertStatus(200);
@@ -124,7 +125,8 @@ test('peran yang berhak dapat mengakses log keluar-masuk M5, peran pegawai ditol
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
     $pimpinan = User::where('email', 'kalapas@spion.local')->first();
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+    $pegawai = User::factory()->create();
+    $pegawai->assignRole(UserRole::PEGAWAI->value);
 
     // Diizinkan: 200 OK
     $this->actingAs($superAdmin)->get('/logs')->assertStatus(200);

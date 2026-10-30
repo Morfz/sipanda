@@ -16,7 +16,8 @@ test('super_admin dan admin_spion dapat mengakses halaman kelola pengguna, peran
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
     $pimpinan = User::where('email', 'kalapas@spion.local')->first();
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+    $pegawai = User::factory()->create();
+    $pegawai->assignRole(UserRole::PEGAWAI->value);
 
     // Diizinkan: 200 OK
     $this->actingAs($superAdmin)->get(route('users.index'))->assertOk();
@@ -86,7 +87,7 @@ test('admin_spion tidak boleh mengedit atau mengubah data akun super_admin (403)
         ->put(route('users.update', $superAdmin), [
             'name' => 'Nama Diretas',
             'email' => 'hacked@spion.local',
-            'role' => UserRole::PEGAWAI->value,
+            'role' => UserRole::PETUGAS_P2U->value,
         ])
         ->assertStatus(403);
 });
@@ -120,21 +121,21 @@ test('pengguna tidak dapat menonaktifkan akun miliknya sendiri', function () {
 
 test('admin dapat menonaktifkan akun dan akun nonaktif ditolak saat login', function () {
     $superAdmin = User::where('email', 'admin@spion.local')->first();
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+    $targetUser = User::where('email', 'p2u@spion.local')->first();
 
-    // Nonaktifkan pegawai
+    // Nonaktifkan akun target
     $this->actingAs($superAdmin)
-        ->patch(route('users.toggle-status', $pegawai))
+        ->patch(route('users.toggle-status', $targetUser))
         ->assertSessionHas('status');
 
-    expect($pegawai->fresh()->is_active)->toBeFalse();
+    expect($targetUser->fresh()->is_active)->toBeFalse();
 
     // Logout admin
     auth()->logout();
 
-    // Upaya login pegawai yang nonaktif harus gagal
+    // Upaya login akun yang nonaktif harus gagal
     $response = $this->post('/login', [
-        'email' => 'pegawai@spion.local',
+        'email' => 'p2u@spion.local',
         'password' => 'PasswordSPION2026!',
     ]);
 
@@ -144,54 +145,54 @@ test('admin dapat menonaktifkan akun dan akun nonaktif ditolak saat login', func
 
 test('reset kata sandi menghasilkan sandi sementara dan mewajibkan ganti sandi saat login', function () {
     $superAdmin = User::where('email', 'admin@spion.local')->first();
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+    $targetUser = User::where('email', 'p2u@spion.local')->first();
 
     // Reset sandi
     $response = $this->actingAs($superAdmin)
-        ->post(route('users.reset-password', $pegawai), [
+        ->post(route('users.reset-password', $targetUser), [
             'temporary_password' => 'SandiBaruSementara2026!',
         ]);
 
     $response->assertSessionHas('temp_password', 'SandiBaruSementara2026!');
-    expect($pegawai->fresh()->must_change_password)->toBeTrue();
+    expect($targetUser->fresh()->must_change_password)->toBeTrue();
 
     // Logout admin
     auth()->logout();
 
-    // Pegawai login menggunakan sandi sementara
+    // User login menggunakan sandi sementara
     $loginResponse = $this->post('/login', [
-        'login' => 'pegawai@spion.local',
+        'login' => 'p2u@spion.local',
         'password' => 'SandiBaruSementara2026!',
     ]);
 
-    $this->assertAuthenticatedAs($pegawai);
+    $this->assertAuthenticatedAs($targetUser);
     // Diarahkan langsung ke halaman profil untuk ganti kata sandi
     $loginResponse->assertRedirect(route('profile.edit'));
     $loginResponse->assertSessionHas('warning');
 
-    // Pegawai memperbarui kata sandinya
+    // User memperbarui kata sandinya
     $this->put(route('password.update'), [
         'current_password' => 'SandiBaruSementara2026!',
         'password' => 'KataSandiTetapBaru2026!',
         'password_confirmation' => 'KataSandiTetapBaru2026!',
     ])->assertRedirect();
 
-    expect($pegawai->fresh()->must_change_password)->toBeFalse();
+    expect($targetUser->fresh()->must_change_password)->toBeFalse();
 });
 
 test('log aktivitas kelola pengguna tidak pernah menyimpan kata sandi sementara maupun hash kata sandi', function () {
     $superAdmin = User::where('email', 'admin@spion.local')->first();
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+    $targetUser = User::where('email', 'p2u@spion.local')->first();
 
     $secretTemp = 'RahasiaSuperKetat2026!';
 
     // Reset sandi
     $this->actingAs($superAdmin)
-        ->post(route('users.reset-password', $pegawai), [
+        ->post(route('users.reset-password', $targetUser), [
             'temporary_password' => $secretTemp,
         ]);
 
-    $allActivities = Activity::where('subject_id', $pegawai->id)->get();
+    $allActivities = Activity::where('subject_id', $targetUser->id)->get();
     expect($allActivities)->not->toBeEmpty();
 
     foreach ($allActivities as $act) {
@@ -207,19 +208,19 @@ test('log aktivitas kelola pengguna tidak pernah menyimpan kata sandi sementara 
 });
 
 test('login dapat dilakukan menggunakan username atau NIP', function () {
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
-    $pegawai->update([
-        'username' => 'staf_lapas',
+    $targetUser = User::where('email', 'p2u@spion.local')->first();
+    $targetUser->update([
+        'username' => 'staf_p2u_custom',
         'nip' => '199506062018011006',
     ]);
 
     // 1. Login menggunakan username
     $this->post('/login', [
-        'login' => 'staf_lapas',
+        'login' => 'staf_p2u_custom',
         'password' => 'PasswordSPION2026!',
     ])->assertRedirect(route('dashboard', absolute: false));
 
-    $this->assertAuthenticatedAs($pegawai);
+    $this->assertAuthenticatedAs($targetUser);
     auth()->logout();
 
     // 2. Login menggunakan NIP
@@ -228,5 +229,5 @@ test('login dapat dilakukan menggunakan username atau NIP', function () {
         'password' => 'PasswordSPION2026!',
     ])->assertRedirect(route('dashboard', absolute: false));
 
-    $this->assertAuthenticatedAs($pegawai);
+    $this->assertAuthenticatedAs($targetUser);
 });

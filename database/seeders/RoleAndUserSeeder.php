@@ -81,14 +81,6 @@ class RoleAndUserSeeder extends Seeder
                 'password' => $defaultPassword,
                 'role' => UserRole::PIMPINAN->value,
             ],
-            [
-                'name' => 'Pegawai Lapas Contoh',
-                'username' => 'pegawai',
-                'nip' => '199506062018011006',
-                'email' => 'pegawai@spion.local',
-                'password' => $defaultPassword,
-                'role' => UserRole::PEGAWAI->value,
-            ],
         ];
 
         foreach ($demoUsers as $userData) {

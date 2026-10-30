@@ -30,4 +30,31 @@ enum UserRole: string
     {
         return array_column(self::cases(), 'value');
     }
+
+    /**
+     * Role yang diizinkan untuk akun pengguna pada MVP SPION.
+     * Peran 'pegawai' dicadangkan untuk fase 2 dan tidak boleh dibuat sebagai akun.
+     *
+     * @return list<self>
+     */
+    public static function allowedCases(): array
+    {
+        return [
+            self::SUPER_ADMIN,
+            self::ADMIN_SPION,
+            self::PETUGAS_P2U,
+            self::VALIDATOR,
+            self::PIMPINAN,
+        ];
+    }
+
+    /**
+     * Nilai string role yang diizinkan untuk akun pengguna pada MVP SPION.
+     *
+     * @return list<string>
+     */
+    public static function allowedValues(): array
+    {
+        return array_map(fn (self $role) => $role->value, self::allowedCases());
+    }
 }

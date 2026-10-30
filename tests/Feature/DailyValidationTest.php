@@ -34,7 +34,6 @@ test('hanya role validator dan super_admin yang dapat mengakses validasi harian 
         UserRole::PETUGAS_P2U->value,
         UserRole::ADMIN_SPION->value,
         UserRole::PIMPINAN->value,
-        UserRole::PEGAWAI->value,
     ];
 
     foreach ($forbiddenRoles as $roleName) {
@@ -43,6 +42,11 @@ test('hanya role validator dan super_admin yang dapat mengakses validasi harian 
             ->get('/validations')
             ->assertForbidden();
     }
+
+    // Role pegawai ditolak 403
+    $pegawai = User::factory()->create();
+    $pegawai->assignRole(UserRole::PEGAWAI->value);
+    $this->actingAs($pegawai)->get('/validations')->assertForbidden();
 
     $allowedRoles = [
         UserRole::VALIDATOR->value,

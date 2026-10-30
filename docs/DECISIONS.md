@@ -363,3 +363,26 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   5. **Halaman Pengaturan Instansi & Batas Maksimal HP (`App\Livewire\System\Settings`):**
      - Dikelola khusus peran `super_admin` pada rute `/system/settings` untuk mengonfigurasi identitas instansi (Kop Surat, Alamat, Telepon, Nama Pos Jaga), pejabat penandatangan laporan (Kalapas & Ka.KPLP beserta NIP), dan batas maksimal handphone aktif per pegawai (1 sampai 5 perangkat) yang langsung tersimpan di tabel `settings`.
 - **Alasan:** Memenuhi seluruh Acceptance Criteria AC M8, AC M9, dan AC M10, memastikan keandalan operasional mandiri di Lapas Narkotika Kelas IIA Cirebon tanpa ketergantungan internet dan siap pulih dari bencana perangkat keras secara cepat.
+
+---
+
+### D-022: Penegasan Batasan Peran Pengguna — Tidak Ada Akun Pegawai Biasa di MVP SPION
+- **Tanggal:** 2026-10-30
+- **Status:** Disetujui PM & Diimplementasikan (Perbaikan R1)
+- **Sumber Brief:** Bagian 1.5, Bagian 2.1 (M1), Perbaikan R1
+- **Keputusan:**
+  1. **Pegawai Hanya Sebagai Data Operasional:** Pegawai Lapas hanya tercatat sebagai entitas data pada tabel `employees` dan pemilik perangkat pada tabel `phones`, bukan sebagai akun pengguna (`users`) yang memiliki akses masuk ke sistem.
+  2. **Pembatasan 5 Peran Akun MVP:** Akun pengguna sistem SPION secara eksklusif hanya diperuntukkan bagi 5 peran fungsional pengawasan: `super_admin`, `admin_spion`, `petugas_p2u`, `validator`, dan `pimpinan`.
+  3. **Isolasi Mutlak Entitas Pegawai:** Pembuatan data pegawai baru secara manual maupun proses impor massal spreadsheet Excel/CSV tidak boleh dan tidak pernah memicu pembuatan akun `users`.
+  4. **Pembersihan & Validasi Ketat Kelola Pengguna:**
+     - Peran `pegawai` dihilangkan dari opsi pilihan formulir Kelola Pengguna (`users.create`, `users.edit`, dan filter `users.index`).
+     - Validasi server pada `store()` dan `update()` secara tegas memvalidasi peran terhadap whitelist `UserRole::allowedValues()` dan menolak peran `pegawai` dengan respon HTTP 422 Unprocessable Content.
+  5. **Pemblokiran Total Akses Role Pegawai:**
+     - Baris role `pegawai` dipertahankan pada tabel `roles` Spatie untuk kesiapan Fase 2 (Portal Mandiri Pegawai di masa depan).
+     - Seluruh upaya login oleh akun ber-role `pegawai` ditolak langsung pada `LoginRequest::authenticate()`.
+     - Akses rute web oleh akun ber-role `pegawai` diblokir total dengan respon HTTP 403 Forbidden melalui middleware `EnsureNotPegawai`.
+  6. **Perintah Penonaktifan Mandiri:** Disediakan perintah console `php artisan spion:deactivate-pegawai-accounts` dengan opsi `--dry-run` untuk menonaktifkan akun warisan pegawai secara aman tanpa menghapus baris data (menjaga integritas audit trail).
+- **Alasan:**
+  1. **SOP Pemasyarakatan Tidak Mengharuskan:** Alur kerja pengawasan di Pos P2U bersifat satu arah di mana petugas jaga yang melakukan pemindaian stiker QR HP pegawai. Pegawai biasa tidak memiliki tugas administratif dalam sistem.
+  2. **Beban Reset Kata Sandi:** Membuka akun bagi ratusan pegawai Lapas akan membebani administrator dengan permintaan reset kata sandi, terutama di jaringan intranet LAN yang tidak memiliki server email SMTP publik.
+  3. **Meminimalkan Permukaan Serangan (*Attack Surface*):** Menghilangkan akun pegawai biasa secara drastis mengurangi titik masuk potensial terhadap serangan kredensial, brute-force, dan pencurian sesi di PC publik.

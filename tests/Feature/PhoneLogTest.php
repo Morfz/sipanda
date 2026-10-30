@@ -23,7 +23,8 @@ test('peran yang berhak dapat mengakses halaman log, peran pegawai ditolak 403',
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
     $pimpinan = User::where('email', 'kalapas@spion.local')->first();
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+    $pegawai = User::factory()->create();
+    $pegawai->assignRole('pegawai');
 
     // Diizinkan: 200 OK
     $this->actingAs($superAdmin)->get(route('logs'))->assertOk();

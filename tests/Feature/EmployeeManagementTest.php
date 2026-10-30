@@ -21,7 +21,8 @@ test('super_admin dan admin_spion dapat mengakses master pegawai, peran lain dit
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
     $pimpinan = User::where('email', 'kalapas@spion.local')->first();
-    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+    $pegawai = User::factory()->create();
+    $pegawai->assignRole(UserRole::PEGAWAI->value);
 
     // Diizinkan: 200 OK
     $this->actingAs($superAdmin)->get(route('employees'))->assertOk();

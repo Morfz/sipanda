@@ -451,7 +451,39 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 12. Catatan Lingkungan & Perintah Pengujian
+## 12. Rincian Perbaikan R1: "Tidak Ada Akun Pegawai Biasa di MVP SPION"
+
+### Tugas Perbaikan R1:
+- [x] **Audit Kode & Investigasi (Bagian A):**
+  - Menganalisis seluruh pemanggilan `User::create`, `assignRole`, dan kemunculan role `pegawai`.
+  - Terkonfirmasi bahwa entitas `Employee` (CRUD dan Impor Excel) murni tidak pernah membuat entitas `User`.
+  - Teridentifikasi seeder `RoleAndUserSeeder` membuat 1 akun demo `pegawai@spion.local`.
+  - Teridentifikasi formulir Kelola Pengguna (`UserController`) menampilkan dan menerima role `pegawai`.
+  - Terdeteksi tepat 1 akun ber-role `pegawai` pada basis data lokal pengembangan.
+- [x] **Pembersihan Seeder & Factory (B.1):**
+  - Menghapus pembuatan akun demo `Pegawai Lapas Contoh` dari `RoleAndUserSeeder`. Baris role `pegawai` dipertahankan pada tabel `roles` Spatie untuk kesiapan Fase 2.
+- [x] **Jaminan Isolasi Entitas Pegawai (B.2):**
+  - Menambahkan pengujian otomatis `PegawaiAccountRestrictionTest` yang memverifikasi bahwa pembuatan manual, impor spreadsheet Excel/CSV, dan pendaftaran HP pegawai tidak pernah membuat akun `User`.
+- [x] **Pengerasan Kelola Pengguna (B.3):**
+  - Mengimplementasikan `UserRole::allowedCases()` dan `UserRole::allowedValues()` untuk 5 peran fungsional MVP (`super_admin`, `admin_spion`, `petugas_p2u`, `validator`, `pimpinan`).
+  - Menghilangkan peran `pegawai` dari opsi dropdown formulir tambah, edit, dan filter pengguna.
+  - Menegakkan validasi server pada `store()` dan `update()` yang menolak role `pegawai` dengan respon HTTP 422 Unprocessable Content.
+- [x] **Pemblokiran Total Akses Role Pegawai (B.4):**
+  - Menolak upaya login untuk akun ber-role `pegawai` pada `LoginRequest::authenticate()`.
+  - Menolak akses seluruh rute aplikasi bagi akun ber-role `pegawai` dengan status HTTP 403 Forbidden melalui middleware global web `EnsureNotPegawai`.
+- [x] **Perintah Penonaktifan Mandiri Tanpa Menghapus Data (B.5):**
+  - Membuat artisan command `spion:deactivate-pegawai-accounts` dengan opsi `--dry-run`.
+  - Menjalankan perintah mode `--dry-run` dan melaporkan hasilnya. Akun warisan tidak dihapus untuk menjaga keutuhan audit trail.
+- [x] **Dokumentasi & Standarisasi (B.6):**
+  - Menambahkan ADR D-022 di `docs/DECISIONS.md`.
+  - Memperbarui `docs/CONVENTIONS.md` (Bagian 7) dan `docs/PROGRESS.md` (Bagian 12).
+- [x] **Pengujian Otomatis Komprehensif:**
+  - 11 pengujian otomatis baru di `tests/Feature/PegawaiAccountRestrictionTest.php`.
+  - Total pengujian proyek meningkat menjadi **135 passed (615 assertions)** 100% LULUS.
+
+---
+
+## 13. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)
