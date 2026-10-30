@@ -14,7 +14,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **1.1** | Perbaikan Tinjauan PM & Kelola Pengguna (M1) | 🟢 Selesai | Hapus fitur email/self-delete, login multi-identifier, Kelola Pengguna, akses M10 |
 | **1.2** | Web Server Produksi Apache 2.4, mod_php, & Pengerasan Pemasang | 🟢 Selesai | Bundel Apache 2.4 VS16, mod_php ZTS, Task Scheduler, sandi via berkas ACL, uji konkurensi |
 | **2** | Master Data Pegawai | 🟢 Selesai | CRUD Livewire, upload foto, import Excel/CSV, seeder 30 dummy |
-| **3** | Registrasi HP & Cetak QR | ⚪ Belum Dimulai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
+| **3** | Registrasi HP & Cetak QR | 🟢 Selesai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
 | **4** | **Layar Scan P2U, Log & Deteksi Anomali** | ⚪ Belum Dimulai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
 | **5** | Dashboard & Validasi Harian Ka.KPLP | ⚪ Belum Dimulai | Dashboard polling, grafik Chart.js, validasi harian pengunci log |
 | **6** | Backup Otomatis, Status Sistem (M10), Audit | ⚪ Belum Dimulai | M10 Diagnosa, backup ZIP terenkripsi, audit trail Spatie |
@@ -248,7 +248,56 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 8. Catatan Lingkungan & Perintah Pengujian
+## 8. Rincian Sprint 3: Registrasi Handphone & Cetak QR (M3)
+
+### Tugas Sprint 3:
+- [x] **Migrasi & Model Data `phones` & `settings`:**
+  - Membuat migrasi `create_settings_table` dengan nilai bawaan `max_phones_per_employee = 2` dan model `app/Models/Setting.php`.
+  - Membuat migrasi `create_phones_table` dengan atribut: `id`, `employee_id`, `brand`, `model`, `color`, `imei` (opsional), `phone_number` (opsional), `qr_token` (unik), `status` (Enum `PhoneStatus`), `current_location` (default 'outside'), `registered_at`, `approved_by`, `approved_at`, `notes`, timestamps, dan `softDeletes()`.
+  - Membangun model Eloquent `app/Models/Phone.php` dengan relasi `employee()`, `approver()`, generator token acak bertaraf kriptografis `SPION-...`, scope pencarian & status, serta integrasi Spatie Activitylog.
+- [x] **Komponen Livewire 3 Manajemen Handphone (`App\Livewire\Phones\Index`):**
+  - Mengembangkan komponen reaktif `Index.php` dan tampilan antarmuka `resources/views/livewire/phones/index.blade.php`.
+  - Menyediakan 4 kartu ringkasan statistik: Total HP Terdaftar, Menunggu Persetujuan, Disetujui (QR Aktif), dan Ditolak/Dicabut.
+  - Fitur pencarian instan (merek, model, NIP, nama pegawai, kode token QR, IMEI) dengan debounce 300ms.
+  - Filter status izin (`PENDING`, `APPROVED`, `REJECTED`, `REVOKED`) dan filter unit kerja pegawai.
+- [x] **Alur Persetujuan & Siklus Hidup Izin HP:**
+  - Form pendaftaran HP pegawai dengan status awal `PENDING`.
+  - Persetujuan (*Approve*): Mengubah status menjadi `APPROVED`, mencatat user penyetujui dan stempel waktu, serta mengaktifkan token QR untuk pemindaian di Pos P2U.
+  - Penolakan (*Reject*): Menolak pendaftaran dengan rekaman alasan penolakan pada catatan perangkat.
+  - Pencabutan (*Revoke*): Mencabut izin bawa HP jika pegawai melanggar atau pindah tugas; pemindaian di Pos P2U otomatis ditolak.
+  - Terbit Ulang (*Reissue Token*): Mengganti token lama dengan token acak baru bila stiker rusak atau bocor tanpa menghapus riwayat perangkat.
+- [x] **Penegakan Batas Kepemilikan HP per Pegawai:**
+  - Sistem memvalidasi jumlah HP terdaftar (`APPROVED` & `PENDING`) milik pegawai saat pendaftaran baru terhadap nilai `max_phones_per_employee`.
+  - Disediakan modal pengaturan bagi administrator untuk mengubah batas maksimal HP per pegawai (default 2 unit).
+- [x] **Generator Stiker QR PDF (Tunggal & Massal):**
+  - Membangun `app/Services/QrCodeService.php` berbasis `simplesoftwareio/simple-qrcode` dan `barryvdh/laravel-dompdf`.
+  - Template PDF stiker tunggal [`resources/views/pdf/sticker-single.blade.php`](file:///d:/Project%202026/spion/resources/views/pdf/sticker-single.blade.php) (ukuran 75mm x 45mm landscape).
+  - Template PDF cetak massal [`resources/views/pdf/stickers-mass.blade.php`](file:///d:/Project%202026/spion/resources/views/pdf/stickers-mass.blade.php) (lembar kertas A4 grid 3 x 7, 21 stiker per halaman lengkap dengan garis potong).
+  - Controller [`app/Http/Controllers/PhoneController.php`](file:///d:/Project%202026/spion/app/Http/Controllers/PhoneController.php) dengan validasi: hanya HP berstatus `APPROVED` yang diizinkan dicetak stikernya.
+- [x] **Seeder Data Dummy Handphone:**
+  - Membuat `database/seeders/PhoneSeeder.php` yang mendaftarkan 18 handphone dummy untuk pegawai Lapas Cirebon dengan variasi status (`APPROVED`, `PENDING`, `REJECTED`, `REVOKED`).
+  - Terintegrasi pada `DatabaseSeeder.php` dan dilindungi dari lingkungan produksi.
+- [x] **Audit Trail & Keamanan Akses:**
+  - Seluruh manipulasi HP dan pengaturan batas tercatat di `activity_log`.
+  - Pembatasan rute `/phones` ketat untuk `super_admin` dan `admin_spion` (role lain 403 Forbidden).
+- [x] **Rangkaian Pengujian Otomatis Komprehensif:**
+  - Tulis 12 pengujian fitur Pest di `tests/Feature/PhoneRegistrationTest.php` (47 assertions).
+  - Total pengujian proyek meningkat menjadi 65 passed (281 assertions) tanpa regresi.
+
+### Acceptance Criteria Checklist (Sprint 3 / AC M3):
+- [x] Admin dapat menambah HP untuk pegawai; status awal `PENDING`.
+- [x] Admin dapat menyetujui (`APPROVED`), menolak (`REJECTED`), dan mencabut izin (`REVOKED`).
+- [x] Token QR hanya aktif jika status HP adalah `APPROVED`.
+- [x] Batas HP per pegawai ditegakkan di tabel `settings` dan form pendaftaran menolak jika melampaui batas.
+- [x] Cetak stiker QR PDF ukuran kecil (75mm x 45mm) memuat QR, nama pegawai, NIP, unit, merek/model HP, dan kode token.
+- [x] Cetak massal stiker QR dapat dicetak pada lembar A4 (beberapa per lembar dengan garis potong).
+- [x] Fitur cabut/ganti QR menghasilkan token baru dan membatalkan token lama.
+- [x] QR hasil cetak berupa SVG tajam beresolusi tinggi yang dapat dipindai oleh barcode scanner USB.
+- [x] Seluruh 65 pengujian Pest (281 assertions) dan 8/8 tes deployment PowerShell lulus 100%.
+
+---
+
+## 9. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)

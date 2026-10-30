@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use App\Livewire\Employees\Index as EmployeeIndex;
+use App\Livewire\Phones\Index as PhoneIndex;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -54,12 +56,10 @@ Route::middleware(['auth', 'role:super_admin|admin_spion'])->group(function () {
     Route::get('/employees/template', [EmployeeController::class, 'downloadTemplate'])->name('employees.template');
     Route::get('/employees', EmployeeIndex::class)->name('employees');
 
-    Route::get('/phones', function () {
-        return view('placeholder', [
-            'title' => 'Registrasi & Cetak QR Stiker HP',
-            'subtitle' => 'Persetujuan Kepemilikan HP dan Penerbitan Barcode',
-        ]);
-    })->name('phones');
+    // Registrasi Handphone & Cetak QR (M3)
+    Route::get('/phones/stickers/mass', [PhoneController::class, 'printMassStickers'])->name('phones.stickers.mass');
+    Route::get('/phones/{phone}/sticker', [PhoneController::class, 'printSticker'])->name('phones.sticker');
+    Route::get('/phones', PhoneIndex::class)->name('phones');
 });
 
 // Rute Validasi Harian Ka.KPLP (Role: super_admin, validator)

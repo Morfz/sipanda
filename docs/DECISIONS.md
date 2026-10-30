@@ -229,3 +229,31 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   7. **Audit Trail Spatie Activitylog:** Setiap aksi manipulasi data pegawai (tambah, ubah, hapus soft delete, pengalihan status, serta impor massal) dicatat otomatis di tabel `activity_log`.
   8. **Pemenuhan Acceptance Criteria AC M2:** NIP unik terjamin oleh constraint skema dan validasi; uji kinerja impor 100 baris selesai dalam waktu 0.20 detik (jauh di bawah batas AC < 10 detik); baris gagal dilaporkan dengan nomor baris dan alasan spesifik.
 - **Alasan:** Memenuhi seluruh spesifikasi fungsional Modul M2 dengan arsitektur reaktif, aman, dan berkinerja tinggi pada jaringan lokal offline.
+
+---
+
+### D-018: Arsitektur Registrasi Handphone (M3), Siklus Hidup Izin (Pending/Approved/Rejected/Revoked), Token QR Kriptografis, & Generator Stiker PDF (Tunggal & Massal A4)
+- **Tanggal:** 2026-10-30
+- **Status:** Disetujui PM & Diimplementasikan (Sprint 3)
+- **Sumber Brief:** Bagian 2.1 (M3), 3.1, 3.3, 4, 9 (Sprint 3), AC M3
+- **Keputusan:**
+  1. **Skema & Model `phones` & `settings`:**
+     - Tabel `settings` menyimpan parameter konfigurasi dinamis sistem dengan helper `Setting::get()` dan `Setting::set()`, termasuk batasan default `max_phones_per_employee = 2`.
+     - Tabel `phones` memuat: `employee_id` (foreign key), `brand`, `model`, `color`, `imei` (opsional sesuai UU PDP), `phone_number` (opsional), `qr_token` (string unik), `status` (Enum `PhoneStatus`), `current_location` (default 'outside'), `registered_at`, `approved_by`, `approved_at`, `notes`, timestamps, dan `softDeletes()`.
+  2. **Siklus Hidup Status Izin Bawa HP:**
+     - `PENDING`: Status awal saat pendaftaran diajukan. Token QR belum aktif di Pos P2U.
+     - `APPROVED`: Disetujui oleh admin/super_admin. Mencatat ID penyetujui dan stempel waktu. Stiker QR resmi aktif untuk pemindaian di Pos P2U.
+     - `REJECTED`: Permohonan ditolak oleh admin dengan rekaman alasan penolakan pada catatan.
+     - `REVOKED`: Izin dicabut oleh admin jika pegawai dimutasi, purnatugas, melanggar tata tertib, atau perangkat rusak/hilang.
+  3. **Format & Keamanan Token QR Kriptografis:**
+     - Token QR berupa string acak alfanumerik huruf besar berawalan `SPION-` (contoh: `SPION-01JABC...`). Token bebas dari data pribadi langsung pegawai.
+     - Disediakan fitur **Reissue / Ganti Token QR**: token lama langsung dibatalkan dan digantikan token baru tanpa menghapus data riwayat perangkat.
+  4. **Penegakan Batas Kepemilikan HP per Pegawai:**
+     - Pendaftaran HP baru otomatis memvalidasi jumlah HP `APPROVED` dan `PENDING` milik pegawai bersangkutan terhadap nilai `max_phones_per_employee`. Pendaftaran ditolak tegas jika melampaui batas.
+     - Batas maksimal dapat disesuaikan langsung oleh administrator melalui antarmuka sistem.
+  5. **Pencetakan Stiker QR (PDF):**
+     - Menggunakan integrasi `simplesoftwareio/simple-qrcode` (render SVG base64) dan `barryvdh/laravel-dompdf`.
+     - **Stiker Tunggal:** Ukuran saku label fisik 75mm x 45mm landscape dengan kontras tinggi, bingkai resmi, QR Code, nama pegawai, NIP, unit kerja, merek/model HP, dan kode token.
+     - **Cetak Massal A4:** Dokumen lembar kerja A4 dengan grid 3 x 7 (21 stiker per lembar) dengan garis potong putus-putus (*cut marks*) untuk efisiensi kertas stiker dinas.
+  6. **Audit Trail Spatie Activitylog:** Setiap registrasi, persetujuan, penolakan, pencabutan izin, penerbitan ulang token, dan pembaruan batas tercatat di `activity_log`.
+- **Alasan:** Memenuhi seluruh Acceptance Criteria AC M3 dan menjamin integritas keamanan fisik pengawasan barang bawaan pegawai di Lapas.

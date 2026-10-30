@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleAndUserSeeder::class,
             EmployeeSeeder::class,
+            PhoneSeeder::class,
         ]);
     }
 }

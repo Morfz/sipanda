@@ -54,6 +54,13 @@
 /deploy/windows/*.exe
 *.exe
 
+# Media & External Files
+*.MOV
+*.mov
+*.mp4
+*.pdf
+!docs/*.md
+
 # IDE & OS Files
 .DS_Store
 Thumbs.db
