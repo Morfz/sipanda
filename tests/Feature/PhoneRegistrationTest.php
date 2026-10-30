@@ -358,7 +358,7 @@ test('cetak massal stiker pdf kertas A4 berhasil menghasilkan dokumen PDF', func
         'is_active' => true,
     ]);
 
-    Phone::create([
+    $phone = Phone::create([
         'employee_id' => $employee->id,
         'brand' => 'Samsung',
         'model' => 'Galaxy M14',
@@ -374,6 +374,57 @@ test('cetak massal stiker pdf kertas A4 berhasil menghasilkan dokumen PDF', func
     $response = $this->actingAs($admin)->get(route('phones.stickers.mass'));
     $response->assertOk();
     $response->assertHeader('content-type', 'application/pdf');
+
+    // Uji dengan parameter ids tertentu (hanya cetak HP terpilih)
+    $responseFiltered = $this->actingAs($admin)->get(route('phones.stickers.mass', ['ids' => $phone->id]));
+    $responseFiltered->assertOk();
+    $responseFiltered->assertHeader('content-type', 'application/pdf');
+});
+
+test('komponen livewire registrasi hp mendukung seleksi checkbox stiker', function () {
+    $admin = User::where('email', 'operator@spion.local')->first();
+
+    $employee = Employee::create([
+        'nip' => '199910102025011099',
+        'full_name' => 'Pegawai Seleksi',
+        'position' => 'Staff',
+        'unit' => 'KPLP',
+        'is_active' => true,
+    ]);
+
+    $phoneApproved1 = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Samsung',
+        'model' => 'S23',
+        'color' => 'Hitam',
+        'qr_token' => 'SPION-SEL01',
+        'status' => PhoneStatus::APPROVED,
+        'approved_by' => $admin->id,
+        'approved_at' => now(),
+    ]);
+
+    $phoneApproved2 = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Apple',
+        'model' => 'iPhone 15',
+        'color' => 'Biru',
+        'qr_token' => 'SPION-SEL02',
+        'status' => PhoneStatus::APPROVED,
+        'approved_by' => $admin->id,
+        'approved_at' => now(),
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(App\Livewire\Phones\Index::class)
+        ->assertSee('SPION-SEL01')
+        ->set('selectAll', true)
+        ->assertCount('selectedPhones', 2)
+        ->assertSee('2 Handphone Terpilih')
+        ->call('deselectAll')
+        ->assertCount('selectedPhones', 0)
+        ->assertDontSee('Handphone Terpilih')
+        ->set('selectedPhones', [(string)$phoneApproved1->id])
+        ->assertSee('1 Handphone Terpilih');
 });
 
 test('admin dapat menghapus hp menggunakan soft delete', function () {

@@ -22,6 +22,10 @@ class Index extends Component
     public string $filterUnit = '';
     public int $perPage = 10;
 
+    // Checkbox Seleksi Stiker
+    public array $selectedPhones = [];
+    public bool $selectAll = false;
+
     // State Modal
     public bool $showFormModal = false;
     public bool $showDetailModal = false;
@@ -93,16 +97,25 @@ class Index extends Component
     public function updatingSearch(): void
     {
         $this->resetPage();
+        $this->deselectAll();
     }
 
     public function updatingFilterStatus(): void
     {
         $this->resetPage();
+        $this->deselectAll();
     }
 
     public function updatingFilterUnit(): void
     {
         $this->resetPage();
+        $this->deselectAll();
+    }
+
+    public function updatingPerPage(): void
+    {
+        $this->resetPage();
+        $this->deselectAll();
     }
 
     /**
@@ -343,6 +356,38 @@ class Index extends Component
     public function dismissFlash(): void
     {
         $this->flashMessage = null;
+    }
+
+    public function updatedSelectAll($value): void
+    {
+        if ($value) {
+            $query = Phone::query()->approved();
+            if (!empty($this->filterUnit)) {
+                $query->whereHas('employee', fn ($q) => $q->where('unit', $this->filterUnit));
+            }
+            if (!empty($this->search)) {
+                $query->search($this->search);
+            }
+            $this->selectedPhones = $query->pluck('id')->map(fn($id) => (string)$id)->toArray();
+        } else {
+            $this->selectedPhones = [];
+        }
+    }
+
+    public function updatedSelectedPhones(): void
+    {
+        $approvedCount = Phone::query()->approved()
+            ->when(!empty($this->filterUnit), fn($q) => $q->whereHas('employee', fn($sq) => $sq->where('unit', $this->filterUnit)))
+            ->when(!empty($this->search), fn($q) => $q->search($this->search))
+            ->count();
+
+        $this->selectAll = $approvedCount > 0 && count($this->selectedPhones) >= $approvedCount;
+    }
+
+    public function deselectAll(): void
+    {
+        $this->selectedPhones = [];
+        $this->selectAll = false;
     }
 
     public function render(): View

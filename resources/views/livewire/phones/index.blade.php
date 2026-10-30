@@ -182,12 +182,54 @@
         </div>
     </div>
 
+    {{-- Banner Aksi Massal Seleksi Stiker QR --}}
+    @if (count($selectedPhones) > 0)
+        <div class="mb-4 p-4 bg-indigo-50/90 border border-indigo-200 rounded-2xl flex items-center justify-between flex-wrap gap-3 shadow-sm">
+            <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                    {{ count($selectedPhones) }}
+                </span>
+                <div>
+                    <div class="text-sm font-bold text-indigo-950">
+                        {{ count($selectedPhones) }} Handphone Terpilih
+                    </div>
+                    <div class="text-xs text-indigo-700">
+                        Siap dicetak stiker QR ke lembar kertas A4
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="{{ route('phones.stickers.mass', ['ids' => implode(',', $selectedPhones)]) }}" 
+                   target="_blank"
+                   class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                    <svg class="w-4 h-4 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    Cetak Terpilih ({{ count($selectedPhones) }} Stiker)
+                </a>
+
+                <button type="button" 
+                        wire:click="deselectAll"
+                        class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 transition">
+                    Batal Pilih
+                </button>
+            </div>
+        </div>
+    @endif
+
     {{-- Tabel Master Registrasi HP --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden mb-6">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-slate-600">
                 <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                     <tr>
+                        <th class="w-10 px-4 py-3.5 text-center">
+                            <input type="checkbox" 
+                                   wire:model.live="selectAll" 
+                                   title="Pilih semua HP berstatus Disetujui di halaman/kueri ini"
+                                   class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+                        </th>
                         <th class="px-5 py-3.5">Pegawai Pemilik</th>
                         <th class="px-5 py-3.5">Perangkat Handphone</th>
                         <th class="px-5 py-3.5">Kode Token QR</th>
@@ -198,7 +240,24 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($phones as $phone)
-                        <tr class="hover:bg-slate-50/80 transition-colors">
+                        @php
+                            $isSelected = in_array((string)$phone->id, array_map('strval', $selectedPhones));
+                        @endphp
+                        <tr class="transition-colors {{ $isSelected ? 'bg-indigo-50/50' : 'hover:bg-slate-50/80' }}">
+                            {{-- Checkbox Seleksi --}}
+                            <td class="w-10 px-4 py-4 text-center">
+                                @if ($phone->isApproved())
+                                    <input type="checkbox" 
+                                           wire:model.live="selectedPhones" 
+                                           value="{{ $phone->id }}"
+                                           class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+                                @else
+                                    <input type="checkbox" 
+                                           disabled 
+                                           title="Hanya handphone berstatus Disetujui (Approved) yang dapat dicetak stikernya"
+                                           class="rounded border-slate-200 text-slate-300 w-4 h-4 cursor-not-allowed opacity-40">
+                                @endif
+                            </td>
                             {{-- Pegawai Pemilik --}}
                             <td class="px-5 py-4">
                                 <div class="flex items-center space-x-3">
@@ -369,7 +428,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-12 text-center text-slate-400">
+                            <td colspan="7" class="px-5 py-12 text-center text-slate-400">
                                 <div class="max-w-sm mx-auto">
                                     <svg class="w-12 h-12 mx-auto text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />

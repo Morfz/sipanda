@@ -25,11 +25,17 @@ class PhoneController extends Controller
     }
 
     /**
-     * Cetak massal stiker QR seluruh handphone yang telah disetujui dalam lembar kertas A4.
+     * Cetak massal stiker QR seluruh atau sebagian handphone yang telah disetujui dalam lembar kertas A4.
      */
     public function printMassStickers(Request $request, QrCodeService $qrService): Response|RedirectResponse
     {
         $query = Phone::with('employee')->approved();
+
+        // Opsi filter ID tertentu dari seleksi checkbox pengguna
+        if ($ids = $request->get('ids')) {
+            $idArray = is_array($ids) ? $ids : explode(',', $ids);
+            $query->whereIn('id', array_filter($idArray, 'is_numeric'));
+        }
 
         // Opsi filter unit jika dipassing dari request
         if ($unit = $request->get('unit')) {
@@ -39,7 +45,7 @@ class PhoneController extends Controller
         $phones = $query->orderBy('employee_id')->get();
 
         if ($phones->isEmpty()) {
-            return back()->with('error', 'Tidak ada data handphone berstatus Disetujui (Approved) yang siap dicetak massal.');
+            return back()->with('error', 'Tidak ada data handphone berstatus Disetujui (Approved) yang siap dicetak.');
         }
 
         $pdf = $qrService->generateMassStickersPdf($phones);
