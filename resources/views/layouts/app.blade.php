@@ -271,7 +271,7 @@
                         </button>
                         @isset($header)
                             <div>
-                                {{ $header }}
+                                {!! $header !!}
                             </div>
                         @else
                             <h1 class="text-xl font-bold text-slate-900 tracking-tight">SPION</h1>
