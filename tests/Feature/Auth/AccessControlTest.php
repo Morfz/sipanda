@@ -51,8 +51,9 @@ test('seluruh peran dapat login dan mengakses dashboard utama', function () {
     }
 });
 
-test('petugas_p2u dan super_admin dapat mengakses layar scan p2u, peran lain ditolak 403', function () {
+test('petugas_p2u, admin_spion, dan super_admin dapat mengakses layar scan p2u, peran lain ditolak 403', function () {
     $p2u = User::where('email', 'p2u@spion.local')->first();
+    $operator = User::where('email', 'operator@spion.local')->first();
     $superAdmin = User::where('email', 'admin@spion.local')->first();
     $pegawai = User::where('email', 'pegawai@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
@@ -60,6 +61,7 @@ test('petugas_p2u dan super_admin dapat mengakses layar scan p2u, peran lain dit
 
     // Diizinkan: 200 OK
     $this->actingAs($p2u)->get('/scan')->assertStatus(200);
+    $this->actingAs($operator)->get('/scan')->assertStatus(200);
     $this->actingAs($superAdmin)->get('/scan')->assertStatus(200);
 
     // Ditolak: 403 Forbidden
@@ -114,6 +116,25 @@ test('super_admin dan admin_spion dapat mengakses status sistem dan diagnosa m10
     // Ditolak: 403 Forbidden
     $this->actingAs($validator)->get('/system/status')->assertStatus(403);
     $this->actingAs($p2u)->get('/system/status')->assertStatus(403);
+});
+
+test('peran yang berhak dapat mengakses log keluar-masuk M5, peran pegawai ditolak 403', function () {
+    $superAdmin = User::where('email', 'admin@spion.local')->first();
+    $operator = User::where('email', 'operator@spion.local')->first();
+    $p2u = User::where('email', 'p2u@spion.local')->first();
+    $validator = User::where('email', 'validator@spion.local')->first();
+    $pimpinan = User::where('email', 'kalapas@spion.local')->first();
+    $pegawai = User::where('email', 'pegawai@spion.local')->first();
+
+    // Diizinkan: 200 OK
+    $this->actingAs($superAdmin)->get('/logs')->assertStatus(200);
+    $this->actingAs($operator)->get('/logs')->assertStatus(200);
+    $this->actingAs($p2u)->get('/logs')->assertStatus(200);
+    $this->actingAs($validator)->get('/logs')->assertStatus(200);
+    $this->actingAs($pimpinan)->get('/logs')->assertStatus(200);
+
+    // Ditolak: 403 Forbidden
+    $this->actingAs($pegawai)->get('/logs')->assertStatus(403);
 });
 
 test('gagal login 5 kali berturut-turut memicu rate limiting (throttle)', function () {

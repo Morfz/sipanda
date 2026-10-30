@@ -12,6 +12,7 @@ use App\Models\PhoneLog;
 use App\Models\Setting;
 use App\Models\Violation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ScanService
 {
@@ -20,11 +21,13 @@ class ScanService
      */
     public function processScan(
         string $rawToken,
-        int $officerUserId,
+        ?int $officerUserId = null,
         ?string $notes = null,
         bool $isFlagged = false
     ): ScanResult {
-        $cleanToken = trim($rawToken);
+        // Sanitasi karakter kontrol non-printable dan batasi panjang token maksimal 100 karakter
+        $cleanToken = trim(preg_replace('/[\x00-\x1F\x7F]/u', '', $rawToken));
+        $cleanToken = Str::limit($cleanToken, 100, '');
 
         if (empty($cleanToken)) {
             return new ScanResult(
@@ -54,12 +57,14 @@ class ScanService
                     'anomaly_type' => AnomalyType::UNKNOWN_QR,
                 ]);
 
+                $safeDisplayToken = Str::limit($cleanToken, 60);
+
                 $violation = Violation::create([
                     'phone_log_id' => $log->id,
                     'employee_id' => null,
                     'phone_id' => null,
                     'type' => AnomalyType::UNKNOWN_QR->value,
-                    'description' => "Pemindaian QR Code tidak terdaftar di Pos P2U dengan kode token: '{$cleanToken}'",
+                    'description' => "Pemindaian QR Code tidak terdaftar di Pos P2U dengan kode token: '{$safeDisplayToken}'",
                     'status' => 'open',
                 ]);
 

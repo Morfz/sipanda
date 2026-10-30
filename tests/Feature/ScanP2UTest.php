@@ -442,3 +442,77 @@ test('aturan bagian 5 T-02: deteksi anomali OVER_LIMIT mematuhi batas dinamis ma
     expect($logHp3->anomaly_type)->toBe(AnomalyType::OVER_LIMIT);
     expect(Violation::where('phone_log_id', $logHp3->id)->count())->toBe(1);
 });
+
+test('keamanan T-06: processScan dapat menangani officerUserId null tanpa melempar TypeError', function () {
+    $scanService = app(\App\Services\ScanService::class);
+    $result = $scanService->processScan(
+        rawToken: 'QR-SYSTEM-SCAN-01',
+        officerUserId: null
+    );
+
+    expect($result->success)->toBeFalse();
+    expect($result->anomalyType)->toBe(AnomalyType::UNKNOWN_QR);
+
+    $log = PhoneLog::where('raw_token', 'QR-SYSTEM-SCAN-01')->first();
+    expect($log)->not->toBeNull();
+    expect($log->scanned_by)->toBeNull();
+});
+
+test('keamanan T-07: submitScan menolak input barcode yang melebihi batas 100 karakter', function () {
+    $p2u = User::where('email', 'p2u@spion.local')->first();
+    $excessiveInput = str_repeat('A', 101);
+
+    Livewire::actingAs($p2u)
+        ->test(\App\Livewire\Scan\Index::class)
+        ->set('scanInput', $excessiveInput)
+        ->call('submitScan')
+        ->assertHasErrors(['scanInput']);
+
+    expect(PhoneLog::count())->toBe(0);
+});
+
+test('integritas T-08: processScan membersihkan karakter kontrol non-printable pada token', function () {
+    $p2u = User::where('email', 'p2u@spion.local')->first();
+    $dirtyToken = "SPION-TOKEN\x00\x07\x1F-DIRTY";
+
+    $scanService = app(\App\Services\ScanService::class);
+    $result = $scanService->processScan(
+        rawToken: $dirtyToken,
+        officerUserId: $p2u->id
+    );
+
+    $log = PhoneLog::latest('id')->first();
+    expect($log->raw_token)->toBe('SPION-TOKEN-DIRTY');
+    expect($log->raw_token)->not->toContain("\x00");
+});
+
+test('keamanan T-09: executeManualScan menolak pemindaian manual untuk HP berstatus non-approved', function () {
+    $p2u = User::where('email', 'p2u@spion.local')->first();
+
+    $employee = Employee::create([
+        'nip' => '198909092015011003',
+        'full_name' => 'Gunawan Wibisono',
+        'position' => 'Staf Binadik',
+        'unit' => 'Binadik',
+        'is_active' => true,
+    ]);
+
+    $phoneRevoked = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Sony',
+        'model' => 'Xperia 10',
+        'color' => 'Hitam',
+        'qr_token' => 'SPION-REVOKED-MANUAL',
+        'status' => PhoneStatus::REVOKED,
+        'current_location' => 'outside',
+        'registered_at' => now(),
+    ]);
+
+    Livewire::actingAs($p2u)
+        ->test(\App\Livewire\Scan\Index::class)
+        ->call('executeManualScan', $phoneRevoked->id);
+
+    // Pastikan tidak ada pemindaian yang dieksekusi
+    expect($phoneRevoked->fresh()->current_location)->toBe('outside');
+    expect(PhoneLog::where('phone_id', $phoneRevoked->id)->count())->toBe(0);
+});

@@ -44,9 +44,18 @@ class Index extends Component
             return;
         }
 
+        if (mb_strlen($token) > 100) {
+            $this->addError('scanInput', 'Panjang kode barcode melebihi batas maksimal 100 karakter.');
+            return;
+        }
+
+        if (!auth()->check()) {
+            abort(403, 'Sesi petugas tidak valid atau telah berakhir.');
+        }
+
         $result = $scanService->processScan(
             rawToken: $token,
-            officerUserId: auth()->id() ?: 1,
+            officerUserId: auth()->id(),
             notes: null,
             isFlagged: false
         );
@@ -179,12 +188,19 @@ class Index extends Component
      */
     public function executeManualScan(int $phoneId, ScanService $scanService): void
     {
-        $phone = Phone::find($phoneId);
-        if ($phone) {
+        $phone = Phone::with('employee')->find($phoneId);
+
+        // Validasi keamanan: hanya HP yang berstatus APPROVED yang dapat dipindai manual
+        if ($phone && $phone->isApproved()) {
             $this->showManualModal = false;
+
+            if (!auth()->check()) {
+                abort(403, 'Sesi petugas tidak valid atau telah berakhir.');
+            }
+
             $result = $scanService->processScan(
                 rawToken: $phone->qr_token,
-                officerUserId: auth()->id() ?: 1,
+                officerUserId: auth()->id(),
                 notes: 'Pemindaian manual (Fallback QR Rusak / Tidak Terbaca)'
             );
             $this->applyScanResult($result);
