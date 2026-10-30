@@ -43,7 +43,19 @@ class DailyValidation extends Model
      */
     public function validator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'validated_by');
+        return $this->belongsTo(User::class, 'validated_by')->withTrashed();
+    }
+
+    /**
+     * Nama validator yang aman terhadap status soft delete (diarsipkan).
+     */
+    public function getValidatorNameAttribute(): string
+    {
+        if (! $this->validator) {
+            return '-';
+        }
+
+        return $this->validator->trashed() ? "{$this->validator->name} (diarsipkan)" : $this->validator->name;
     }
 
     /**

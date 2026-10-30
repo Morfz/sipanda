@@ -91,7 +91,7 @@ spion/
    - Selalu gunakan Laravel Schema Builder, Eloquent ORM, atau Query Builder standar.
    - Kolom boolean harus kompatibel dengan SQLite (integer 0/1) dan MySQL (tinyint).
 2. **Kaidah Mutabilitas Data:**
-   - `employees` & `phones`: Wajib mendukung **Soft Deletes** (`SoftDeletes` trait) agar riwayat tidak putus.
+   - `employees`, `phones`, & `users`: Wajib mendukung **Soft Deletes** (`SoftDeletes` trait) agar riwayat tidak putus. Pengguna tanpa riwayat dapat dihapus permanen, sedangkan pengguna dengan riwayat diarsipkan secara aman (D-023).
    - `phone_logs`: **Bersifat Append-Only & Immutable**. Tidak boleh ada fitur update atau delete baik di antarmuka maupun route/controller untuk menjaga integritas barang bukti audit.
    - `activity_log`: Dikelola otomatis oleh `spatie/laravel-activitylog` untuk memantau perubahan data master, persetujuan, dan validasi.
 3. **Konkurensi SQLite:**
@@ -154,3 +154,25 @@ spion/
    - Server wajib menolak (HTTP 422) setiap permintaan pembuatan atau pengubahan akun dengan peran `pegawai`.
    - Akun yang kebetulan memiliki peran `pegawai` diblokir total: ditolak saat autentikasi login dan ditolak HTTP 403 Forbidden pada seluruh rute melalui middleware `EnsureNotPegawai`.
 4. **Isolasi Operasional:** Pembuatan, pembaruan, maupun pengimporan data pada tabel `employees` dan pendaftaran perangkat pada tabel `phones` tidak pernah dan tidak boleh memicu pembuatan entitas `User`.
+
+---
+
+## 8. Konvensi Penghapusan & Pengarsipan Akun Pengguna (Perbaikan R2 & D-023)
+
+1. **Penggantian Aturan Akun:** Aturan lama *"akun tidak pernah dihapus"* telah digantikan oleh kebijakan *smart deletion* (D-023):
+   - Akun tanpa riwayat transaksi operasional dihapus permanen (`forceDelete`).
+   - Akun dengan riwayat operasional (`phone_logs.scanned_by`, `daily_validations.validated_by`, `phones.approved_by`, `violations.handled_by`, `activity_log.causer_id`) wajib diarsipkan (`soft delete` + `is_active = false`).
+2. **Matriks Otorisasi Penghapusan (UserPolicy):**
+   - Menghapus akun sendiri: DILARANG KERAS (HTTP 403).
+   - Menghapus `super_admin` aktif terakhir: DILARANG KERAS (HTTP 403).
+   - `super_admin`: Berwenang menghapus semua peran lain (dan sesama super_admin bila masih ada super admin aktif lainnya).
+   - `admin_spion`: Hanya berwenang menghapus `petugas_p2u`, `validator`, dan `pimpinan`. DILARANG menghapus `super_admin` maupun sesama `admin_spion` (HTTP 403).
+3. **Verifikasi Kata Sandi & Terminasi Sesi:**
+   - Aksi penghapusan wajib menyertakan validasi kata sandi pelaku (`current_password`).
+   - Seluruh sesi login akun target pada tabel `sessions` wajib langsung dihapus saat akun dihapus atau diarsipkan.
+4. **Pencadangan Username & NIP:**
+   - Username, NIP, dan Email dari akun terarsip tetap dicadangkan dan tidak boleh dipakai ulang oleh akun baru maupun akun yang diedit.
+   - Penolakan harus menghasilkan pesan galat yang jelas: `"Username/NIP/Email ini telah dicadangkan oleh akun yang diarsipkan dan tidak dapat digunakan kembali."`
+5. **Relasi Log Aman Soft Delete:**
+   - Seluruh relasi pemindai, validator, approver, dan handler wajib memakai `->withTrashed()`.
+   - Tampilan nama petugas terarsip wajib diberi label aman `(diarsipkan)` tanpa memicu galat `null`.

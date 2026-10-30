@@ -483,7 +483,59 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 13. Catatan Lingkungan & Perintah Pengujian
+## 13. Rincian Perbaikan R2: "Hapus dan Arsip Akun Pengguna"
+
+### Tugas Perbaikan R2:
+- [x] **Verifikasi Struktur Data & Ketergantungan Foreign Key (Bagian A):**
+  - Menganalisis seluruh tabel dan kolom yang mereferensikan entitas `users`:
+    - `phones.approved_by`: `foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete()`
+    - `daily_validations.validated_by`: `foreignId('validated_by')->nullable()->constrained('users')->nullOnDelete()`
+    - `phone_logs.scanned_by`: `foreignId('scanned_by')->nullable()->constrained('users')->nullOnDelete()`
+    - `violations.handled_by`: `foreignId('handled_by')->nullable()->constrained('users')->nullOnDelete()`
+    - `activity_log.causer_id` & `causer_type`: `nullableMorphs('causer')` (polymorphic index)
+    - `activity_log.subject_id` & `subject_type`: `nullableMorphs('subject')` (polymorphic index)
+    - `sessions.user_id`: `foreignId('user_id')->nullable()->index()`
+    - `model_has_roles.model_id` & `model_has_permissions.model_id` (Spatie permission)
+  - Status soft delete awal: Tabel `users` belum memakai soft delete (`deleted_at` belum ada).
+- [x] **Migrasi Soft Delete Tabel `users` (B.1):**
+  - Dibuat dan dijalankan migrasi `2026_10_30_185500_add_soft_deletes_to_users_table.php` menambahkan `deleted_at`.
+  - Ditambahkan trait `SoftDeletes` pada model `App\Models\User`.
+- [x] **Mekanisme Cerdas Hapus Permanen vs Arsipkan (B.1):**
+  - Diimplementasikan method `User::hasHistory(): bool` untuk mendeteksi transaksi di `phone_logs`, `daily_validations`, `phones`, `violations`, dan `activity_log` (causer).
+  - Akun tanpa riwayat di tabel mana pun dihapus permanen (`forceDelete()`).
+  - Akun dengan riwayat operasional diarsipkan (`soft delete` + `is_active = false`).
+  - Dialog konfirmasi di antarmuka web secara transparan menampilkan jenis tindakan yang akan terjadi (DIARSIPKAN vs DIHAPUS PERMANEN) sesuai deteksi riwayat.
+- [x] **Matriks Kebijakan Otorisasi & Perlindungan Akun Terakhir (B.2):**
+  - Dibuat `App\Policies\UserPolicy` dan didaftarkan pada `AppServiceProvider`.
+  - Larangan menghapus akun milik sendiri (HTTP 403).
+  - Larangan menghapus `super_admin` aktif terakhir (HTTP 403).
+  - `super_admin` berwenang menghapus semua peran lain.
+  - `admin_spion` hanya berwenang menghapus `petugas_p2u`, `validator`, dan `pimpinan` (ditolak HTTP 403 jika menargetkan `super_admin` atau `admin_spion`).
+- [x] **Konfirmasi Kata Sandi Pelaku (B.3):**
+  - Validasi kata sandi pelaku (`current_password`) wajib dipenuhi sebelum proses penghapusan/pengarsipan dieksekusi.
+- [x] **Terminasi Sesi Seketika (B.4):**
+  - Seluruh sesi login akun target langsung dihapus bersih dari tabel `sessions` saat akun dihapus atau diarsipkan.
+- [x] **Daftar Pengguna, Filter Arsip & Pemulihan (B.5):**
+  - Akun terarsip otomatis disembunyikan dari daftar default.
+  - Disediakan filter `status=archived` pada halaman Kelola Pengguna.
+  - Disediakan aksi `PATCH /users/{id}/restore` khusus peran `super_admin` untuk memulihkan akun terarsip.
+  - Username, NIP, dan Email akun terarsip tetap dicadangkan dan ditolak dengan pesan kesalahan yang jelas dan spesifik.
+- [x] **Pencatatan Jejak Audit Tanpa Hapus Log (B.6):**
+  - Tindakan `force_delete`, `archive`, dan `restore` dicatat ke dalam `activity_log` lengkap dengan snapshot metadata target pada `properties`.
+  - Log aktivitas tidak ikut terhapus.
+- [x] **Integritas Relasi Log & Tampilan Petugas Terarsip (B.7):**
+  - Ditambahkan `->withTrashed()` pada relasi pemindai (`PhoneLog::scanner()`), validator (`DailyValidation::validator()`), approver (`Phone::approver()`), dan handler (`Violation::handler()`).
+  - Seluruh tampilan log, rincian, laporan PDF, dan ekspor Excel tetap menampilkan nama petugas terarsip dengan aman menggunakan label `(diarsipkan)`.
+- [x] **Pengujian Otomatis Komprehensif (B.8):**
+  - Dibuat berkas pengujian `tests/Feature/UserDeletionAndArchiveTest.php` (13 pengujian, 81 assertions) yang menguji seluruh skenario B.1 s.d. B.7.
+  - Seluruh **150 pengujian Pest (704 assertions)** dan **10/10 deployment tests** lulus 100%.
+- [x] **Dokumentasi & Standarisasi (B.9):**
+  - Menambahkan ADR D-023 pada `docs/DECISIONS.md`.
+  - Memperbarui `docs/CONVENTIONS.md` (Bagian 8) dan `docs/PROGRESS.md` (Bagian 13).
+
+---
+
+## 14. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)

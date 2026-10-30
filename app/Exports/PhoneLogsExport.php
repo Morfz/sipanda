@@ -106,7 +106,7 @@ class PhoneLogsExport implements FromQuery, WithHeadings, WithMapping, ShouldAut
             $inspectionLabel,
             $anomalyLabel,
             $row->notes ?? '-',
-            $row->scanner?->name ?? '-',
+            $row->scanner ? ($row->scanner->trashed() ? $row->scanner->name . ' (diarsipkan)' : $row->scanner->name) : '-',
             $validationStatus,
         ];
     }

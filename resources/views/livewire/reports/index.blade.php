@@ -248,7 +248,7 @@
                                     @endif
                                 </td>
                                 <td class="px-5 py-3 text-slate-600 whitespace-nowrap">
-                                    {{ $log->scanner?->name ?? 'Petugas P2U' }}
+                                    {{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Petugas P2U' }}
                                 </td>
                             </tr>
                         @endforeach

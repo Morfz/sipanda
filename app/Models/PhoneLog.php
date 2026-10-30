@@ -57,7 +57,19 @@ class PhoneLog extends Model
 
     public function scanner(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'scanned_by');
+        return $this->belongsTo(User::class, 'scanned_by')->withTrashed();
+    }
+
+    /**
+     * Nama petugas pemindai yang aman terhadap status soft delete (diarsipkan).
+     */
+    public function getScannerNameAttribute(): string
+    {
+        if (! $this->scanner) {
+            return 'Sistem Otomatis';
+        }
+
+        return $this->scanner->trashed() ? "{$this->scanner->name} (diarsipkan)" : $this->scanner->name;
     }
 
     public function validation(): BelongsTo

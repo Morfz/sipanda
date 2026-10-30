@@ -232,7 +232,7 @@
 
                             <td class="py-3.5 px-4 whitespace-nowrap">
                                 @if($item->validator)
-                                    <div class="font-bold text-slate-900">{{ $item->validator->name }}</div>
+                                    <div class="font-bold text-slate-900">{{ $item->validator->trashed() ? $item->validator->name . ' (diarsipkan)' : $item->validator->name }}</div>
                                     <div class="text-[10px] text-slate-400">
                                         {{ $item->validated_at ? $item->validated_at->format('d/m/Y H:i:s') : '-' }}
                                     </div>
@@ -362,7 +362,7 @@
                                 <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
                                 </svg>
-                                Telah Divalidasi oleh Ka.KPLP: {{ $selectedValidation->validator?->name ?? 'Validator' }}
+                                Telah Divalidasi oleh Ka.KPLP: {{ $selectedValidation->validator ? ($selectedValidation->validator->trashed() ? $selectedValidation->validator->name . ' (diarsipkan)' : $selectedValidation->validator->name) : 'Validator' }}
                             </div>
                             <div>Waktu Validasi: <strong>{{ $selectedValidation->validated_at ? $selectedValidation->validated_at->translatedFormat('d F Y, H:i:s') . ' WIB' : '-' }}</strong></div>
                             <div>Catatan Berita Acara: <em class="text-slate-700">"{{ $selectedValidation->notes }}"</em></div>
@@ -373,7 +373,7 @@
                                 <svg class="w-4 h-4 text-rose-600" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
                                 </svg>
-                                Ditolak oleh Ka.KPLP: {{ $selectedValidation->validator?->name ?? 'Validator' }}
+                                Ditolak oleh Ka.KPLP: {{ $selectedValidation->validator ? ($selectedValidation->validator->trashed() ? $selectedValidation->validator->name . ' (diarsipkan)' : $selectedValidation->validator->name) : 'Validator' }}
                             </div>
                             <div>Alasan Penolakan: <strong class="text-rose-700">"{{ $selectedValidation->notes }}"</strong></div>
                         </div>
@@ -467,7 +467,7 @@
                                                 </span>
                                             </td>
                                             <td class="py-2 px-3 text-slate-500">
-                                                {{ $log->scanner?->name ?? '-' }}
+                                                {{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : '-' }}
                                             </td>
                                         </tr>
                                     @empty

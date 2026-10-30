@@ -53,6 +53,8 @@ Route::middleware(['auth', 'role:super_admin|admin_spion'])->group(function () {
     Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
     Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    Route::patch('/users/{id}/restore', [UserController::class, 'restore'])->name('users.restore');
 
     // Master Data Pegawai (M2)
     Route::get('/employees/template', [EmployeeController::class, 'downloadTemplate'])->name('employees.template');

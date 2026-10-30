@@ -264,7 +264,7 @@
                             <span style="color: #94a3b8;">-</span>
                         @endif
                     </td>
-                    <td style="text-align: center;">{{ $log->scanner?->name ?? 'Petugas P2U' }}</td>
+                    <td style="text-align: center;">{{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Petugas P2U' }}</td>
                 </tr>
             @empty
                 <tr>

@@ -386,3 +386,38 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   1. **SOP Pemasyarakatan Tidak Mengharuskan:** Alur kerja pengawasan di Pos P2U bersifat satu arah di mana petugas jaga yang melakukan pemindaian stiker QR HP pegawai. Pegawai biasa tidak memiliki tugas administratif dalam sistem.
   2. **Beban Reset Kata Sandi:** Membuka akun bagi ratusan pegawai Lapas akan membebani administrator dengan permintaan reset kata sandi, terutama di jaringan intranet LAN yang tidak memiliki server email SMTP publik.
   3. **Meminimalkan Permukaan Serangan (*Attack Surface*):** Menghilangkan akun pegawai biasa secara drastis mengurangi titik masuk potensial terhadap serangan kredensial, brute-force, dan pencurian sesi di PC publik.
+
+---
+
+### D-023: Kebijakan Penghapusan & Pengarsipan Akun Pengguna (Soft Delete vs Force Delete) Menggantikan Aturan Lama "Akun Tidak Pernah Dihapus"
+- **Tanggal:** 2026-10-30
+- **Status:** Disetujui PM & Diimplementasikan (Perbaikan R2)
+- **Sumber Brief:** Bagian M1 (Diperbarui), Perbaikan R2
+- **Keputusan:**
+  1. **Penggantian Aturan Lama:** Keputusan ini secara resmi menggantikan aturan lama *"akun tidak pernah dihapus, hanya dinonaktifkan"* (dari Sprint 1.1). Akun pengguna kini dapat dihapus dengan mekanisme perlindungan ganda (*smart deletion*).
+  2. **Soft Delete pada Tabel `users`:**
+     - Menambahkan kolom `deleted_at` pada tabel `users` dan trait `SoftDeletes` pada model `App\Models\User`.
+  3. **Mekanisme Penghapusan Cerdas Berbasis Riwayat Operasional:**
+     - **Akun TANPA Riwayat:** Jika akun belum pernah terlibat dalam transaksi operasional apa pun (tidak pernah tercatat sebagai pemindai di `phone_logs.scanned_by`, validator di `daily_validations.validated_by`, approver di `phones.approved_by`, penindak di `violations.handled_by`, maupun pelaku di `activity_log.causer_id`), akun akan **dihapus secara permanen (`forceDelete`)**.
+     - **Akun DENGAN Riwayat:** Jika akun memiliki salah satu riwayat operasional di atas, sistem secara otomatis hanya **mengarsipkan akun (`soft delete` + `is_active = false`)**. Hal ini menjamin log transaksi yang bersifat append-only tidak rusak dan relasi audit trail tetap utuh.
+     - **Dialog Konfirmasi Transparan:** Modal konfirmasi penghapusan di antarmuka web secara eksplisit mendeteksi dan memberi tahu pelaku apakah akun target akan **DIARSIPKAN** atau **DIHAPUS PERMANEN**.
+  4. **Matriks Otorisasi & Perlindungan Akun Terakhir (Enforced via `UserPolicy` & 403):**
+     - Dilarang keras menghapus akun milik sendiri (403).
+     - Dilarang keras menghapus akun `super_admin` aktif terakhir (403).
+     - `super_admin` berwenang menghapus seluruh peran lain (dan sesama super_admin bila masih ada super admin aktif lainnya).
+     - `admin_spion` hanya berwenang menghapus akun dengan peran `petugas_p2u`, `validator`, dan `pimpinan`. Upaya menghapus `super_admin` maupun sesama `admin_spion` ditolak tegas dengan kode HTTP 403 Forbidden.
+  5. **Konfirmasi Kata Sandi Pelaku:** Setiap tindakan penghapusan/pengarsipan wajib memvalidasi kata sandi akun pelaku yang sedang aktif (`current_password`).
+  6. **Terminasi Sesi Seketika:** Seluruh sesi login yang sedang aktif dari akun target yang dihapus atau diarsipkan segera diakhiri dari tabel `sessions`.
+  7. **Daftar Pengguna, Filter Arsip & Pemulihan (Restore):**
+     - Daftar pengguna secara default menyembunyikan akun yang diarsipkan.
+     - Disediakan filter status `archived` untuk menampilkan daftar akun terarsip.
+     - Disediakan tombol aksi *Pulihkan* (*Restore*) khusus bagi peran `super_admin`.
+     - Username, NIP, dan Email milik akun terarsip tetap dicadangkan (*reserved*) dan tidak dapat didaftarkan ulang; percobaan pendaftaran ulang ditolak dengan pesan kesalahan yang jelas dan spesifik.
+  8. **Integritas Relasi Log & Tampilan Nama Petugas:**
+     - Relasi `scanner()` pada `PhoneLog`, `validator()` pada `DailyValidation`, `approver()` pada `Phone`, dan `handler()` pada `Violation` menggunakan `->withTrashed()` agar tidak memicu galat saat berelasi dengan akun yang telah diarsipkan.
+     - Nama petugas terarsip pada seluruh log, laporan PDF, dan ekspor Excel tetap ditampilkan dengan penanda aman `(diarsipkan)`.
+  9. **Pencatatan Jejak Audit Permanen:** Setiap tindakan penghapusan permanen, pengarsipan, maupun pemulihan dicatat ke dalam `activity_log` dengan menyimpan metadata snapshot nama, username, NIP, dan peran target pada properti log sehingga jejak audit tidak pernah hilang.
+- **Alasan:**
+  1. Memberikan fleksibilitas bagi administrator untuk membersihkan akun uji coba / akun tanpa riwayat tanpa meninggalkan sampah data.
+  2. Menjaga kepatuhan audit forensik dan keabsahan alat bukti berita acara pemasyarakatan dengan mencegah penghapusan fisik pada akun yang telah menandatangani atau memindai berkas.
+  3. Mencegah eskalasi hak istimewa (*privilege escalation*) dan penghapusan tanpa sengaja terhadap akun administrator terakhir.

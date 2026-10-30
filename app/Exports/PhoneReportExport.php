@@ -77,7 +77,7 @@ class PhoneReportExport implements FromCollection, WithHeadings, WithMapping, Sh
             $log->inspection_result?->value === 'FLAGGED' ? 'FLAGGED' : 'OK',
             $log->anomaly_type ? $log->anomaly_type->label() : '-',
             $log->notes ?? '-',
-            $log->scanner?->name ?? 'Petugas P2U',
+            $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Petugas P2U',
         ];
     }
 

@@ -214,7 +214,7 @@
 
                             <!-- Petugas -->
                             <td class="py-3 px-3 whitespace-nowrap text-slate-600">
-                                {{ $log->scanner?->name ?? 'Sistem Otomatis' }}
+                                {{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Sistem Otomatis' }}
                             </td>
 
                             <!-- Aksi Rincian -->
@@ -327,7 +327,7 @@
                         </div>
                         <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
                             <span class="text-slate-400 block mb-0.5">Petugas Pemeriksa:</span>
-                            <span class="font-semibold text-slate-800">{{ $selectedLog->scanner?->name ?? 'Sistem Otomatis' }}</span>
+                            <span class="font-semibold text-slate-800">{{ $selectedLog->scanner ? ($selectedLog->scanner->trashed() ? $selectedLog->scanner->name . ' (diarsipkan)' : $selectedLog->scanner->name) : 'Sistem Otomatis' }}</span>
                         </div>
                         <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
                             <span class="text-slate-400 block mb-0.5">Pos Penjagaan:</span>

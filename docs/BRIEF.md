@@ -328,10 +328,11 @@ Saat QR dipindai di layar scan:
 - Login dengan username/email + password; logout; ubah password sendiri.
 - ✅ Tiap role hanya melihat menu yang diizinkan; akses URL langsung tanpa izin → 403.
 - ✅ 5 kali gagal login → throttle.
-- **Kelola pengguna** (`super_admin` dan `admin_spion`): daftar, buat akun, ubah role, aktifkan/nonaktifkan, dan **reset kata sandi** (kata sandi sementara, wajib diganti saat login berikutnya). `admin_spion` tidak boleh membuat atau mengubah akun `super_admin`. Akun **tidak pernah dihapus**, hanya dinonaktifkan, agar jejak audit utuh. **Tanpa verifikasi email dan tanpa "lupa kata sandi" lewat email** (jaringan lokal tanpa server email).
+- **Kelola pengguna** (`super_admin` dan `admin_spion`): daftar, buat akun, ubah role, aktifkan/nonaktifkan, dan **reset kata sandi** (kata sandi sementara, wajib diganti saat login berikutnya). `admin_spion` tidak boleh membuat atau mengubah akun `super_admin`. Akun dapat **dihapus** dengan pengaman: akun **tanpa riwayat** dihapus permanen; akun **dengan riwayat** (pernah memindai, memvalidasi, menyetujui HP, atau tercatat di log) hanya **diarsipkan** (soft delete) agar jejak audit utuh dan log yang bersifat append-only tidak rusak. Aturan: tidak boleh menghapus akun sendiri; tidak boleh menghapus `super_admin` aktif yang terakhir; `super_admin` boleh menghapus semua role lain; `admin_spion` hanya boleh menghapus akun `petugas_p2u`, `validator`, dan `pimpinan`; wajib konfirmasi kata sandi; semua tindakan tercatat di activity log; sesi akun yang dihapus atau diarsipkan diakhiri. **Tanpa verifikasi email dan tanpa "lupa kata sandi" lewat email** (jaringan lokal tanpa server email).
 - ✅ Admin dapat membuat akun petugas dan mereset kata sandi tanpa terminal; semua tindakan tercatat di activity log; ada tes otomatis untuk batasan role.
 - **Tidak ada akun untuk pegawai biasa.** Akun hanya untuk `super_admin`, `admin_spion`, `petugas_p2u`, `validator`, dan `pimpinan`. Membuat atau mengimpor data pegawai **tidak pernah** membuat akun. Server menolak role `pegawai` (422), dan akun ber-role `pegawai` yang kebetulan ada tidak dapat login atau mengakses halaman apa pun.
 - ✅ Ada tes otomatis untuk ketiga batasan di atas.
+- ✅ Ada tes otomatis untuk semua aturan hapus dan arsip di atas (siapa boleh menghapus siapa, akun terakhir, akun dengan riwayat, konfirmasi kata sandi, sesi diakhiri).
 
 ### M2 — Master pegawai
 - CRUD pegawai, upload foto, aktif/nonaktif, pencarian & filter unit.
