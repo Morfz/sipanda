@@ -328,3 +328,38 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
        - Ka.KPLP dapat menolak rekapitulasi harian (`REJECTED`) dengan **kewajiban mengisi catatan alasan penolakan** (minimal 5 karakter) untuk ditindaklanjuti oleh regu pengamanan P2U.
      - Seluruh aksi validasi dan penolakan tercatat dalam Spatie Activitylog untuk auditabilitas pimpinan.
 - **Alasan:** Memenuhi seluruh Acceptance Criteria AC M6 & AC M7, memberikan visibilitas komprehensif bagi Kalapas dan Ka.KPLP, serta menegakkan rantai komando pengawasan keamanan fisik di pintu masuk Lapas.
+
+---
+
+### D-021: Arsitektur Cadangan Otomatis & Pemulihan Mandiri (Backup & Restore), Status Sistem M10, Audit Trail Terpadu M9, Pelaporan Eksekutif DomPDF/Excel M8, dan Pengaturan Instansi
+- **Tanggal:** 2026-10-30
+- **Status:** Disetujui PM & Diimplementasikan (Sprint 6)
+- **Sumber Brief:** Bagian 1.5, Bagian 2.1 (M8, M9, M10), Bagian 4.1 (Backup), Bagian 4.2 (Troubleshooting), Bagian 5 (Aturan Bisnis), Bagian 9 (Sprint 6), AC M8, AC M9, AC M10
+- **Keputusan:**
+  1. **Cadangan Otomatis & Pemulihan Mandiri (`App\Services\BackupService` & Perintah Console):**
+     - **SQLite WAL Atomic Snapshot:** Menggunakan perintah native `VACUUM INTO` untuk menghasilkan berkas snapshot SQLite yang bersih, terdefragmentasi, dan konsisten tanpa ketergantungan biner CLI eksternal `sqlite3.exe`.
+     - **Bundling Berkas Arsip:** Arsip cadangan `spion-backup-YYYY-MM-DD_His.zip` memuat berkas basis data `database.sqlite`, berkas manifest `metadata.json` (waktu pencadangan, versi SPION, hash SHA-256 berkas database, dan ukuran), serta seluruh lampiran berkas `storage/app/public`.
+     - **Retensi Cadangan Otomatis:** Sistem secara berkala membersihkan berkas cadangan lama dan mempertahankan 10 berkas cadangan terakhir pada folder `backups` untuk mencegah kehabisan kapasitas penyimpanan server.
+     - **Penjadwalan Otomatis Pukul 02:00 WIB:** Perintah `spion:backup` didaftarkan pada `routes/console.php` dan Task Scheduler Windows untuk dieksekusi setiap malam pukul 02:00 WIB.
+     - **Pemulihan Mandiri Aman (*Safe Restore*):** Perintah `spion:restore` dan skrip interaktif Windows `pulihkan-backup.bat` / `pulihkan-backup.ps1` memverifikasi integritas arsip ZIP dan validitas database (`PRAGMA integrity_check`) sebelum menimpa berkas operasional, didukung penghentian dan penyalaan otomatis layanan `SPION-Web`.
+     - **Ekspor Diagnosa Mandiri Aman UU PDP:** Metode `createDiagnosticZip` menghasilkan arsip `SPION-Diagnosa-YYYYMMDD-HHmm.zip` yang memuat log Apache/PHP dan diagnosa lingkungan dengan masking kata sandi/kredensial, dan secara tegas TIDAK menyertakan basis data atau data pribadi pegawai/token handphone sesuai UU Perlindungan Data Pribadi No. 27/2022.
+  2. **Pusat Status Sistem & Diagnosa M10 (`App\Services\SystemHealthService` & `App\Livewire\System\Status`):**
+     - Menyediakan 4 kartu indikator lampu lalu lintas (*traffic lights*):
+       - *Koneksi Database:* Status koneksi SQLite, mode WAL, dan integritas berkas basis data (`PRAGMA integrity_check`).
+       - *Cadangan Terakhir:* Hijau (<24 jam), Kuning (24–48 jam), Merah (>48 jam atau cadangan gagal).
+       - *Kapasitas Ruang Disk:* Kapasitas bebas drive sistem (Hijau >20 GB, Kuning 10–20 GB, Merah <10 GB).
+       - *Waktu & Lingkungan Server:* Jam server lokal, sinkronisasi zona waktu (Asia/Jakarta / WIB), versi PHP, ekstensi aktif, dan web server.
+     - Menyediakan aksi mandiri bagi Super Admin: *Buat Cadangan Sekarang*, *Unduh Cadangan Terakhir*, dan *Unduh Berkas Diagnosa*.
+     - **Banner Peringatan Dini Dashboard:** Komponen `App\Livewire\Dashboard\Index` menampilkan banner peringatan mencolok di bagian atas dashboard jika status sistem, cadangan, atau disk berstatus *Warning* atau *Critical*.
+  3. **Audit Trail Terpadu M9 (`App\Livewire\System\AuditLog`):**
+     - Menampilkan visualisasi tabel riwayat aktivitas Spatie Activitylog untuk peran `super_admin` pada rute `/system/audit-log`.
+     - Filter pencarian komprehensif berdasarkan kata kunci (deskripsi/pengguna/subjek), modul/log name (`auth`, `employee`, `phone`, `scan`, `validation`, `backup`), jenis aksi/event (`created`, `updated`, `deleted`, `login`, `logout`), dan rentang tanggal.
+     - Modal inspeksi detail membandingkan atribut sebelum (*old attributes*) dan sesudah (*new attributes*) perubahan, lengkap dengan data pengguna dan alamat IP.
+  4. **Mesin Pelaporan Eksekutif DomPDF & Excel M8 (`App\Services\ReportService`, `App\Exports\PhoneReportExport`, `App\Livewire\Reports\Index`):**
+     - Mendukung 6 jenis laporan pemasyarakatan resmi: Laporan Harian, Laporan Mingguan, Laporan Bulanan, Laporan per Pegawai, Laporan per Unit Kerja, dan Laporan Rekapitulasi Anomali.
+     - **Layout PDF Resmi Landscape (DomPDF):** Dilengkapi Kop Surat Resmi Instansi Lapas, periode laporan, kartu ringkasan eksekutif (Total Scan, Masuk, Keluar, Anomali, Persentase Kepatuhan), tabel rincian transaksi scan, serta blok tanda tangan resmi ganda Ka.KPLP dan Kepala Lapas (Kalapas) beserta NIP.
+     - **Ekspor Excel (.xlsx):** Dieksekusi melalui `App\Exports\PhoneReportExport` dengan header instansi dan styling tabel profesional.
+     - **Otomasi Pelaporan Harian Pukul 23:55 WIB:** Perintah `spion:generate-daily-report` dieksekusi secara otomatis setiap malam pukul 23:55 WIB via scheduler untuk mengarsipkan PDF laporan harian di `storage/app/reports/daily/`.
+  5. **Halaman Pengaturan Instansi & Batas Maksimal HP (`App\Livewire\System\Settings`):**
+     - Dikelola khusus peran `super_admin` pada rute `/system/settings` untuk mengonfigurasi identitas instansi (Kop Surat, Alamat, Telepon, Nama Pos Jaga), pejabat penandatangan laporan (Kalapas & Ka.KPLP beserta NIP), dan batas maksimal handphone aktif per pegawai (1 sampai 5 perangkat) yang langsung tersimpan di tabel `settings`.
+- **Alasan:** Memenuhi seluruh Acceptance Criteria AC M8, AC M9, dan AC M10, memastikan keandalan operasional mandiri di Lapas Narkotika Kelas IIA Cirebon tanpa ketergantungan internet dan siap pulih dari bencana perangkat keras secara cepat.

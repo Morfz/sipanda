@@ -3,12 +3,17 @@
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
 use App\Livewire\Dashboard\Index as DashboardIndex;
 use App\Livewire\Employees\Index as EmployeeIndex;
 use App\Livewire\Logs\Index as LogIndex;
 use App\Livewire\Phones\Index as PhoneIndex;
+use App\Livewire\Reports\Index as ReportIndex;
 use App\Livewire\Scan\Index as ScanIndex;
+use App\Livewire\System\AuditLog as SystemAuditLog;
+use App\Livewire\System\Settings as SystemSettings;
+use App\Livewire\System\Status as SystemStatus;
 use App\Livewire\Validations\Index as ValidationIndex;
 use Illuminate\Support\Facades\Route;
 
@@ -69,14 +74,22 @@ Route::middleware(['auth', 'role:super_admin|admin_spion|validator|pimpinan|petu
     Route::get('/logs', LogIndex::class)->name('logs');
 });
 
+// Rute Laporan Otomatis (M8) (Role: super_admin, admin_spion, validator, pimpinan)
+Route::middleware(['auth', 'role:super_admin|admin_spion|validator|pimpinan'])->group(function () {
+    Route::get('/reports', ReportIndex::class)->name('reports');
+    Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
+    Route::get('/reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
+});
+
 // Rute Pemeliharaan Sistem & Diagnosa (M10) (Role: super_admin, admin_spion)
 Route::middleware(['auth', 'role:super_admin|admin_spion'])->group(function () {
-    Route::get('/system/status', function () {
-        return view('placeholder', [
-            'title' => 'Status Sistem & Diagnosa Mandiri (M10)',
-            'subtitle' => 'Kesehatan Basis Data SQLite WAL, Backup, dan Log Server',
-        ]);
-    })->name('system.status');
+    Route::get('/system/status', SystemStatus::class)->name('system.status');
+});
+
+// Rute Tingkat Lanjut Administrator: Pengaturan & Audit Trail (Role: super_admin)
+Route::middleware(['auth', 'role:super_admin'])->group(function () {
+    Route::get('/system/settings', SystemSettings::class)->name('system.settings');
+    Route::get('/system/audit', SystemAuditLog::class)->name('system.audit');
 });
 
 require __DIR__.'/auth.php';

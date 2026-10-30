@@ -83,11 +83,21 @@ Assert-Test "Arsip ZIP diagnosa TIDAK memuat berkas database (UU PDP Compliance)
     -not $hasDb
 }
 
-# 3. Uji sintaks perbaiki-spion.ps1
-Write-Host "3. Menguji perbaiki-spion.ps1..."
+# 3. Uji sintaks perbaiki-spion.ps1 & pulihkan-backup.ps1
+Write-Host "3. Menguji perbaiki-spion.ps1 & pulihkan-backup.ps1..."
 Assert-Test "Skrip perbaiki-spion.ps1 memiliki sintaks PowerShell valid" {
     $errors = $null
     [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\perbaiki-spion.ps1", [ref]$null, [ref]$errors) | Out-Null
+    $errors.Count -eq 0
+}
+
+Assert-Test "Skrip pulihkan-backup.bat dan pulihkan-backup.ps1 tersedia" {
+    (Test-Path "$scriptsDir\pulihkan-backup.bat") -and (Test-Path "$scriptsDir\pulihkan-backup.ps1")
+}
+
+Assert-Test "Skrip pulihkan-backup.ps1 memiliki sintaks PowerShell valid" {
+    $errors = $null
+    [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\pulihkan-backup.ps1", [ref]$null, [ref]$errors) | Out-Null
     $errors.Count -eq 0
 }
 

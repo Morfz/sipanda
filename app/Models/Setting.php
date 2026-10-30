@@ -65,4 +65,100 @@ class Setting extends Model
     {
         return (int) static::get('max_phones_per_employee', 2);
     }
+
+    /**
+     * Nama resmi instansi pemasyarakatan.
+     */
+    public static function institutionName(): string
+    {
+        return (string) static::get('institution_name', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon');
+    }
+
+    /**
+     * Alamat resmi instansi pemasyarakatan.
+     */
+    public static function institutionAddress(): string
+    {
+        return (string) static::get('institution_address', 'Jl. Pangeran Antasari No. 1, Kec. Klangenan, Kab. Cirebon, Jawa Barat 45156');
+    }
+
+    /**
+     * Kontak dan telepon resmi instansi pemasyarakatan.
+     */
+    public static function institutionPhone(): string
+    {
+        return (string) static::get('institution_phone', 'Telepon: (0231) 830388 | Email: lapas.narkotika.cirebon@kemenkumham.go.id');
+    }
+
+    /**
+     * Nama pos pemeriksaan penjagaan utama.
+     */
+    public static function postName(): string
+    {
+        return (string) static::get('post_name', 'Pos Pintu Utama (P2U)');
+    }
+
+    /**
+     * Nama pejabat Kepala Lembaga Pemasyarakatan (Kalapas).
+     */
+    public static function kalapasName(): string
+    {
+        return (string) static::get('kalapas_name', 'Yusup Gunawan, A.Md.I.P., S.H., M.H.');
+    }
+
+    /**
+     * NIP Kepala Lembaga Pemasyarakatan (Kalapas).
+     */
+    public static function kalapasNip(): string
+    {
+        return (string) static::get('kalapas_nip', '197505121998031001');
+    }
+
+    /**
+     * Nama pejabat Kepala Kesatuan Pengamanan Lapas (Ka.KPLP).
+     */
+    public static function kakplpName(): string
+    {
+        return (string) static::get('kakplp_name', 'Dedi Supriyadi, S.H.');
+    }
+
+    /**
+     * NIP Kepala Kesatuan Pengamanan Lapas (Ka.KPLP).
+     */
+    public static function kakplpNip(): string
+    {
+        return (string) static::get('kakplp_nip', '198204152003121002');
+    }
+
+    /**
+     * Waktu stempel pencadangan data terakhir.
+     */
+    public static function lastBackupAt(): ?string
+    {
+        return static::get('last_backup_at');
+    }
+
+    /**
+     * Status pencadangan data terakhir (none, success, failed).
+     */
+    public static function lastBackupStatus(): string
+    {
+        return (string) static::get('last_backup_status', 'none');
+    }
+
+    /**
+     * Ukuran berkas cadangan data terakhir dalam byte.
+     */
+    public static function lastBackupSize(): int
+    {
+        return (int) static::get('last_backup_size', 0);
+    }
+
+    /**
+     * Nama berkas cadangan data terakhir.
+     */
+    public static function lastBackupFile(): ?string
+    {
+        return static::get('last_backup_file');
+    }
 }

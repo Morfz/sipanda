@@ -41,6 +41,18 @@
                             {{ __('Log & Anomali') }}
                         </x-nav-link>
                     @endhasanyrole
+
+                    @hasanyrole('super_admin|admin_spion|validator|pimpinan')
+                        <x-nav-link :href="route('reports')" :active="request()->routeIs('reports*')">
+                            {{ __('Laporan') }}
+                        </x-nav-link>
+                    @endhasanyrole
+
+                    @hasanyrole('super_admin|admin_spion')
+                        <x-nav-link :href="route('system.status')" :active="request()->routeIs('system.status')">
+                            {{ __('Status Sistem') }}
+                        </x-nav-link>
+                    @endhasanyrole
                 </div>
             </div>
 
@@ -120,6 +132,18 @@
             @hasanyrole('super_admin|admin_spion|validator|pimpinan|petugas_p2u')
                 <x-responsive-nav-link :href="route('logs')" :active="request()->routeIs('logs*')">
                     {{ __('Log & Anomali') }}
+                </x-responsive-nav-link>
+            @endhasanyrole
+
+            @hasanyrole('super_admin|admin_spion|validator|pimpinan')
+                <x-responsive-nav-link :href="route('reports')" :active="request()->routeIs('reports*')">
+                    {{ __('Laporan') }}
+                </x-responsive-nav-link>
+            @endhasanyrole
+
+            @hasanyrole('super_admin|admin_spion')
+                <x-responsive-nav-link :href="route('system.status')" :active="request()->routeIs('system.status')">
+                    {{ __('Status Sistem') }}
                 </x-responsive-nav-link>
             @endhasanyrole
         </div>

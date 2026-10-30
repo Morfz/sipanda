@@ -17,7 +17,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **3** | Registrasi HP & Cetak QR | 🟢 Selesai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
 | **4** | **Layar Scan P2U, Log & Deteksi Anomali** | 🟢 Selesai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
 | **5** | **Dashboard & Validasi Harian Ka.KPLP** | 🟢 Selesai | Dashboard polling, grafik Chart.js offline, validasi harian pengunci log |
-| **6** | Backup Otomatis, Status Sistem (M10), Audit | ⚪ Belum Dimulai | M10 Diagnosa, backup ZIP terenkripsi, audit trail Spatie |
+| **6** | **Backup Otomatis, Status Sistem (M10), Audit (M9), Laporan (M8)** | 🟢 Selesai | M10 Diagnosa traffic light, backup/restore ZIP mandiri, audit trail Spatie, laporan DomPDF/Excel, pengaturan instansi |
 | **7** | Hardening, UAT & Paket Serah Terima Mandiri | ⚪ Belum Dimulai | Installer final, panduan bergambar, pengujian VM Windows bersih |
 
 *Keterangan Status:*
@@ -402,7 +402,56 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 11. Catatan Lingkungan & Perintah Pengujian
+## 11. Rincian Sprint 6: Backup Otomatis, Status Sistem & Diagnosa (M10), Audit Trail (M9), Laporan Otomatis (M8), & Pengaturan
+
+### Tugas Sprint 6:
+- [x] **Cadangan Otomatis & Pemulihan Mandiri (`App\Services\BackupService` & Perintah Console):**
+  - Implementasi atomic snapshot SQLite WAL via `VACUUM INTO` yang menghasilkan salinan database konsisten tanpa ketergantungan `sqlite3.exe`.
+  - Bundel arsip cadangan `spion-backup-YYYY-MM-DD_His.zip` memuat `database.sqlite`, `metadata.json` (waktu pencadangan, versi, SHA-256, ukuran), dan berkas `storage/app/public`.
+  - Retensi cadangan otomatis: menjaga maksimal 10 berkas cadangan terbaru di folder `backups`.
+  - Perintah `php artisan spion:backup` didaftarkan ke `routes/console.php` dan Task Scheduler Windows untuk berjalan otomatis setiap pukul 02:00 WIB.
+  - Perintah pemulihan mandiri `php artisan spion:restore` dan skrip interaktif Windows `pulihkan-backup.bat` / `pulihkan-backup.ps1` dengan penghentian/penyalaan otomatis Windows Service `SPION-Web` dan verifikasi integritas `PRAGMA integrity_check`.
+  - Ekspor diagnosa teknis mandiri (`kirim-diagnosa.bat` / `kirim-diagnosa.ps1` & `BackupService::createDiagnosticZip`) dengan kepatuhan UU PDP No. 27/2022 (masking kata sandi/kredensial, tanpa database atau data pegawai).
+- [x] **Pusat Status Sistem & Diagnosa M10 (`App\Services\SystemHealthService` & `App\Livewire\System\Status`):**
+  - Halaman diagnostik `/system/status` dengan 4 indikator lampu lalu lintas (*traffic lights*): Database SQLite WAL, Cadangan Terakhir, Sisa Ruang Disk C:, serta Jam & Lingkungan Server.
+  - Aksi mandiri bagi Super Admin: *Buat Cadangan Sekarang*, *Unduh Cadangan Terakhir*, dan *Unduh Berkas Diagnosa*.
+  - Banner peringatan dini di dashboard utama (`/dashboard`) jika salah satu komponen berstatus kuning (peringatan) atau merah (kritis).
+- [x] **Audit Trail Terpadu M9 (`App\Livewire\System\AuditLog`):**
+  - Halaman rekam jejak aktivitas `/system/audit-log` khusus peran `super_admin`.
+  - Filter pencarian kata kunci, modul (`auth`, `employee`, `phone`, `scan`, `validation`, `backup`), jenis aksi (`created`, `updated`, `deleted`, `login`, `logout`), dan rentang tanggal.
+  - Modal inspeksi detail membandingkan atribut sebelum (*old attributes*) dan sesudah (*new attributes*), identitas pengguna, dan IP address.
+- [x] **Mesin Pelaporan Eksekutif DomPDF & Excel M8 (`App\Services\ReportService`, `App\Exports\PhoneReportExport`, `App\Livewire\Reports\Index`):**
+  - Halaman pelaporan terpusat `/reports` yang dapat diakses oleh peran `super_admin`, `admin_spion`, `validator`, dan `pimpinan`.
+  - 6 jenis laporan: Harian, Mingguan, Bulanan, per Pegawai, per Unit Kerja, dan Rekapitulasi Anomali.
+  - Unduh PDF Resmi Landscape (DomPDF) dengan Kop Surat Resmi Lapas, periode, kartu ringkasan eksekutif, tabel log, serta blok tanda tangan Ka.KPLP dan Kalapas.
+  - Unduh Excel (.xlsx) dengan header instansi dan penataan sel profesional.
+  - Otomasi laporan harian akhir hari: `php artisan spion:generate-daily-report` dieksekusi otomatis pada pukul 23:55 WIB via scheduler.
+- [x] **Halaman Pengaturan Instansi & Batas Maksimal HP (`App\Livewire\System\Settings`):**
+  - Halaman `/system/settings` khusus peran `super_admin`.
+  - Pengaturan nama instansi, alamat, nomor telepon, nama pos jaga, pejabat penandatangan laporan (Kalapas & Ka.KPLP beserta NIP), dan batas maksimal HP aktif per pegawai (1-5 perangkat).
+- [x] **Pemasang Windows Offline & Pintasan Desktop Diperbarui:**
+  - Menambahkan berkas `pulihkan-backup.bat` dan `pulihkan-backup.ps1` ke bundel installer.
+  - Menambahkan pintasan Desktop "Pulihkan SPION dari Cadangan".
+  - Biner installer offline `deploy/windows/Output/SPION-Setup-v1.0.0.exe` (43.39 MB, SHA-256: `28606A43559E26D9B6032A521C0E3CDD4D7EDB20C3AB40B7BB249AC485DC6DAB`).
+- [x] **Rangkaian Pengujian Otomatis Komprehensif:**
+  - 5 Feature Test baru: `BackupRestoreTest.php`, `SystemStatusTest.php`, `AuditLogTest.php`, `ReportTest.php`, `SettingsTest.php`.
+  - Total pengujian proyek meningkat menjadi **124 passed (577 assertions)** tanpa regresi (100% lulus).
+  - Skrip pengujian deployment PowerShell `Deployment.Tests.ps1` lulus **10/10 tests (100%)**.
+
+### Acceptance Criteria Checklist (Sprint 6 / AC M8, M9, M10):
+- [x] **Backup Database & Lampiran (M10):** Snapshot atomic SQLite WAL via `VACUUM INTO`, mengemas file DB + storage + metadata ke zip, retensi 10 arsip.
+- [x] **Jadwal Backup Otomatis (M10):** Berjalan otomatis setiap hari pukul 02:00 WIB via scheduler.
+- [x] **Pemulihan Mandiri (Restore) (M10):** Verifikasi keutuhan zip & `PRAGMA integrity_check` sebelum penimpaan file operasional, didukung skrip interaktif Windows `pulihkan-backup.bat`.
+- [x] **Ekspor Diagnosa Mandiri (M10):** Berkas ZIP diagnosa anonim aman UU PDP (kata sandi disamarkan, tanpa DB/pegawai).
+- [x] **Pusat Status Sistem & Diagnosa (M10):** 4 indikator visual traffic light, versi PHP, jam server, disk free space, dan banner peringatan di dashboard.
+- [x] **Audit Trail Aktivitas (M9):** UI Spatie Activitylog untuk Super Admin dengan filter modul, aksi, tanggal, dan perbandingan detail perubahan atribut lama vs baru.
+- [x] **Pelaporan Otomatis PDF & Excel (M8):** 6 jenis laporan dengan Kop Surat Resmi Lapas, ringkasan eksekutif, tabel log, tanda tangan Ka.KPLP & Kalapas; scheduler harian 23:55 WIB.
+- [x] **Halaman Pengaturan:** Pengaturan kop surat instansi, pejabat penandatangan, dan batas maksimal HP pegawai.
+- [x] Seluruh 124 pengujian Pest (577 assertions) dan 10/10 tes deployment PowerShell lulus 100%.
+
+---
+
+## 12. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)

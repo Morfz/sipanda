@@ -151,6 +151,14 @@ class Phone extends Model
     }
 
     /**
+     * Label gabungan merek dan model perangkat.
+     */
+    public function getBrandModelAttribute(): string
+    {
+        return trim("{$this->brand} {$this->model}");
+    }
+
+    /**
      * Scope: Hanya HP yang disetujui.
      */
     public function scopeApproved(Builder $query): Builder

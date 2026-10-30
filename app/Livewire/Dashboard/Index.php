@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\Phone;
 use App\Models\PhoneLog;
 use App\Models\Violation;
+use App\Services\SystemHealthService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -280,6 +281,9 @@ class Index extends Component
             ->limit(5)
             ->get();
 
+        // Peringatan otomatis sistem & cadangan data (M10)
+        $systemWarnings = app(SystemHealthService::class)->hasCriticalWarnings();
+
         return view('livewire.dashboard.index', [
             'metrics' => $metrics,
             'dailyTrend' => $dailyTrend,
@@ -287,6 +291,7 @@ class Index extends Component
             'busiestHours' => $busiestHours,
             'recentLogs' => $recentLogs,
             'openAnomalies' => $openAnomalies,
+            'systemWarnings' => $systemWarnings,
         ]);
     }
 }

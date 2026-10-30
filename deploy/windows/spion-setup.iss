@@ -70,6 +70,8 @@ Source: "perbaiki-spion.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "perbaiki-spion.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "kirim-diagnosa.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "kirim-diagnosa.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "pulihkan-backup.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "pulihkan-backup.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
 
 [Dirs]
 Name: "{code:GetDataDir}\database"; Permissions: admins-full system-full
@@ -80,9 +82,11 @@ Name: "{code:GetDataDir}\backups"; Permissions: admins-full system-full
 Name: "{autodesktop}\Buka SPION"; Filename: "{code:GetAppUrl}"; IconFilename: "{app}\public\favicon.ico"
 Name: "{autodesktop}\Layar Scan SPION"; Filename: "{code:GetAppUrl}/scan"; IconFilename: "{app}\public\favicon.ico"
 Name: "{autodesktop}\Perbaiki SPION"; Filename: "{app}\tools\perbaiki-spion.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
+Name: "{autodesktop}\Pulihkan SPION dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
 Name: "{autodesktop}\Kirim Diagnosa SPION"; Filename: "{app}\tools\kirim-diagnosa.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 172
 Name: "{autoprograms}\SPION\Buka SPION"; Filename: "{code:GetAppUrl}"
 Name: "{autoprograms}\SPION\Perbaiki SPION"; Filename: "{app}\tools\perbaiki-spion.bat"
+Name: "{autoprograms}\SPION\Pulihkan SPION dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"
 Name: "{autoprograms}\SPION\Kirim Diagnosa"; Filename: "{app}\tools\kirim-diagnosa.bat"
 Name: "{autoprograms}\SPION\Hapus SPION (Uninstall)"; Filename: "{uninstallexe}"
 
@@ -449,7 +453,7 @@ begin
     // a. Laravel Scheduler (Tiap 1 menit)
     Exec('schtasks.exe', Format('/Create /F /TN "SPION-Scheduler" /TR "\"%s\" \"%s\artisan\" schedule:run" /SC MINUTE /MO 1 /RU "NT AUTHORITY\SYSTEM" /RL HIGHEST', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     // b. Backup Harian (Tiap hari pukul 02:00)
-    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Backup-Harian" /TR "\"%s\" \"%s\artisan\" backup:run" /SC DAILY /ST 02:00 /RU "NT AUTHORITY\SYSTEM" /RL HIGHEST', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Backup-Harian" /TR "\"%s\" \"%s\artisan\" spion:backup" /SC DAILY /ST 02:00 /RU "NT AUTHORITY\SYSTEM" /RL HIGHEST', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
     // 9. Buat File ALAMAT-SPION.txt di Desktop
     DesktopPath := ExpandConstant('{autodesktop}');

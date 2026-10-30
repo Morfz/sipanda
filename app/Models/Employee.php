@@ -91,6 +91,14 @@ class Employee extends Model
     }
 
     /**
+     * Alias nama pegawai untuk kompatibilitas.
+     */
+    public function getNameAttribute(): string
+    {
+        return $this->full_name;
+    }
+
+    /**
      * Inisial nama pegawai (misal: "Ahmad Dahlan" -> "AD").
      */
     public function getInitialsAttribute(): string

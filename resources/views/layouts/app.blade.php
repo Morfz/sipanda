@@ -176,6 +176,14 @@
                                 </svg>
                                 Log & Anomali
                             </a>
+
+                            <a href="{{ route('reports') }}" 
+                               class="flex items-center px-3 py-2 text-sm font-medium rounded-xl transition-colors {{ request()->routeIs('reports*') ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <svg class="w-5 h-5 me-3 {{ request()->routeIs('reports*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                Laporan Otomatis (M8)
+                            </a>
                         </div>
                     </div>
                     @endhasanyrole
@@ -194,6 +202,25 @@
                                 </svg>
                                 Status Sistem (M10)
                             </a>
+
+                            @hasrole('super_admin')
+                            <a href="{{ route('system.audit') }}" 
+                               class="flex items-center px-3 py-2 text-sm font-medium rounded-xl transition-colors {{ request()->routeIs('system.audit*') ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <svg class="w-5 h-5 me-3 {{ request()->routeIs('system.audit*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                Audit Trail (M9)
+                            </a>
+
+                            <a href="{{ route('system.settings') }}" 
+                               class="flex items-center px-3 py-2 text-sm font-medium rounded-xl transition-colors {{ request()->routeIs('system.settings*') ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <svg class="w-5 h-5 me-3 {{ request()->routeIs('system.settings*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                Pengaturan Instansi
+                            </a>
+                            @endhasrole
                         </div>
                     </div>
                     @endhasanyrole
