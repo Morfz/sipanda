@@ -17,19 +17,47 @@ Write-Host "===========================================================" -Foregr
 Write-Host ""
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ProjectRoot = Resolve-Path (Join-Path $ScriptDir "..\..")
 
-# Deteksi direktori PHP
-$PhpExe = "php.exe"
-$BundledPhp = Join-Path $ScriptDir "php\php.exe"
-if (Test-Path $BundledPhp) {
-    $PhpExe = $BundledPhp
+# Deteksi direktori aplikasi (apakah terpasang di {app}\tools atau berjalan dari repo deploy\windows)
+$AppDir = $null
+if (Test-Path (Join-Path $ScriptDir "..\artisan")) {
+    # Terpasang di {app}\tools\
+    $AppDir = (Resolve-Path (Join-Path $ScriptDir "..")).Path
+} elseif (Test-Path (Join-Path $ScriptDir "..\..\artisan")) {
+    # Berjalan dari folder repositori deploy\windows\
+    $AppDir = (Resolve-Path (Join-Path $ScriptDir "..\..")).Path
+} else {
+    $AppDir = (Resolve-Path (Join-Path $ScriptDir "..")).Path
 }
 
-# Tentukan folder cadangan
-$BackupDir = Join-Path $ProjectRoot "storage\app\backups"
+# Deteksi runtime PHP (utamakan PHP terbundel)
+$PhpExe = "php.exe"
+if (Test-Path (Join-Path $AppDir "php\php.exe")) {
+    $PhpExe = Join-Path $AppDir "php\php.exe"
+} elseif (Test-Path (Join-Path $ScriptDir "..\php\php.exe")) {
+    $PhpExe = (Resolve-Path (Join-Path $ScriptDir "..\php\php.exe")).Path
+} elseif (Get-Command php -ErrorAction SilentlyContinue) {
+    $PhpExe = (Get-Command php).Source
+}
+
+# Deteksi lokasi folder data dari datadir.txt atau default
+$DataDir = "C:\SPION-Data"
+$datadirFile = Join-Path $AppDir "datadir.txt"
+if (Test-Path $datadirFile) {
+    $readDataDir = (Get-Content $datadirFile -Raw).Trim()
+    if (![string]::IsNullOrEmpty($readDataDir)) {
+        $DataDir = $readDataDir
+    }
+}
+
+# Tentukan folder cadangan: utamakan <DataDir>\backups, fallback storage\app\backups
+$BackupDir = Join-Path $DataDir "backups"
 if (-not (Test-Path $BackupDir)) {
-    Write-Host "[X] Folder cadangan data tidak ditemukan: $BackupDir" -ForegroundColor Red
+    $BackupDir = Join-Path $AppDir "storage\app\backups"
+}
+
+if (-not (Test-Path $BackupDir)) {
+    Write-Host "[X] Folder cadangan data tidak ditemukan di: $BackupDir" -ForegroundColor Red
     exit 1
 }
 
@@ -89,22 +117,26 @@ try {
 }
 
 Write-Host "[2/3] Menjalankan perintah pemulihan basis data..." -ForegroundColor Cyan
-Set-Location $ProjectRoot
+Push-Location $AppDir
 
-$restoreCmd = "& `"$PhpExe`" artisan spion:restore `"$SelectedFile`" --force"
-Invoke-Expression $restoreCmd
+try {
+    $restoreCmd = "& `"$PhpExe`" artisan spion:restore `"$SelectedFile`" --force"
+    Invoke-Expression $restoreCmd
+} finally {
+    Pop-Location
+}
 
 Write-Host "[3/3] Memulai kembali layanan SPION..." -ForegroundColor Cyan
 try {
     Start-Service -Name "SPION-Web" -ErrorAction SilentlyContinue
     Start-Service -Name "SpionService" -ErrorAction SilentlyContinue
-    Write-Host "  [OK] Layanan SPION aktif kembali." -ForegroundColor Green
+    Write-Host "  [OK] Layanan berhasil dihidupkan kembali." -ForegroundColor Green
 } catch {
-    Write-Host "  [INFO] Silakan jalankan layanan SPION secara manual bila diperlukan." -ForegroundColor Gray
+    Write-Host "  [INFO] Layanan dapat dimulai manual dari Services.msc." -ForegroundColor Gray
 }
 
 Write-Host ""
 Write-Host "===========================================================" -ForegroundColor Green
-Write-Host " PROSES PEMULIHAN SELESAI" -ForegroundColor Green
-Write-Host " Sistem SPION siap digunakan kembali." -ForegroundColor Green
+Write-Host " PEMULIHAN BASIS DATA SPION SELESAI DENGAN SUKSES!" -ForegroundColor Green
 Write-Host "===========================================================" -ForegroundColor Green
+Write-Host "Silakan buka kembali aplikasi SPION di peramban web." -ForegroundColor White

@@ -116,6 +116,16 @@ Assert-Test "Skrip spion-setup.iss mengonfigurasi layanan SPION-Web dan Task Sch
     ($issContent -match "SPION-Web") -and ($issContent -match "SPION-Scheduler") -and ($issContent -match "password-file")
 }
 
+Assert-Test "Skrip spion-setup.iss mengimplementasikan mode In-Place Upgrade dan Rollback" {
+    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
+    ($issContent -match "IsUpgradeMode") -and ($issContent -match "pre_upgrade_") -and ($issContent -match "TempRollbackDb")
+}
+
+Assert-Test "Skrip spion-setup.iss mengimplementasikan konfirmasi penghapusan data aman saat Uninstall (Data-Safe)" {
+    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
+    ($issContent -match "CurUninstallStepChanged") -and ($issContent -match "PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA")
+}
+
 # Bersihkan direktori tes sementara
 Remove-Item -Path $tempTestDir -Recurse -Force -ErrorAction SilentlyContinue
 

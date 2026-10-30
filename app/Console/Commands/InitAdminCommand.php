@@ -56,7 +56,10 @@ class InitAdminCommand extends Command
         $this->info('==> Menjalankan migrasi database...');
         Artisan::call('migrate', ['--force' => true], $this->output);
 
-        // 3. Buat role super_admin jika belum ada
+        // 3. Jalankan ProductionSeeder untuk menginisialisasi 6 peran dan pengaturan instansi default
+        $this->info('==> Menyiapkan peran dan pengaturan sistem...');
+        Artisan::call('db:seed', ['--class' => \Database\Seeders\ProductionSeeder::class, '--force' => true], $this->output);
+
         $role = Role::firstOrCreate(
             ['name' => 'super_admin', 'guard_name' => 'web']
         );

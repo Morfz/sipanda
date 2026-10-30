@@ -421,3 +421,43 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   1. Memberikan fleksibilitas bagi administrator untuk membersihkan akun uji coba / akun tanpa riwayat tanpa meninggalkan sampah data.
   2. Menjaga kepatuhan audit forensik dan keabsahan alat bukti berita acara pemasyarakatan dengan mencegah penghapusan fisik pada akun yang telah menandatangani atau memindai berkas.
   3. Mencegah eskalasi hak istimewa (*privilege escalation*) dan penghapusan tanpa sengaja terhadap akun administrator terakhir.
+
+---
+
+### D-024: Arsitektur Pembaruan di Tempat (In-Place Upgrade), Rollback Otomatis, & Pencopotan Aman Data (Data-Safe Uninstall)
+- **Tanggal:** 2026-10-31
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 9A.3 & Sprint 7
+- **Keputusan:**
+  1. **Deteksi Instalasi Sebelumnya:**
+     - Skrip pemasang Windows Inno Setup (`spion-setup.iss`) secara proaktif mendeteksi keberadaan instalasi lama melalui registri sistem (`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{AppId}_is1`) atau keberadaan berkas `datadir.txt` dan `artisan`.
+     - Jika terdeteksi, pemasang otomatis beralih ke **Mode Pembaruan (Upgrade)**.
+  2. **Preservasi Kredensial & Pengaturan:**
+     - Pada Mode Pembaruan, layar pembuatan kata sandi administrator awal otomatis dilewati (*skipped*) sehingga kredensial akun administrator lama tidak terhapus atau tertimpa.
+     - Parameter lokasi data dibaca langsung dari `datadir.txt` aktif.
+  3. **Pencadangan Pra-Pembaruan (*Pre-Upgrade Backup*) & Rollback Otomatis:**
+     - Sebelum berkas biner disalin, sistem secara otomatis mencadangkan basis data SQLite ke berkas `<SelectedDataDir>\backups\pre_upgrade_backup_<timestamp>.sqlite` dan ke folder temp.
+     - Eksekusi migrasi skema dijalankan otomatis (`php artisan migrate --force`).
+     - Jika proses migrasi skema gagal, pemasang secara otomatis melakukan **Rollback** mengembalikan basis data dari berkas cadangan pra-pembaruan dan menampilkan pesan peringatan yang informatif bagi pengguna.
+  4. **Pencopotan Pemasangan yang Aman bagi Data (*Data-Safe Uninstall*):**
+     - Pada prosedur *uninstall*, sistem menampilkan dialog konfirmasi interaktif: *"Apakah Anda ingin tetap mempertahankan seluruh basis data, log pengawasan, dan berkas cadangan SPION di C:\SPION-Data?"*.
+     - Opsi bawaan yang disarankan adalah **YA (Pertahankan Data)**. Penghapusan folder data hanya dapat terjadi jika pengguna secara eksplisit memilih TIDAK dan mengonfirmasi peringatan kedua.
+- **Alasan:** Menjamin bahwa proses pembaruan versi perangkat lunak di masa depan dapat dilakukan sendiri oleh petugas Lapas non-teknis tanpa risiko kehilangan rekaman log, data pegawai, atau rusaknya struktur basis data.
+
+---
+
+### D-025: Pemisahan Seeder Produksi Bersih (ProductionSeeder) Bebas Data Dummy
+- **Tanggal:** 2026-10-31
+- **Status:** Disetujui
+- **Sumber Brief:** Bagian 0 (Aturan 9), 9A.3, 9A.10, & Sprint 7
+- **Keputusan:**
+  1. **Pemisahan Jalur Seeding:**
+     - Lingkungan pengembangan dan pengujian lokal menggunakan `DatabaseSeeder` yang memuat data dummy realistis (`RoleAndUserSeeder`, `EmployeeSeeder`, `PhoneSeeder`, `PhoneLogSeeder`).
+     - Lingkungan produksi menggunakan **`ProductionSeeder`** yang berdiri sendiri.
+  2. **Spesifikasi `ProductionSeeder`:**
+     - Murni hanya menginisialisasi 6 peran resmi Spatie Permission (`super_admin`, `admin_spion`, `petugas_p2u`, `validator`, `pimpinan`, `pegawai`).
+     - Menginisialisasi pengaturan default instansi di tabel `settings` (Kop Lapas Narkotika Cirebon, batas maksimal 2 HP per pegawai, retensi cadangan 30 hari).
+     - **100% Bebas Data Dummy:** Tidak membuat akun demo, tidak membuat pegawai contoh, tidak membuat ponsel dummy, dan tidak membuat rekaman log palsu.
+  3. **Integrasi Perintah Inisialisasi:**
+     - Console command `spion:init-admin` secara otomatis memanggil `ProductionSeeder` saat inisialisasi instalasi awal dijalankan oleh installer.
+- **Alasan:** Menjamin kepatuhan terhadap prinsip serah terima bersih (*clean release*), di mana server produksi Lapas yang baru dipasang berada dalam kondisi murni tanpa residu data uji coba pengembang.

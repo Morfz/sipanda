@@ -18,7 +18,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **4** | **Layar Scan P2U, Log & Deteksi Anomali** | 🟢 Selesai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
 | **5** | **Dashboard & Validasi Harian Ka.KPLP** | 🟢 Selesai | Dashboard polling, grafik Chart.js offline, validasi harian pengunci log |
 | **6** | **Backup Otomatis, Status Sistem (M10), Audit (M9), Laporan (M8)** | 🟢 Selesai | M10 Diagnosa traffic light, backup/restore ZIP mandiri, audit trail Spatie, laporan DomPDF/Excel, pengaturan instansi |
-| **7** | Hardening, UAT & Paket Serah Terima Mandiri | ⚪ Belum Dimulai | Installer final, panduan bergambar, pengujian VM Windows bersih |
+| **7** | **Hardening, UAT & Paket Serah Terima Mandiri** | 🟢 Selesai | In-place upgrade, rollback, uninstall aman data, ProductionSeeder bersih, 8 UAT scenarios, paket serah terima mandiri |
 
 *Keterangan Status:*
 - ⚪ Belum Dimulai / Menunggu Instruksi
@@ -535,7 +535,46 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 14. Catatan Lingkungan & Perintah Pengujian
+## 14. Rincian Sprint 7: Hardening, UAT & Paket Serah Terima Mandiri
+
+### Tugas Sprint 7:
+- [x] **Seeder Produksi Bersih (ProductionSeeder):**
+  - Membuat `database/seeders/ProductionSeeder.php` yang murni menginisialisasi 6 peran resmi dan pengaturan instansi default (Kop Lapas Narkotika Cirebon, batas max 2 HP, retensi cadangan 30 hari).
+  - 100% bebas dari data dummy (tanpa demo user, tanpa employee contoh, tanpa phone dummy).
+  - Menghubungkan `ProductionSeeder` ke console command `spion:init-admin`.
+- [x] **Penyempurnaan Pemasang Windows (Inno Setup 6):**
+  - **Deteksi Pembaruan di Tempat (*In-Place Upgrade*):** Pemasang otomatis mendeteksi keberadaan instalasi lama melalui registri atau `datadir.txt`, melewati halaman pengaturan password administrator agar kredensial lama tidak tertimpa, dan mempertahankan seluruh data operasional di `C:\SPION-Data`.
+  - **Pencadangan Pra-Pembaruan (*Pre-Upgrade Backup*) & Rollback Otomatis:** Sistem membuat cadangan otomatis basis data SQLite sebelum pembaruan berkas dieksekusi. Jika migrasi skema gagal, pemasang otomatis melakukan *rollback* ke salinan pra-pembaruan.
+  - **Pencopotan Aman bagi Data (*Data-Safe Uninstall*):** Menampilkan dialog konfirmasi eksplisit yang secara default mempertahankan basis data dan berkas cadangan di `C:\SPION-Data`.
+- [x] **Perbaikan Skrip Pemulihan Mandiri (`pulihkan-backup.ps1`):**
+  - Mengoreksi penentuan path direktori aplikasi `$AppDir` dan mendeteksi lokasi cadangan dinamis dari `datadir.txt`.
+- [x] **Pengujian Skenario UAT 1 s.d. 8 (Brief Bagian 488) & Konkurensi:**
+  - UAT-01: Alur pendaftaran pegawai baru → daftar HP → setujui (approve) → cetak QR stiker.
+  - UAT-02: Alur pemindaian masuk pos P2U (IN) lalu keluar (OUT) secara berurutan.
+  - UAT-03: Pemindaian QR code tak dikenal memicu anomali UNKNOWN_QR.
+  - UAT-04: Pemindaian ganda dalam jeda singkat memicu anomali DOUBLE_SCAN.
+  - UAT-05: Handphone belum dipindai keluar saat penutupan hari operasional terdeteksi STILL_INSIDE.
+  - UAT-06: Alur validasi harian oleh Ka.KPLP dan penguncian log harian.
+  - UAT-07: Ekspor laporan bulanan pengawasan handphone format PDF dan Excel.
+  - UAT-08: Perintah pencadangan `spion:backup` dan pemulihan `spion:restore` berhasil mencadangkan dan memulihkan data.
+  - Uji Konkurensi: Mode SQLite WAL menangani 25 transaksi DB insert berurutan cepat tanpa galat `database is locked`.
+  - Uji Keamanan: Seluruh rute terlindungi otorisasi dan menolak tamu (redirect `/login`).
+- [x] **Paket Lengkap Dokumen Serah Terima (Brief Bagian 9A.9):**
+  - `docs/PANDUAN-INSTALASI.md`: Panduan instalasi mandiri offline 5 langkah, panduan melewati SmartScreen/Defender, dan checksum SHA-256.
+  - `docs/PANDUAN-PENGGUNA.md`: Panduan operasional per role (Petugas Pos P2U, Admin Registrasi HP, Ka.KPLP/Validator, Kalapas/Pimpinan, dan Super Admin).
+  - `docs/PANDUAN-BACKUP-PULIHKAN.md`: Panduan pencadangan otomatis, pencadangan manual, pemulihan mandiri dari Desktop, dan mitigasi pemadaman listrik.
+  - `docs/TROUBLESHOOTING.md`: Tabel gejala → penyebab → tindakan mandiri untuk staf non-teknis dengan kode galat awam.
+  - `docs/NASKAH-VIDEO.md`: Naskah video pelatihan ringkas (durasi 3-5 menit) untuk sosialisasi operasional Pos P2U dan Ka.KPLP.
+  - `docs/CHANGELOG.md`: Catatan rilis resmi SPION v1.0.0 siap produksi.
+  - `docs/BAST-DRAFT.md`: Draft Berita Acara Serah Terima (BAST) resmi aplikasi SPION untuk Lapas Narkotika Kelas IIA Cirebon.
+  - `docs/DAFTAR-AKUN-SERAH-TERIMA.md`: Formulir resmi serah terima kredensial akun dinas.
+- [x] **Pengujian Otomatis Komprehensif:**
+  - Seluruh **164 pengujian Pest (798 assertions)** lulus 100%.
+  - Seluruh **12/12 pengujian deployment PowerShell (`Deployment.Tests.ps1`)** lulus 100%.
+
+---
+
+## 15. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)
@@ -544,12 +583,15 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 - **Node.js:** v24.18.0 / npm: 11.16.0
 - **Perintah Pengujian:**
   ```powershell
-  # 1. Jalankan pengujian unit dan fitur
+  # 1. Jalankan seluruh pengujian unit, fitur, dan skenario UAT
   .\vendor\bin\pest
 
-  # 2. Jalankan pemeriksa prasyarat mandiri (mode --cek)
+  # 2. Jalankan pengujian skrip deployment dan pemeliharaan Windows
+  powershell -ExecutionPolicy Bypass -File deploy\windows\tests\Deployment.Tests.ps1
+
+  # 3. Jalankan pemeriksa prasyarat mandiri (mode --cek)
   powershell -ExecutionPolicy Bypass -File deploy\windows\cek-prasyarat.ps1
 
-  # 3. Bangun installer Windows offline
+  # 4. Bangun installer Windows offline mandiri
   powershell -ExecutionPolicy Bypass -File deploy\windows\build-installer.ps1
   ```

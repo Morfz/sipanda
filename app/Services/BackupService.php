@@ -290,6 +290,12 @@ class BackupService
                     $cleanExtractPath = str_replace('\\', '/', $extractedDb);
                     $cleanExtractPath = str_replace("'", "''", $cleanExtractPath);
                     
+                    try {
+                        DB::statement('DETACH DATABASE backup_source;');
+                    } catch (\Throwable) {
+                        // Abaikan jika belum di-attach sebelumnya
+                    }
+
                     DB::statement('PRAGMA foreign_keys = OFF;');
                     DB::statement("ATTACH DATABASE '{$cleanExtractPath}' AS backup_source;");
 

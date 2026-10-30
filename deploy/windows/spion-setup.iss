@@ -107,9 +107,12 @@ var
   ConfigPage: TInputQueryWizardPage;
   DataDirPage: TInputDirWizardPage;
   PortPage: TOutputMsgWizardPage;
+  UpgradeNoticePage: TOutputMsgWizardPage;
   DetectedPort: Integer;
   DetectedIP: String;
   SelectedDataDir: String;
+  IsUpgradeMode: Boolean;
+  PreUpgradeBackupFile: String;
 
 // Konversi path Windows ke forward slash (standar Apache)
 function ToForwardSlash(Path: String): String;
@@ -142,7 +145,7 @@ var
   ResultCode: Integer;
   TempFile: String;
   Lines: TArrayOfString;
-  I, P: Integer;
+  I: Integer;
   Line: String;
 begin
   Result := '127.0.0.1';
@@ -163,6 +166,27 @@ begin
       end;
     end;
     DeleteFile(TempFile);
+  end;
+end;
+
+// Deteksi apakah instalasi sebelumnya sudah ada di sistem
+function CheckIsUpgrade(): Boolean;
+var
+  InstalledDir: String;
+begin
+  Result := False;
+  // Cek entri registri uninstall Inno Setup
+  if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{#SetupSetting("AppId")}_is1', 'InstallLocation', InstalledDir) then
+  begin
+    if (InstalledDir <> '') and DirExists(InstalledDir) then
+      Result := True;
+  end;
+
+  // Cek berkas instalasi default jika registri belum tercatat
+  if not Result then
+  begin
+    if FileExists(ExpandConstant('{autopf}\SPION\datadir.txt')) or FileExists('C:\SPION-Data\database\database.sqlite') then
+      Result := True;
   end;
 end;
 
@@ -189,23 +213,65 @@ procedure InitializeWizard();
 var
   PortStatusText: String;
   PortSuffix: String;
+  ExistingDataDirFile: String;
+  ExistingPortFile: String;
+  ExistingPortStr: String;
+  ExistingDataDirStr: String;
 begin
   DetectedIP := GetLocalIPAddress();
   SelectedDataDir := 'C:\SPION-Data';
+  IsUpgradeMode := CheckIsUpgrade();
 
-  // Deteksi Port 80 -> Fallback 8080
-  if not IsPortInUse(80) then
+  // Jika mode pembaruan, baca konfigurasi yang sudah ada
+  if IsUpgradeMode then
   begin
-    DetectedPort := 80;
-    PortStatusText := 'Port 80 TERSEDIA dan siap digunakan sebagai port utama HTTP LAN Lapas.';
-    PortSuffix := '';
+    ExistingDataDirFile := ExpandConstant('{autopf}\SPION\datadir.txt');
+    if FileExists(ExistingDataDirFile) then
+    begin
+      if LoadStringFromFile(ExistingDataDirFile, ExistingDataDirStr) then
+      begin
+        ExistingDataDirStr := Trim(ExistingDataDirStr);
+        if ExistingDataDirStr <> '' then
+          SelectedDataDir := ExistingDataDirStr;
+      end;
+    end;
+
+    ExistingPortFile := ExpandConstant('{autopf}\SPION\port.txt');
+    if FileExists(ExistingPortFile) then
+    begin
+      if LoadStringFromFile(ExistingPortFile, ExistingPortStr) then
+      begin
+        ExistingPortStr := Trim(ExistingPortStr);
+        if StrToIntDef(ExistingPortStr, 0) > 0 then
+          DetectedPort := StrToInt(ExistingPortStr);
+      end;
+    end;
+  end;
+
+  // Deteksi Port 80 -> Fallback 8080 jika belum terdeteksi dari instalasi lama
+  if DetectedPort = 0 then
+  begin
+    if not IsPortInUse(80) then
+    begin
+      DetectedPort := 80;
+      PortStatusText := 'Port 80 TERSEDIA dan siap digunakan sebagai port utama HTTP LAN Lapas.';
+      PortSuffix := '';
+    end
+    else
+    begin
+      DetectedPort := 8080;
+      PortStatusText := 'PERHATIAN: Port 80 sedang digunakan oleh aplikasi lain.' + #13#10 +
+                        'SPION secara otomatis dialihkan menggunakan Port 8080 agar tidak bentrok.';
+      PortSuffix := ':8080';
+    end;
   end
   else
   begin
-    DetectedPort := 8080;
-    PortStatusText := 'PERHATIAN: Port 80 sedang digunakan oleh aplikasi lain.' + #13#10 +
-                      'SPION secara otomatis dialihkan menggunakan Port 8080 agar tidak bentrok.';
-    PortSuffix := ':8080';
+    PortStatusText := Format('Menggunakan konfigurasi port aktif dari instalasi sebelumnya: Port %d.', [DetectedPort]);
+    if DetectedPort = 80 then
+      PortSuffix := ''
+    else
+      PortSuffix := Format(':%d', [DetectedPort]);
   end;
 
   // 1. Halaman Status Port & Jaringan
@@ -219,8 +285,20 @@ begin
            'http://%s%s', [DetectedIP, DetectedPort, PortStatusText, DetectedIP, PortSuffix]
     ));
 
-  // 2. Halaman Konfigurasi Instansi & Kata Sandi Super Admin
-  ConfigPage := CreateInputQueryPage(PortPage.ID,
+  // 1b. Halaman Pemberitahuan Mode Pembaruan (Upgrade)
+  UpgradeNoticePage := CreateOutputMsgPage(PortPage.ID,
+    'Pemberitahuan Mode Pembaruan Sistem (In-Place Upgrade)',
+    'Sistem mendeteksi instalasi SPION versi sebelumnya di komputer ini',
+    'INFORMASI PEMBARUAN VERSI:' + #13#10#13#10 +
+    '- Pemasang akan memperbarui berkas program, biner web server Apache, dan skrip sistem.' + #13#10 +
+    '- Basis data SQLite dan data operasional pengawasan dipertahankan 100% aman.' + #13#10 +
+    '- Sebelum pembaruan dieksekusi, sistem otomatis membuat cadangan pra-pembaruan (pre-upgrade backup).' + #13#10 +
+    '- Migrasi skema basis data dijalankan otomatis dengan mekanisme rollback bila terjadi kegagalan.' + #13#10 +
+    '- Akun dan kata sandi administrator lama tetap aktif tanpa perlu diatur ulang.'
+  );
+
+  // 2. Halaman Konfigurasi Instansi & Kata Sandi Super Admin (Fresh Install)
+  ConfigPage := CreateInputQueryPage(UpgradeNoticePage.ID,
     'Pengaturan Akun & Instansi Lapas',
     'Lengkapi parameter identitas server dan kata sandi awal administrator SPION',
     'Informasi ini digunakan untuk menginisialisasi sistem pengawasan handphone.');
@@ -245,14 +323,30 @@ begin
   DataDirPage.Values[1] := 'D:\SPION-Backup';
 end;
 
+// Lewati halaman pembuatan kata sandi super admin jika dalam mode Upgrade
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+  if IsUpgradeMode then
+  begin
+    if PageID = ConfigPage.ID then
+      Result := True; // Jangan timpa kata sandi admin yang sudah ada
+  end
+  else
+  begin
+    if PageID = UpgradeNoticePage.ID then
+      Result := True; // Lewati notifikasi upgrade jika instalasi baru
+  end;
+end;
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
   Pass: String;
 begin
   Result := True;
 
-  // Validasi Password di Halaman Konfigurasi
-  if CurPageID = ConfigPage.ID then
+  // Validasi Password di Halaman Konfigurasi (Hanya saat fresh install)
+  if (not IsUpgradeMode) and (CurPageID = ConfigPage.ID) then
   begin
     Pass := Trim(ConfigPage.Values[1]);
     if Length(Pass) < 10 then
@@ -362,22 +456,52 @@ begin
   end;
 end;
 
-// Simpan File ALAMAT-SPION.txt di Desktop & Konfigurasi Pasca Pemasangan
+// Penanganan Langkah Instalasi: Pre-Install & Post-Install
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
   DesktopPath, InfoFile, UrlPublic: String;
   InfoContent, EnvFile, DbFile, PhpExe, ArtisanApp, HttpdExe: String;
-  InstallLogFile, InitPassFile: String;
+  InstallLogFile, InitPassFile, TempRollbackDb: String;
   AppDir: String;
+  MigrateSuccess: Boolean;
 begin
+  AppDir := ExpandConstant('{app}');
+  PhpExe := AppDir + '\php\php.exe';
+  HttpdExe := AppDir + '\apache\bin\httpd.exe';
+  ArtisanApp := AppDir;
+  DbFile := SelectedDataDir + '\database\database.sqlite';
+
+  // ---------------------------------------------------------------------------
+  // TAHAP 1: ssInstall (Sebelum Berkas Disalin)
+  // Hentikan layanan lama & buat cadangan pra-pembaruan jika mode upgrade
+  // ---------------------------------------------------------------------------
+  if CurStep = ssInstall then
+  begin
+    if IsUpgradeMode then
+    begin
+      // Hentikan sementara layanan lama agar file biner apache/php tidak terkunci
+      Exec('net.exe', 'stop SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+      // Buat backup pra-pembaruan otomatis jika database ada
+      if FileExists(DbFile) and (GetFileSize(DbFile, 0) > 0) then
+      begin
+        ForceDirectories(SelectedDataDir + '\backups');
+        PreUpgradeBackupFile := SelectedDataDir + '\backups\pre_upgrade_' + GetDateTimeString('yyyymmdd_hhnnss', '', '') + '.sqlite';
+        FileCopy(DbFile, PreUpgradeBackupFile, False);
+
+        // Salin juga ke folder temp sebagai jaminan rollback instan
+        TempRollbackDb := ExpandConstant('{tmp}\pre_upgrade_db.sqlite');
+        FileCopy(DbFile, TempRollbackDb, False);
+      end;
+    end;
+  end;
+
+  // ---------------------------------------------------------------------------
+  // TAHAP 2: ssPostInstall (Setelah Berkas Disalin)
+  // ---------------------------------------------------------------------------
   if CurStep = ssPostInstall then
   begin
-    AppDir := ExpandConstant('{app}');
-    PhpExe := AppDir + '\php\php.exe';
-    HttpdExe := AppDir + '\apache\bin\httpd.exe';
-    ArtisanApp := AppDir;
-
     // 1. Tentukan URL Publik LAN
     if DetectedPort = 80 then
       UrlPublic := Format('http://%s', [DetectedIP])
@@ -393,7 +517,6 @@ begin
     ForceDirectories(SelectedDataDir + '\logs');
     ForceDirectories(SelectedDataDir + '\backups');
 
-    DbFile := SelectedDataDir + '\database\database.sqlite';
     if not FileExists(DbFile) then
       SaveStringToFile(DbFile, '', False);
 
@@ -408,31 +531,64 @@ begin
     UpdateEnvKey(EnvFile, 'APP_URL', GetAppUrl(''));
     UpdateEnvKey(EnvFile, 'DB_CONNECTION', 'sqlite');
     UpdateEnvKey(EnvFile, 'DB_DATABASE', DbFile);
-    UpdateEnvKey(EnvFile, 'SPION_INSTITUTION_NAME', '"' + ConfigPage.Values[0] + '"');
 
-    // 6. Inisialisasi Database & Super Admin via Berkas Sementara Ber-ACL Ketat (Tanpa Argumen Password CLI)
+    // 6. Eksekusi Migrasi & Inisialisasi Database
     if FileExists(PhpExe) then
     begin
-      // Generate APP_KEY
-      Exec(PhpExe, 'artisan key:generate --force', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      if IsUpgradeMode then
+      begin
+        // MODE PEMBARUAN: Jalankan migrasi skema dengan perlindungan rollback
+        Exec(PhpExe, 'artisan migrate --force', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+        MigrateSuccess := (ResultCode = 0);
 
-      // Siapkan berkas sementara kata sandi
-      InitPassFile := ExpandConstant('{tmp}\spion_init_pass.tmp');
-      SaveStringToFile(InitPassFile, ConfigPage.Values[1], False);
+        if not MigrateSuccess then
+        begin
+          // ROLLBACK OTOMATIS: Kembalikan basis data dari cadangan pra-pembaruan
+          TempRollbackDb := ExpandConstant('{tmp}\pre_upgrade_db.sqlite');
+          if FileExists(TempRollbackDb) then
+          begin
+            FileCopy(TempRollbackDb, DbFile, False);
+          end;
 
-      // Kunci ACL berkas sementara hanya untuk SYSTEM dan Administrators
-      Exec('icacls.exe', Format('"%s" /inheritance:r /grant:r "*S-1-5-32-544:(F)" "*S-1-5-18:(F)"', [InitPassFile]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+          MsgBox(Format('PERINGATAN PEMBARUAN SISTEM:' + #13#10#13#10 +
+                        'Migrasi skema database mengalami kendala teknis (Kode: %d).' + #13#10 +
+                        'Pemasang telah melakukan ROLLBACK OTOMATIS mengembalikan basis data ke kondisi sebelum pembaruan demi menjaga integritas data pengawasan Lapas.' + #13#10#13#10 +
+                        'Silakan periksa log instalasi di: %s\logs\install.log', [ResultCode, SelectedDataDir]),
+                 mbError, MB_OK);
+        end
+        else
+        begin
+          // Jalankan production seeder untuk memastikan role/setting baru masuk
+          Exec(PhpExe, 'artisan db:seed --class=Database\Seeders\ProductionSeeder --force', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+        end;
+      end
+      else
+      begin
+        // MODE INSTALASI BARU (FRESH INSTALL)
+        UpdateEnvKey(EnvFile, 'SPION_INSTITUTION_NAME', '"' + ConfigPage.Values[0] + '"');
 
-      // Jalankan migrasi dan buat super_admin melalui berkas sementara
-      Exec(PhpExe, Format('artisan spion:init-admin --password-file="%s" --institution="%s"', [InitPassFile, ConfigPage.Values[0]]), ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+        // Generate APP_KEY
+        Exec(PhpExe, 'artisan key:generate --force', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-      // Pastikan berkas sementara kata sandi terhapus seketika
-      if FileExists(InitPassFile) then
-        DeleteFile(InitPassFile);
+        // Siapkan berkas sementara kata sandi
+        InitPassFile := ExpandConstant('{tmp}\spion_init_pass.tmp');
+        SaveStringToFile(InitPassFile, ConfigPage.Values[1], False);
 
-      // Cache konfigurasi untuk performa produksi
+        // Kunci ACL berkas sementara hanya untuk SYSTEM dan Administrators
+        Exec('icacls.exe', Format('"%s" /inheritance:r /grant:r "*S-1-5-32-544:(F)" "*S-1-5-18:(F)"', [InitPassFile]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+        // Jalankan inisialisasi basis data dan pembuatan super admin
+        Exec(PhpExe, Format('artisan spion:init-admin --password-file="%s" --institution="%s"', [InitPassFile, ConfigPage.Values[0]]), ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+        // Hapus berkas sementara seketika
+        if FileExists(InitPassFile) then
+          DeleteFile(InitPassFile);
+      end;
+
+      // Optimasi performa produksi: cache konfigurasi, rute, dan tampilan
       Exec(PhpExe, 'artisan config:cache', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Exec(PhpExe, 'artisan route:cache', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(PhpExe, 'artisan view:cache', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
 
     // 7. Daftarkan & Jalankan Windows Service Apache SPION-Web
@@ -450,9 +606,7 @@ begin
     end;
 
     // 8. Buat Task Scheduler (Akun SYSTEM)
-    // a. Laravel Scheduler (Tiap 1 menit)
     Exec('schtasks.exe', Format('/Create /F /TN "SPION-Scheduler" /TR "\"%s\" \"%s\artisan\" schedule:run" /SC MINUTE /MO 1 /RU "NT AUTHORITY\SYSTEM" /RL HIGHEST', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    // b. Backup Harian (Tiap hari pukul 02:00)
     Exec('schtasks.exe', Format('/Create /F /TN "SPION-Backup-Harian" /TR "\"%s\" \"%s\artisan\" spion:backup" /SC DAILY /ST 02:00 /RU "NT AUTHORITY\SYSTEM" /RL HIGHEST', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
     // 9. Buat File ALAMAT-SPION.txt di Desktop
@@ -467,8 +621,8 @@ begin
                    'Alamat untuk PC Pos Jaga (P2U) : ' + UrlPublic + #13#10 +
                    'Alamat Layar Scan Langsung     : ' + UrlPublic + '/scan' + #13#10 + #13#10 +
                    'Kredensial Super Admin Awal:' + #13#10 +
-                   '- Email    : admin@spion.local' + #13#10 +
-                   '- Password : (Sesuai kata sandi yang diisi saat instalasi)' + #13#10 + #13#10 +
+                   '- Username / Email : admin / admin@spion.local' + #13#10 +
+                   '- Password         : (Sesuai kata sandi yang ditentukan saat instalasi)' + #13#10 + #13#10 +
                    'CARA MENGAKSES DARI PC POS JAGA / KLIEN LAIN:' + #13#10 +
                    '1. Pastikan PC Pos Jaga dan PC Server terhubung ke kabel LAN / switch yang sama.' + #13#10 +
                    '2. Buka peramban Google Chrome atau Microsoft Edge di PC Pos Jaga.' + #13#10 +
@@ -484,7 +638,48 @@ begin
 
     // 11. Catat Log Pemasangan di <SelectedDataDir>\logs\install.log
     InstallLogFile := SelectedDataDir + '\logs\install.log';
-    SaveStringToFile(InstallLogFile, '[INFO] Pemasangan SPION v1.0.0 (Apache 2.4 + PHP 8.3 ZTS) berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True);
+    if IsUpgradeMode then
+      SaveStringToFile(InstallLogFile, '[INFO] Pembaruan SPION v1.0.0 (In-Place Upgrade) berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True)
+    else
+      SaveStringToFile(InstallLogFile, '[INFO] Pemasangan SPION v1.0.0 (Fresh Install) berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True);
+  end;
+end;
+
+// Prosedur Pencopotan Program (Uninstall) yang Aman bagi Data Operasional (Data-Safe)
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  DataDir: String;
+  KeepData: Integer;
+  ConfirmDelete: Integer;
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    DataDir := 'C:\SPION-Data';
+    if FileExists(ExpandConstant('{app}\datadir.txt')) then
+      LoadStringFromFile(ExpandConstant('{app}\datadir.txt'), DataDir);
+    DataDir := Trim(DataDir);
+    if DataDir = '' then DataDir := 'C:\SPION-Data';
+
+    // Konfirmasi eksplisit kepada pengguna mengenai persistensi data (Brief Bagian 9A.3)
+    KeepData := MsgBox(
+      Format('PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA:' + #13#10#13#10 +
+             'Apakah Anda ingin TETAP MEMPERTAHANKAN seluruh basis data, log pengawasan, dan berkas cadangan SPION di "%s"?' + #13#10#13#10 +
+             'Klik [YA] untuk mempertahankan data operasional (Disarankan agar riwayat pengawasan tidak hilang jika SPION dipasang kembali).' + #13#10#13#10 +
+             'Klik [TIDAK] hanya jika Anda berniat menghapus seluruh data secara permanen.', [DataDir]),
+      mbConfirmation, MB_YESNO);
+
+    if KeepData = IDNO then
+    begin
+      ConfirmDelete := MsgBox(
+        Format('PERINGATAN KERUSAKAN DATA TIDAK BISA DIKEMBALIKAN:' + #13#10#13#10 +
+               'Seluruh riwayat scan, identitas handphone, data pelanggaran, dan berkas cadangan di "%s" akan DIHAPUS PERMANEN.' + #13#10#13#10 +
+               'Apakah Anda benar-benar yakin ingin menghapus data tersebut?', [DataDir]),
+        mbError, MB_YESNO);
+      if ConfirmDelete = IDYES then
+      begin
+        DelTree(DataDir, True, True, True);
+      end;
+    end;
   end;
 end;
 
