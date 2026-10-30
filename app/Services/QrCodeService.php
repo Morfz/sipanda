@@ -31,15 +31,15 @@ class QrCodeService
     }
 
     /**
-     * Hasilkan PDF dokumen stiker tunggal (ukuran label stiker saku 75mm x 45mm).
+     * Hasilkan PDF dokumen stiker tunggal (ukuran label stiker saku 64mm x 38mm).
      */
     public function generateSingleStickerPdf(Phone $phone): DomPdfInstance
     {
-        $qrDataUri = $this->generateSvgDataUri($phone->qr_token, 180);
+        $qrDataUri = $this->generateSvgDataUri($phone->qr_token, 150);
 
-        // 75mm x 45mm dalam poin printer (1 mm = 2.83465 pt)
-        // 75 * 2.83465 = 212.6 pt; 45 * 2.83465 = 127.5 pt
-        $customPaper = [0, 0, 212.6, 127.5];
+        // 64mm x 38mm dalam poin printer (1 mm = 2.83465 pt)
+        // 64 * 2.83465 = 181.42 pt; 38 * 2.83465 = 107.72 pt
+        $customPaper = [0, 0, 181.42, 107.72];
 
         return Pdf::loadView('pdf.sticker-single', [
             'phone' => $phone,

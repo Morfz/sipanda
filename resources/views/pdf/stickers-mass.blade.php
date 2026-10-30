@@ -248,7 +248,7 @@
 
                         <!-- Footer Strip -->
                         <div class="card-footer">
-                            &#9733; WAJIB DIPINDAI DI POS P2U &#9733;
+                            &bull; WAJIB DIPINDAI DI POS P2U SAAT KELUAR &amp; MASUK &bull;
                         </div>
                     </div>
                 </div>

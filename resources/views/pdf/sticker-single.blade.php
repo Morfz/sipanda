@@ -5,7 +5,7 @@
     <title>Stiker QR SPION - {{ $phone->employee->nip }}</title>
     <style>
         @page {
-            size: 75mm 45mm landscape;
+            size: 64mm 38mm landscape;
             margin: 0;
         }
         * {
@@ -15,29 +15,20 @@
         body {
             font-family: Arial, Helvetica, sans-serif;
             margin: 0;
-            padding: 2mm;
+            padding: 0;
             background: #ffffff;
             color: #0f172a;
-            width: 75mm;
-            height: 45mm;
-            overflow: hidden;
         }
         .card {
-            width: 71mm;
-            height: 41mm;
-            max-height: 41mm;
-            border: 1.5px solid #1e3a8a;
-            border-radius: 4px;
-            overflow: hidden;
+            width: 100%;
+            border: 1px solid #1e3a8a;
             background: #ffffff;
-            page-break-inside: avoid;
+            overflow: hidden;
         }
-        /* Header Dinas Resmi */
         .card-header {
             background-color: #1e3a8a;
             color: #ffffff;
-            padding: 1.5mm 2mm;
-            border-bottom: 1px solid #172554;
+            padding: 1.5px 4px;
         }
         .header-table {
             width: 100%;
@@ -48,37 +39,34 @@
             padding: 0;
         }
         .instansi-title {
-            font-size: 7.5pt;
+            font-size: 5.5pt;
             font-weight: bold;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.2px;
             text-transform: uppercase;
             line-height: 1;
             color: #ffffff;
         }
         .instansi-sub {
-            font-size: 5pt;
+            font-size: 3.8pt;
             color: #bfdbfe;
             margin-top: 1px;
-            letter-spacing: 0.2px;
-            font-weight: normal;
+            letter-spacing: 0.1px;
             line-height: 1;
         }
         .badge-approved {
             background-color: #10b981;
             color: #ffffff;
-            font-size: 4.5pt;
+            font-size: 3.5pt;
             font-weight: bold;
-            padding: 1.5px 3px;
+            padding: 1px 2px;
             border-radius: 2px;
             text-transform: uppercase;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.3px;
             display: inline-block;
-            text-align: center;
+            line-height: 1;
         }
-        /* Konten Utama */
         .card-body {
-            padding: 1.5mm 2mm;
-            height: 28.5mm;
+            padding: 2px 4px;
         }
         .body-table {
             width: 100%;
@@ -88,98 +76,94 @@
             vertical-align: top;
             padding: 0;
         }
-        /* Kolom QR Code */
         .qr-box {
-            width: 24mm;
+            width: 18mm;
             text-align: center;
         }
         .qr-frame {
             background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-radius: 3px;
-            padding: 1mm;
+            border: 0.5px solid #cbd5e1;
+            border-radius: 2px;
+            padding: 0.5mm;
             display: inline-block;
         }
         .qr-img {
-            width: 21mm;
-            height: 21mm;
+            width: 15mm;
+            height: 15mm;
             display: block;
         }
         .token-badge {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 5pt;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 3.8pt;
             font-weight: bold;
             color: #1e293b;
             background: #f1f5f9;
             border: 0.5px solid #cbd5e1;
             border-radius: 2px;
-            padding: 1px 2px;
-            margin-top: 1mm;
+            padding: 0.5px 1px;
+            margin-top: 0.5mm;
             display: block;
             text-align: center;
             letter-spacing: -0.2px;
+            word-break: break-all;
         }
-        /* Kolom Data Pegawai & HP */
         .info-box {
             padding-left: 2mm;
         }
         .info-row {
-            margin-bottom: 1.2mm;
+            margin-bottom: 0.5mm;
             line-height: 1;
         }
         .label {
-            font-size: 4.8pt;
+            font-size: 3.5pt;
             color: #64748b;
             text-transform: uppercase;
             font-weight: bold;
-            letter-spacing: 0.2px;
+            letter-spacing: 0.1px;
             display: block;
-            margin-bottom: 0.5px;
         }
         .val-nama {
-            font-size: 6.8pt;
+            font-size: 5.5pt;
             font-weight: bold;
             color: #0f172a;
             display: block;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 44mm;
+            max-width: 40mm;
         }
         .val-nip {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 6.2pt;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 4.8pt;
             font-weight: bold;
             color: #1e3a8a;
             display: block;
         }
         .val-text {
-            font-size: 6.2pt;
+            font-size: 4.8pt;
             font-weight: bold;
             color: #334155;
             display: block;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 44mm;
+            max-width: 40mm;
         }
-        /* Footer Strip Pengamanan */
         .card-footer {
             background-color: #f8fafc;
-            border-top: 1px solid #e2e8f0;
-            padding: 1mm 2mm;
+            border-top: 0.5px solid #e2e8f0;
+            padding: 1px 2px;
             text-align: center;
-            font-size: 4.5pt;
+            font-size: 3.8pt;
             font-weight: bold;
             color: #334155;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.2px;
             line-height: 1;
         }
     </style>
 </head>
 <body>
     <div class="card">
-        <!-- Header Dinas Kemenkumham / Lapas -->
         <div class="card-header">
             <table class="header-table">
                 <tr>
@@ -187,14 +171,12 @@
                         <div class="instansi-title">SPION &bull; TANDA IZIN BAWA HP</div>
                         <div class="instansi-sub">LAPAS NARKOTIKA KELAS IIA CIREBON</div>
                     </td>
-                    <td style="text-align: right; width: 15mm;">
+                    <td style="text-align: right; width: 10mm;">
                         <span class="badge-approved">RESMI</span>
                     </td>
                 </tr>
             </table>
         </div>
-
-        <!-- Body: QR Code & Data -->
         <div class="card-body">
             <table class="body-table">
                 <tr>
@@ -225,10 +207,8 @@
                 </tr>
             </table>
         </div>
-
-        <!-- Footer Strip Pengamanan -->
         <div class="card-footer">
-            &#9733; WAJIB DIPINDAI DI POS P2U SAAT KELUAR &amp; MASUK &#9733;
+            &bull; WAJIB DIPINDAI DI POS P2U SAAT KELUAR &amp; MASUK &bull;
         </div>
     </div>
 </body>
