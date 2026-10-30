@@ -47,6 +47,19 @@
     }
 }" class="max-w-7xl mx-auto">
 
+    {{-- Flash Message Error / Status --}}
+    @if (session('error'))
+        <div class="mb-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <svg class="w-5 h-5 text-rose-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                </svg>
+                <span>{{ session('error') }}</span>
+            </div>
+            <button type="button" @click="$el.parentElement.remove()" class="text-rose-600 hover:text-rose-900">&times;</button>
+        </div>
+    @endif
+
     {{-- Form Input Barcode (Autofocus Utama) --}}
     <form wire:submit.prevent="submitScan" class="mb-5">
         <div class="relative bg-white p-3 rounded-2xl border-2 border-slate-300 shadow-sm flex items-center space-x-3 focus-within:border-indigo-600 focus-within:ring-4 focus-within:ring-indigo-100 transition">
@@ -256,16 +269,16 @@
                         <div>
                             <span class="text-xs font-bold uppercase tracking-wider text-rose-200 block">PERINGATAN ANOMALI PEMINDAIAN</span>
                             <h2 class="text-2xl sm:text-3xl font-black tracking-tight">
-                                {{ $resultData['message'] }}
+                                {{ $resultData['message'] ?? 'Peringatan Pemindaian' }}
                             </h2>
                         </div>
                     </div>
 
                     <div class="text-right">
                         <span class="bg-black/30 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider block">
-                            {{ $resultData['anomalyLabel'] ?: 'PEMERIKSAAN DITOLAK' }}
+                            {{ ($resultData['anomalyLabel'] ?? null) ?: 'PEMERIKSAAN DITOLAK' }}
                         </span>
-                        <span class="text-xs text-rose-200 block mt-1">Waktu: {{ $resultData['timestamp'] }} WIB</span>
+                        <span class="text-xs text-rose-200 block mt-1">Waktu: {{ $resultData['timestamp'] ?? now()->format('H:i:s') }} WIB</span>
                     </div>
                 </div>
 

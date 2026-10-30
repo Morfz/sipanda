@@ -289,3 +289,42 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
      - Perintah console `php artisan spion:detect-still-inside` didaftarkan pada `routes/console.php` untuk berjalan setiap hari pukul 21:00.
      - Setiap handphone berstatus `APPROVED` yang pada akhir hari masih berstatus `inside` otomatis dicatat anomali `STILL_INSIDE` pada `phone_logs` dan didaftarkan sebagai pelanggaran baru di tabel `violations` untuk ditinjau oleh Ka.KPLP.
 - **Alasan:** Memenuhi seluruh Acceptance Criteria AC M4 & AC M5 sebagai inti utama operasional pengawasan SPION di Pos P2U Lapas Narkotika Kelas IIA Cirebon.
+
+---
+
+### D-020: Arsitektur Dashboard Monitoring (M6), Visualisasi Chart.js Offline, Polling Real-Time, dan Validasi Harian Pengunci Log Ka.KPLP (M7)
+- **Tanggal:** 2026-10-30
+- **Status:** Disetujui PM & Diimplementasikan (Sprint 5)
+- **Sumber Brief:** Bagian 1.5, Bagian 2.1 (M6, M7), Bagian 3.1 (TALL + Chart.js offline), Bagian 9 (Sprint 5), AC M6, AC M7
+- **Keputusan:**
+  1. **Dashboard Monitoring Real-Time (`App\Livewire\Dashboard\Index`):**
+     - Menggantikan halaman dashboard statis menjadi komponen Livewire reaktif yang terintegrasi pada rute `/dashboard` untuk seluruh pengguna terautentikasi.
+     - **5 Kartu Metrik Utama:**
+       1. *HP di Dalam:* Menghitung perangkat berstatus `APPROVED` yang berada di `inside`.
+       2. *Masuk Hari Ini:* Menghitung volume scan arah `IN` pada hari kalender aktif.
+       3. *Keluar Hari Ini:* Menghitung volume scan arah `OUT` pada hari kalender aktif.
+       4. *Anomali Terbuka:* Menghitung total kasus pelanggaran pada tabel `violations` yang berstatus `open`.
+       5. *% Pegawai Terdaftar:* Rasio pegawai aktif yang telah memiliki minimal 1 handphone berstiker izin disetujui terhadap total pegawai aktif Lapas.
+     - **Pembaruan Real-Time Ringan via Polling Livewire:**
+       - Menggunakan mekanisme `wire:poll.10s` (D-004) yang dapat dijeda (*pause*) atau dilanjutkan (*resume*) melalui tombol kontrol antarmuka tanpa membebani server lokal LAN.
+  2. **Visualisasi Data Chart.js Dibundel Mandiri (100% Offline):**
+     - Pustaka `chart.js/auto` dibundel langsung ke dalam bundel JavaScript Vite (`resources/js/app.js` -> `window.Chart`) tanpa ketergantungan CDN internet.
+     - Inisialisasi dan rendering grafik dikelola via Alpine.js component `spionDashboardCharts`:
+       1. *Tren Harian 30 Hari:* Grafik garis (*line chart*) dua sumbu membandingkan volume scan Masuk (Hijau) vs Keluar (Indigo).
+       2. *Distribusi per Unit:* Grafik donat (*doughnut chart*) menampilkan proporsi kepemilikan handphone pegawai berdasarkan unit kerja (`KPLP`, `Kamtib`, `Binadik`, `Giatja`, `Tata Usaha`).
+       3. *Jam Tersibuk Pos P2U:* Grafik batang (*bar chart*) menganalisis konsentrasi pemindaian per jam kerja (06:00 s.d. 20:00 WIB) selama 30 hari terakhir.
+  3. **Tabel Pemantauan & Penanganan Anomali Cepat di Dashboard:**
+     - Menampilkan tabel 10 transaksi pemindaian barcode terakhir di Pos P2U dengan penanda arah dan status anomali.
+     - Menampilkan daftar insiden anomali terbuka (*open violations*) lengkap dengan tombol tindak lanjut modal untuk memasukkan catatan klarifikasi petugas dan menandai status menjadi `handled`.
+  4. **Validasi Harian Ka.KPLP & Penguncian Log Transaksi (`App\Livewire\Validations\Index`):**
+     - Hak akses rute `/validations` dibatasi ketat khusus untuk peran `validator` (Ka.KPLP) dan `super_admin`. Peran lain ditolak tegas dengan kode HTTP 403 Forbidden.
+     - **Sinkronisasi Otomatis:** Sistem mendeteksi seluruh tanggal yang memiliki catatan log pemindaian dalam 60 hari terakhir dan mendaftarkannya ke tabel `daily_validations` berstatus awal `PENDING`.
+     - **Tinjau Rekapitulasi Berita Acara:** Modal peninjauan harian menampilkan ringkasan angka Masuk, Keluar, Total Scan, rincian kasus anomali hari terkait, dan 20 cuplikan log scan.
+     - **Keputusan Validasi & Penguncian Permanen (Lock):**
+       - Saat Ka.KPLP menekan tombol *Validasi & Kunci*, status tanggal berubah menjadi `VALIDATED`, mencatat identitas validator, waktu stempel, dan catatan berita acara.
+       - Seluruh `phone_logs` pada tanggal terkait otomatis dikaitkan ke `validation_id` record tersebut.
+       - **Log Terkunci Permanen:** Log yang berada pada tanggal tervalidasi tidak dapat lagi diflag atau diubah (ditegakkan pada model `PhoneLog::isLocked()` dan komponen `Scan/Index::saveFlag`), menjamin kepatuhan alat bukti audit internal pemasyarakatan.
+     - **Keputusan Penolakan Wajib Catatan (AC M7):**
+       - Ka.KPLP dapat menolak rekapitulasi harian (`REJECTED`) dengan **kewajiban mengisi catatan alasan penolakan** (minimal 5 karakter) untuk ditindaklanjuti oleh regu pengamanan P2U.
+     - Seluruh aksi validasi dan penolakan tercatat dalam Spatie Activitylog untuk auditabilitas pimpinan.
+- **Alasan:** Memenuhi seluruh Acceptance Criteria AC M6 & AC M7, memberikan visibilitas komprehensif bagi Kalapas dan Ka.KPLP, serta menegakkan rantai komando pengawasan keamanan fisik di pintu masuk Lapas.

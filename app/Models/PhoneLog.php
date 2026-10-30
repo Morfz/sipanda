@@ -81,6 +81,24 @@ class PhoneLog extends Model
     }
 
     /**
+     * Apakah log pemindaian ini berada pada tanggal yang telah divalidasi dan dikunci oleh Ka.KPLP.
+     */
+    public function isLocked(): bool
+    {
+        if ($this->validation_id) {
+            return $this->validation?->isValidated() ?? false;
+        }
+
+        if (!$this->scanned_at) {
+            return false;
+        }
+
+        return DailyValidation::whereDate('date', $this->scanned_at->toDateString())
+            ->where('status', \App\Enums\ValidationStatus::VALIDATED->value)
+            ->exists();
+    }
+
+    /**
      * Scope: Pencarian teks berdasarkan nama pegawai, NIP, merek/model HP, token QR, atau catatan.
      */
     public function scopeSearch(Builder $query, ?string $term): Builder

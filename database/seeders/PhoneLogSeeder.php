@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Enums\AnomalyType;
 use App\Enums\Direction;
 use App\Enums\InspectionResult;
+use App\Enums\ValidationStatus;
+use App\Models\DailyValidation;
 use App\Models\Employee;
 use App\Models\Phone;
 use App\Models\PhoneLog;
@@ -25,6 +27,9 @@ class PhoneLogSeeder extends Seeder
         $p2uUser = User::role('petugas_p2u')->first() ?: User::first();
         $officerId = $p2uUser ? $p2uUser->id : 1;
 
+        $validatorUser = User::role('validator')->first();
+        $validatorId = $validatorUser ? $validatorUser->id : null;
+
         $approvedPhones = Phone::where('status', \App\Enums\PhoneStatus::APPROVED)->with('employee')->get();
         if ($approvedPhones->isEmpty()) {
             return;
@@ -34,12 +39,53 @@ class PhoneLogSeeder extends Seeder
         Schema::disableForeignKeyConstraints();
         Violation::truncate();
         PhoneLog::truncate();
+        DailyValidation::truncate();
         Schema::enableForeignKeyConstraints();
 
         $now = Carbon::now();
 
-        // 1. Log Kemarin (Normal IN & OUT)
+        // 0. Log 2 Hari Lalu (Telah Divalidasi oleh Ka.KPLP)
+        $twoDaysAgo = $now->copy()->subDays(2);
+        $valTwoDaysAgo = DailyValidation::create([
+            'date' => $twoDaysAgo->toDateString(),
+            'validated_by' => $validatorId,
+            'status' => ValidationStatus::VALIDATED,
+            'notes' => 'Rekapitulasi harian lalu lintas handphone telah diverifikasi lengkap dan tertib.',
+            'validated_at' => $twoDaysAgo->copy()->setHour(22)->setMinute(15),
+        ]);
+
+        foreach ($approvedPhones->take(4) as $index => $phone) {
+            PhoneLog::create([
+                'phone_id' => $phone->id,
+                'employee_id' => $phone->employee_id,
+                'raw_token' => $phone->qr_token,
+                'direction' => Direction::IN,
+                'scanned_at' => $twoDaysAgo->copy()->setHour(7)->setMinute(20 + ($index * 5)),
+                'scanned_by' => $officerId,
+                'post' => 'P2U',
+                'inspection_result' => InspectionResult::OK,
+                'validation_id' => $valTwoDaysAgo->id,
+            ]);
+
+            PhoneLog::create([
+                'phone_id' => $phone->id,
+                'employee_id' => $phone->employee_id,
+                'raw_token' => $phone->qr_token,
+                'direction' => Direction::OUT,
+                'scanned_at' => $twoDaysAgo->copy()->setHour(16)->setMinute(10 + ($index * 5)),
+                'scanned_by' => $officerId,
+                'post' => 'P2U',
+                'inspection_result' => InspectionResult::OK,
+                'validation_id' => $valTwoDaysAgo->id,
+            ]);
+        }
+
+        // 1. Log Kemarin (Normal IN & OUT) - Status Pending
         $yesterday = $now->copy()->subDay();
+        DailyValidation::create([
+            'date' => $yesterday->toDateString(),
+            'status' => ValidationStatus::PENDING,
+        ]);
         foreach ($approvedPhones->take(6) as $index => $phone) {
             // Check-in pagi
             $inTime = $yesterday->copy()->setHour(7)->setMinute(15 + ($index * 8))->setSecond(rand(10, 50));

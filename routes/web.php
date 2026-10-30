@@ -4,10 +4,12 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
+use App\Livewire\Dashboard\Index as DashboardIndex;
 use App\Livewire\Employees\Index as EmployeeIndex;
 use App\Livewire\Logs\Index as LogIndex;
 use App\Livewire\Phones\Index as PhoneIndex;
 use App\Livewire\Scan\Index as ScanIndex;
+use App\Livewire\Validations\Index as ValidationIndex;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,9 +25,7 @@ Route::get('/', function () {
 });
 
 // Dashboard Utama (Semua Role Terautentikasi)
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware('auth')->name('dashboard');
+Route::get('/dashboard', DashboardIndex::class)->middleware('auth')->name('dashboard');
 
 // Rute Profil Pengguna & Ganti Password (Semua Role)
 Route::middleware('auth')->group(function () {
@@ -61,12 +61,7 @@ Route::middleware(['auth', 'role:super_admin|admin_spion'])->group(function () {
 
 // Rute Validasi Harian Ka.KPLP (Role: super_admin, validator)
 Route::middleware(['auth', 'role:super_admin|validator'])->group(function () {
-    Route::get('/validations', function () {
-        return view('placeholder', [
-            'title' => 'Validasi Harian Ka.KPLP',
-            'subtitle' => 'Verifikasi dan Penguncian Berita Acara Rekapitulasi Harian',
-        ]);
-    })->name('validations');
+    Route::get('/validations', ValidationIndex::class)->name('validations');
 });
 
 // Rute Log & Deteksi Anomali (Role: super_admin, admin_spion, validator, pimpinan, petugas_p2u)

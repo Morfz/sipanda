@@ -16,7 +16,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **2** | Master Data Pegawai | 🟢 Selesai | CRUD Livewire, upload foto, import Excel/CSV, seeder 30 dummy |
 | **3** | Registrasi HP & Cetak QR | 🟢 Selesai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
 | **4** | **Layar Scan P2U, Log & Deteksi Anomali** | 🟢 Selesai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
-| **5** | Dashboard & Validasi Harian Ka.KPLP | ⚪ Belum Dimulai | Dashboard polling, grafik Chart.js, validasi harian pengunci log |
+| **5** | **Dashboard & Validasi Harian Ka.KPLP** | 🟢 Selesai | Dashboard polling, grafik Chart.js offline, validasi harian pengunci log |
 | **6** | Backup Otomatis, Status Sistem (M10), Audit | ⚪ Belum Dimulai | M10 Diagnosa, backup ZIP terenkripsi, audit trail Spatie |
 | **7** | Hardening, UAT & Paket Serah Terima Mandiri | ⚪ Belum Dimulai | Installer final, panduan bergambar, pengujian VM Windows bersih |
 
@@ -347,7 +347,62 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 10. Catatan Lingkungan & Perintah Pengujian
+## 10. Rincian Sprint 5: Dashboard Monitoring (M6) & Validasi Harian Ka.KPLP (M7)
+
+### Tugas Sprint 5:
+- [x] **Dashboard Monitoring Real-Time (`App\Livewire\Dashboard\Index`):**
+  - Mengembangkan komponen Livewire reaktif yang terintegrasi pada rute `/dashboard` untuk seluruh pengguna terautentikasi (`resources/views/livewire/dashboard/index.blade.php`).
+  - Menyediakan 5 kartu metrik statistik utama sesuai AC M6:
+    1. *HP di Dalam:* Menghitung jumlah handphone berstatus `APPROVED` yang berada di `inside`.
+    2. *Masuk Hari Ini:* Menghitung volume scan arah `IN` pada hari kalender aktif.
+    3. *Keluar Hari Ini:* Menghitung volume scan arah `OUT` pada hari kalender aktif.
+    4. *Anomali Terbuka:* Menghitung total kasus pelanggaran pada tabel `violations` yang berstatus `open`.
+    5. *% Pegawai Terdaftar:* Rasio pegawai aktif yang memiliki minimal 1 handphone disetujui terhadap total pegawai aktif.
+  - Fitur jeda/lanjutkan pembaruan data real-time via polling Livewire berkala 10 detik (`wire:poll.10s`) tanpa membebani server lokal.
+- [x] **Visualisasi Data Chart.js Dibundel Lokal (100% Offline):**
+  - Membundel pustaka resmi `chart.js/auto` ke dalam build Vite aplikasi (`resources/js/app.js` -> `window.Chart`).
+  - Mengimplementasikan 3 grafik analitik melalui komponen Alpine.js `spionDashboardCharts`:
+    1. *Tren Harian 30 Hari:* Grafik garis membandingkan volume scan Masuk (Hijau) vs Keluar (Indigo) per hari.
+    2. *Distribusi per Unit:* Grafik donat (*doughnut*) menampilkan proporsi handphone berizin pada masing-masing unit kerja (`KPLP`, `Kamtib`, `Binadik`, `Giatja`, `Tata Usaha`).
+    3. *Jam Tersibuk Pos P2U:* Grafik batang (*bar chart*) menganalisis konsentrasi scan per jam kerja (06:00 s.d. 20:00 WIB) selama 30 hari terakhir.
+- [x] **Tabel Transaksi & Penanganan Kasus Anomali Cepat:**
+  - Tabel 10 aktivitas scan barcode terbaru di Pos P2U dengan penanda arah (IN/OUT), status fisik (OK/FLAG), dan jenis anomali.
+  - Tabel kasus anomali terbuka (*open violations*) lengkap dengan modal tindak lanjut petugas untuk memasukkan catatan klarifikasi dan mengubah status kasus menjadi `handled`.
+- [x] **Modul Validasi Harian Ka.KPLP (`App\Livewire\Validations\Index`):**
+  - Rute `/validations` dilindungi otorisasi ketat khusus untuk peran `validator` (Ka.KPLP) dan `super_admin` (peran lain 403 Forbidden).
+  - Mekanisme sinkronisasi otomatis tanggal pemindaian log (60 hari terakhir) ke tabel `daily_validations` dengan status awal `PENDING`.
+  - Tabel daftar tanggal rekapitulasi lengkap dengan ringkasan metrik (Masuk, Keluar, Total Scan, Anomali, Status, Validator, Catatan).
+  - Filter status (`Semua`, `PENDING`, `VALIDATED`, `REJECTED`) dan filter rentang tanggal.
+  - Modal tinjau rekapitulasi berita acara menampilkan ringkasan hari terpilih, daftar rincian anomali, dan cuplikan log scan.
+- [x] **Alur Keputusan Validasi & Penguncian Log Permanen (AC M7):**
+  - Aksi *Validasi & Kunci Log Harian*: Mengubah status menjadi `VALIDATED`, mencatat identitas validator, waktu validasi, catatan berita acara, dan mengaitkan seluruh `phone_logs` pada tanggal tersebut ke `validation_id`.
+  - Log pada tanggal tervalidasi otomatis terkunci permanen (`PhoneLog::isLocked()`), mencegah penandaan fisik atau modifikasi data di layar scan P2U.
+  - Aksi *Tolak Rekapitulasi*: Menolak validasi (`REJECTED`) dengan **kewajiban mengisi catatan alasan penolakan** (minimal 5 karakter) untuk ditindaklanjuti oleh regu pengamanan.
+  - Rekapitulasi yang telah tervalidasi tidak dapat divalidasi ulang.
+- [x] **Audit Trail Spatie Activitylog:**
+  - Seluruh tindakan penanganan anomali, validasi harian, dan penolakan validasi tercatat di `activity_log`.
+- [x] **Rangkaian Pengujian Otomatis Komprehensif:**
+  - `tests/Feature/DashboardTest.php`: 8 pengujian fitur lengkap mencakup hak akses, akurasi metrik kartu, integritas dataset grafik Chart.js, 10 aktivitas terbaru, penanganan anomali terbuka, validasi catatan tindak lanjut, dan toggle polling.
+  - `tests/Feature/DailyValidationTest.php`: 10 pengujian fitur komprehensif mencakup kontrol hak akses peran, auto-sync tanggal, modal tinjau, validasi dan penguncian log harian, kewajiban catatan penolakan, proteksi saveFlag terhadap log terkunci, pencegahan re-validasi, dan pencatatan audit trail.
+  - Total pengujian proyek meningkat menjadi **105 passed (483 assertions)** tanpa regresi (100% lulus).
+- [x] **Pemasang Windows Offline Dibangun Ulang:**
+  - `deploy/windows/Output/SPION-Setup-v1.0.0.exe` (43.25 MB, SHA-256: `052803E853DE30B022B0684E3F3188771A604D3D2E74A82444F378E0244D8B2D`).
+
+### Acceptance Criteria Checklist (Sprint 5 / AC M6 & M7):
+- [x] **Kartu Metrik Dashboard (M6):** HP sedang di dalam, masuk hari ini, keluar hari ini, anomali terbuka, % pegawai sudah registrasi.
+- [x] **Grafik Dashboard (M6):** Tren harian 30 hari (IN vs OUT), distribusi per unit kerja, jam tersibuk Pos P2U (06:00 s.d. 20:00 WIB) dibundel Chart.js offline.
+- [x] **Tabel Dashboard (M6):** 10 aktivitas terbaru + daftar anomali terbuka dengan modal penanganan cepat.
+- [x] **Auto-Refresh Dashboard (M6):** Polling berkala 10 detik via Livewire (`wire:poll.10s`) dengan kontrol jeda/lanjutkan.
+- [x] **Akurasi Data (M6):** Angka dashboard cocok persis dengan data log dan handphone (teruji otomatis via seeder & test).
+- [x] **Halaman Validasi Ka.KPLP (M7):** Daftar tanggal berstatus `PENDING`, `VALIDATED`, dan `REJECTED` dengan filter lengkap.
+- [x] **Tinjau Rekapitulasi (M7):** Validator meninjau ringkasan angka, daftar insiden anomali, dan cuplikan log scan harian.
+- [x] **Keputusan Validasi (M7):** Validator dapat memvalidasi atau menolak (**wajib mengisi catatan alasan penolakan**).
+- [x] **Otorisasi & Penguncian Log (M7):** Hanya role `validator` dan `super_admin` yang dapat mengakses dan memvalidasi; seluruh log pada tanggal tervalidasi otomatis **terkunci permanen**.
+- [x] Seluruh 105 pengujian Pest (483 assertions) dan 8/8 tes deployment PowerShell lulus 100%.
+
+---
+
+## 11. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)

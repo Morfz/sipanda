@@ -146,6 +146,14 @@ class Index extends Component
 
         $log = PhoneLog::with(['phone', 'employee'])->find($this->targetLogId);
         if ($log) {
+            // Cegah penandaan jika log pada tanggal terkait telah divalidasi dan dikunci oleh Ka.KPLP
+            if ($log->isLocked()) {
+                $this->showFlagModal = false;
+                $this->reset(['targetLogId', 'flagNotes']);
+                session()->flash('error', 'Log pemindaian pada tanggal ini telah divalidasi dan dikunci oleh Ka.KPLP.');
+                return;
+            }
+
             $log->inspection_result = InspectionResult::FLAGGED;
             $log->anomaly_type = AnomalyType::MANUAL_FLAG;
             $notesPrefix = $this->flagNotes ? ': ' . trim($this->flagNotes) : '';
