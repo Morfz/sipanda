@@ -12,21 +12,21 @@ use Illuminate\Console\Command;
 class DetectStillInsideCommand extends Command
 {
     /**
-     * The name and signature of the console command.
+     * Nama dan signature perintah konsol artisan.
      *
      * @var string
      */
     protected $signature = 'spion:detect-still-inside';
 
     /**
-     * The console command description.
+     * Deskripsi perintah konsol artisan.
      *
      * @var string
      */
     protected $description = 'Deteksi handphone yang masih berstatus inside pada akhir hari operasional dan catat anomali STILL_INSIDE';
 
     /**
-     * Execute the console command.
+     * Eksekusi perintah konsol artisan.
      */
     public function handle(): int
     {

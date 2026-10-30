@@ -128,7 +128,10 @@ class ScanService
 
         // KASUS 3: HP Ditemukan & APPROVED
         // 3a. Deteksi Scan Ganda (< 10 detik pada token yang sama) -> Anomali DOUBLE_SCAN
-        $lastLog = PhoneLog::where('phone_id', $phone->id)->latest('scanned_at')->first();
+        $lastLog = PhoneLog::where('phone_id', $phone->id)
+            ->orderByDesc('scanned_at')
+            ->orderByDesc('id')
+            ->first();
 
         if ($lastLog && abs(now()->diffInSeconds($lastLog->scanned_at)) < 10) {
             $log = PhoneLog::create([

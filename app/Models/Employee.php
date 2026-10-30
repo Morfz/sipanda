@@ -16,14 +16,14 @@ class Employee extends Model
     use HasFactory, SoftDeletes, LogsActivity;
 
     /**
-     * The table associated with the model.
+     * Tabel yang diasosiasikan dengan model pegawai.
      *
      * @var string
      */
     protected $table = 'employees';
 
     /**
-     * The attributes that are mass assignable.
+     * Atribut yang dapat diisi secara massal (mass assignable).
      *
      * @var list<string>
      */
@@ -38,7 +38,7 @@ class Employee extends Model
     ];
 
     /**
-     * The attributes that should be cast.
+     * Atribut yang dikonversi tipe datanya (casts).
      *
      * @return array<string, string>
      */

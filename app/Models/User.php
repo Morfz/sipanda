@@ -15,7 +15,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable, HasRoles, LogsActivity;
 
     /**
-     * The attributes that are mass assignable.
+     * Atribut yang dapat diisi secara massal (mass assignable).
      *
      * @var list<string>
      */
@@ -30,7 +30,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * The attributes that should be hidden for serialization.
+     * Atribut yang disembunyikan saat serialisasi.
      *
      * @var list<string>
      */
@@ -40,7 +40,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Get the attributes that should be cast.
+     * Atribut yang dikonversi tipe datanya (casts).
      *
      * @return array<string, string>
      */
@@ -55,7 +55,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Activity log configuration.
+     * Konfigurasi pencatatan log aktivitas Spatie.
      */
     public function getActivitylogOptions(): LogOptions
     {

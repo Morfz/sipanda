@@ -14,7 +14,7 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     /**
-     * Display a listing of the users.
+     * Tampilkan daftar pengguna sistem SPION.
      */
     public function index(Request $request): View
     {
@@ -46,7 +46,7 @@ class UserController extends Controller
     }
 
     /**
-     * Show the form for creating a new user.
+     * Tampilkan formulir pembuatan akun petugas/pengguna baru.
      */
     public function create(): View
     {
@@ -60,7 +60,7 @@ class UserController extends Controller
     }
 
     /**
-     * Store a newly created user in storage.
+     * Simpan data pengguna baru ke dalam basis data.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -101,7 +101,7 @@ class UserController extends Controller
     }
 
     /**
-     * Show the form for editing the specified user.
+     * Tampilkan formulir pengeditan data pengguna yang ditentukan.
      */
     public function edit(User $user): View
     {
@@ -119,7 +119,7 @@ class UserController extends Controller
     }
 
     /**
-     * Update the specified user in storage.
+     * Perbarui data pengguna yang ditentukan di basis data.
      */
     public function update(Request $request, User $user): RedirectResponse
     {
@@ -159,7 +159,7 @@ class UserController extends Controller
     }
 
     /**
-     * Toggle the active status of the specified user.
+     * Alihkan status aktif/nonaktif akun pengguna yang ditentukan.
      */
     public function toggleStatus(Request $request, User $user): RedirectResponse
     {
@@ -189,7 +189,7 @@ class UserController extends Controller
     }
 
     /**
-     * Reset the user's password with a temporary password.
+     * Reset kata sandi pengguna dengan kata sandi sementara acak.
      */
     public function resetPassword(Request $request, User $user): RedirectResponse
     {

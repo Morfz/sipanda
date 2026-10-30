@@ -12,7 +12,7 @@ use Spatie\Permission\Models\Role;
 class InitAdminCommand extends Command
 {
     /**
-     * The name and signature of the console command.
+     * Nama dan signature perintah konsol artisan.
      *
      * @var string
      */
@@ -23,14 +23,14 @@ class InitAdminCommand extends Command
                             {--email=admin@spion.local : Email login super_admin}';
 
     /**
-     * The console command description.
+     * Deskripsi perintah konsol artisan.
      *
      * @var string
      */
     protected $description = 'Inisialisasi basis data SPION, migrasi tabel, dan pembuatan akun super_admin awal';
 
     /**
-     * Execute the console command.
+     * Jalankan perintah konsol artisan.
      */
     public function handle(): int
     {

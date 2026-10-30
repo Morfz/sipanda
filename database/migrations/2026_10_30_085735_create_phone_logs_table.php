@@ -26,6 +26,9 @@ return new class extends Migration
             $table->string('anomaly_type', 50)->nullable()->index();
             $table->foreignId('validation_id')->nullable()->constrained('daily_validations')->nullOnDelete();
             $table->timestamps();
+
+            // Indeks komposit untuk optimasi kueri log scan terakhir (T-12)
+            $table->index(['phone_id', 'scanned_at']);
         });
     }
 
