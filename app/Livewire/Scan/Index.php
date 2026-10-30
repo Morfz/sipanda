@@ -111,8 +111,8 @@ class Index extends Component
      */
     public function openFlagModal(): void
     {
-        if ($this->resultData && isset($this->resultData['log_id'])) {
-            $this->targetLogId = $this->resultData['log_id'];
+        if ($this->resultData && isset($this->resultData['log_id']) && $this->screenState !== 'STANDBY') {
+            $this->targetLogId = (int) $this->resultData['log_id'];
             $this->flagNotes = '';
             $this->showFlagModal = true;
         }
@@ -123,15 +123,24 @@ class Index extends Component
      */
     public function saveFlag(): void
     {
-        if (!$this->targetLogId) {
+        // Validasi keamanan: cegah IDOR dan pastikan log yang ditandai adalah hasil scan aktif yang belum di-reset
+        $activeLogId = $this->resultData['log_id'] ?? null;
+        if (!$activeLogId || (int) $this->targetLogId !== (int) $activeLogId || $this->screenState === 'STANDBY') {
+            $this->showFlagModal = false;
+            $this->reset(['targetLogId', 'flagNotes']);
             return;
         }
+
+        $this->validate([
+            'flagNotes' => ['nullable', 'string', 'max:500'],
+        ]);
 
         $log = PhoneLog::with(['phone', 'employee'])->find($this->targetLogId);
         if ($log) {
             $log->inspection_result = InspectionResult::FLAGGED;
             $log->anomaly_type = AnomalyType::MANUAL_FLAG;
-            $log->notes = trim(($log->notes ? $log->notes . ' | ' : '') . '[Ditandai Petugas P2U: ' . $this->flagNotes . ']');
+            $notesPrefix = $this->flagNotes ? ': ' . trim($this->flagNotes) : '';
+            $log->notes = trim(($log->notes ? $log->notes . ' | ' : '') . '[Ditandai Petugas P2U' . $notesPrefix . ']');
             $log->save();
 
             Violation::create([

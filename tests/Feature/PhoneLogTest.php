@@ -140,7 +140,7 @@ test('rincian modal log dapat dibuka dan menampilkan detail audit', function () 
         'brand' => 'Google',
         'model' => 'Pixel 7',
         'color' => 'Snow White',
-        'imei1' => '359999999999999',
+        'imei' => '359999999999999',
         'qr_token' => 'SPION-DETAIL-001',
         'status' => PhoneStatus::APPROVED,
         'current_location' => 'inside',
@@ -166,6 +166,7 @@ test('rincian modal log dapat dibuka dan menampilkan detail audit', function () 
         ->assertSee('Rincian Catatan Scan P2U')
         ->assertSee('Eko Prasetyo')
         ->assertSee('Pixel 7')
+        ->assertSee('359999999999999')
         ->assertSee('Pemeriksaan rutin aman')
         ->call('closeDetailModal')
         ->assertSet('showDetailModal', false);

@@ -335,3 +335,110 @@ test('perintah console spion:detect-still-inside mendeteksi hp yang masih di dal
         ->first();
     expect($logOutside)->toBeNull();
 });
+
+test('keamanan T-01: saveFlag menolak manipulasi IDOR terhadap targetLogId yang bukan dari sesi scan aktif', function () {
+    $p2u = User::where('email', 'p2u@spion.local')->first();
+
+    $employee = Employee::create([
+        'nip' => '198701012011011001',
+        'full_name' => 'Bambang Sudiro',
+        'position' => 'Staf Bimker',
+        'unit' => 'Giatja',
+        'is_active' => true,
+    ]);
+
+    $historicalLog = PhoneLog::create([
+        'employee_id' => $employee->id,
+        'raw_token' => 'SPION-HISTORICAL-LOG',
+        'direction' => Direction::IN,
+        'scanned_at' => now()->subDay(),
+        'scanned_by' => $p2u->id,
+        'post' => 'P2U',
+        'inspection_result' => InspectionResult::OK,
+        'notes' => 'Catatan asli historis',
+    ]);
+
+    // Percobaan manipulasi targetLogId saat layar masih STANDBY
+    Livewire::actingAs($p2u)
+        ->test(\App\Livewire\Scan\Index::class)
+        ->set('targetLogId', $historicalLog->id)
+        ->set('flagNotes', 'Injeksi catatan palsu')
+        ->call('saveFlag');
+
+    // Pastikan log historis TIDAK tersentuh sama sekali
+    $freshHistorical = $historicalLog->fresh();
+    expect($freshHistorical->inspection_result)->toBe(InspectionResult::OK);
+    expect($freshHistorical->notes)->toBe('Catatan asli historis');
+    expect(Violation::where('phone_log_id', $historicalLog->id)->count())->toBe(0);
+});
+
+test('aturan bagian 5 T-02: deteksi anomali OVER_LIMIT mematuhi batas dinamis max_phones_per_employee', function () {
+    $p2u = User::where('email', 'p2u@spion.local')->first();
+
+    // Set batas maksimal 2 HP di settings
+    \App\Models\Setting::set('max_phones_per_employee', 2);
+
+    $employee = Employee::create([
+        'nip' => '198902022013011002',
+        'full_name' => 'Fajar Pratama',
+        'position' => 'Staf Keamanan',
+        'unit' => 'Kamtib',
+        'is_active' => true,
+    ]);
+
+    // HP 1: Sudah ada di dalam
+    $phone1 = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Samsung',
+        'model' => 'A54',
+        'color' => 'Hitam',
+        'qr_token' => 'SPION-HP1-INSIDE',
+        'status' => PhoneStatus::APPROVED,
+        'current_location' => 'inside',
+        'registered_at' => now(),
+    ]);
+
+    // HP 2: Bawa masuk HP kedua (total 2 <= batas 2 -> TIDAK OVER_LIMIT)
+    $phone2 = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Xiaomi',
+        'model' => 'Redmi 12',
+        'color' => 'Biru',
+        'qr_token' => 'SPION-HP2-OUTSIDE',
+        'status' => PhoneStatus::APPROVED,
+        'current_location' => 'outside',
+        'registered_at' => now(),
+    ]);
+
+    Livewire::actingAs($p2u)
+        ->test(\App\Livewire\Scan\Index::class)
+        ->set('scanInput', 'SPION-HP2-OUTSIDE')
+        ->call('submitScan')
+        ->assertDispatched('play-scan-sound', type: 'success')
+        ->assertSee('Pemindaian Berhasil: MASUK');
+
+    $logHp2 = PhoneLog::where('phone_id', $phone2->id)->latest('id')->first();
+    expect($logHp2->anomaly_type)->toBeNull();
+
+    // HP 3: Bawa masuk HP ketiga (total 3 > batas 2 -> OVER_LIMIT)
+    $phone3 = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Oppo',
+        'model' => 'Reno 10',
+        'color' => 'Emas',
+        'qr_token' => 'SPION-HP3-OUTSIDE',
+        'status' => PhoneStatus::APPROVED,
+        'current_location' => 'outside',
+        'registered_at' => now(),
+    ]);
+
+    Livewire::actingAs($p2u)
+        ->test(\App\Livewire\Scan\Index::class)
+        ->set('scanInput', 'SPION-HP3-OUTSIDE')
+        ->call('submitScan')
+        ->assertSee('Peringatan: Melebihi Batas HP di Dalam');
+
+    $logHp3 = PhoneLog::where('phone_id', $phone3->id)->latest('id')->first();
+    expect($logHp3->anomaly_type)->toBe(AnomalyType::OVER_LIMIT);
+    expect(Violation::where('phone_log_id', $logHp3->id)->count())->toBe(1);
+});

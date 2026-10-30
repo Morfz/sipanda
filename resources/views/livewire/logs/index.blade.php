@@ -171,7 +171,7 @@
                             <td class="py-3 px-4">
                                 @if($log->phone)
                                     <div class="font-medium text-slate-800">{{ $log->phone->brand }} {{ $log->phone->model }}</div>
-                                    <div class="text-[10px] font-mono text-slate-400">IMEI: {{ $log->phone->imei1 }}</div>
+                                    <div class="text-[10px] font-mono text-slate-400">IMEI: {{ $log->phone->imei ?? '-' }}</div>
                                 @else
                                     <span class="text-slate-400 italic">-</span>
                                 @endif
@@ -303,7 +303,7 @@
                             <div class="grid grid-cols-2 gap-2 text-slate-700">
                                 <div><span class="text-slate-400">Merek / Model:</span> <strong>{{ $selectedLog->phone->brand }} {{ $selectedLog->phone->model }}</strong></div>
                                 <div><span class="text-slate-400">Warna:</span> {{ $selectedLog->phone->color ?? '-' }}</div>
-                                <div><span class="text-slate-400">IMEI 1:</span> <span class="font-mono">{{ $selectedLog->phone->imei1 }}</span></div>
+                                <div><span class="text-slate-400">IMEI:</span> <span class="font-mono">{{ $selectedLog->phone->imei ?? '-' }}</span></div>
                                 <div><span class="text-slate-400">Lokasi Sekarang:</span> <span class="uppercase font-bold">{{ $selectedLog->phone->current_location ?? '-' }}</span></div>
                             </div>
                         @else

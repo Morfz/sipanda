@@ -9,6 +9,7 @@ use App\Enums\PhoneStatus;
 use App\Models\Employee;
 use App\Models\Phone;
 use App\Models\PhoneLog;
+use App\Models\Setting;
 use App\Models\Violation;
 use Illuminate\Support\Facades\DB;
 
@@ -153,15 +154,20 @@ class ScanService
         // 3b. Tentukan arah otomatis: outside -> IN ; inside -> OUT
         $direction = ($phone->current_location === 'inside') ? Direction::OUT : Direction::IN;
 
-        // 3c. Deteksi anomali OVER_LIMIT jika pegawai membawa masuk lebih dari 1 HP
+        // 3c. Deteksi anomali OVER_LIMIT jika pegawai membawa masuk melebihi batas maksimal HP di dalam
         $isOverLimit = false;
+        $maxAllowed = Setting::maxPhonesPerEmployee();
+        $totalPhonesInsideAfterScan = 0;
+
         if ($direction === Direction::IN) {
             $otherPhonesInside = Phone::where('employee_id', $phone->employee_id)
                 ->where('id', '!=', $phone->id)
                 ->where('current_location', 'inside')
                 ->count();
 
-            if ($otherPhonesInside > 0) {
+            $totalPhonesInsideAfterScan = $otherPhonesInside + 1;
+
+            if ($totalPhonesInsideAfterScan > $maxAllowed) {
                 $isOverLimit = true;
             }
         }
@@ -189,7 +195,9 @@ class ScanService
             $officerUserId,
             $notes,
             $isFlagged,
-            $isOverLimit
+            $isOverLimit,
+            $totalPhonesInsideAfterScan,
+            $maxAllowed
         ) {
             $log = PhoneLog::create([
                 'phone_id' => $phone->id,
@@ -200,7 +208,7 @@ class ScanService
                 'scanned_by' => $officerUserId,
                 'post' => 'P2U',
                 'inspection_result' => $inspectionResult,
-                'notes' => $notes ?: ($isOverLimit ? 'Pegawai terdeteksi membawa lebih dari 1 HP ke dalam area Lapas' : null),
+                'notes' => $notes ?: ($isOverLimit ? "Pegawai terdeteksi membawa masuk HP ke-{$totalPhonesInsideAfterScan} (melebihi batas maksimal {$maxAllowed} HP)" : null),
                 'anomaly_type' => $anomalyType,
             ]);
 
@@ -221,7 +229,7 @@ class ScanService
                     'employee_id' => $phone->employee_id,
                     'phone_id' => $phone->id,
                     'type' => AnomalyType::OVER_LIMIT->value,
-                    'description' => "Pegawai '{$employee->full_name}' ({$employee->nip}) membawa masuk HP kedua ('{$phone->device_name}') sementara HP lain masih tercatat di dalam Lapas.",
+                    'description' => "Pegawai '{$employee->full_name}' ({$employee->nip}) membawa masuk HP ke-{$totalPhonesInsideAfterScan} ('{$phone->device_name}') melebihi batas maksimal {$maxAllowed} HP di dalam Lapas.",
                     'status' => 'open',
                 ]);
             }

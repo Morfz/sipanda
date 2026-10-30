@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Violation;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class PhoneLogSeeder extends Seeder
 {
@@ -29,9 +30,11 @@ class PhoneLogSeeder extends Seeder
             return;
         }
 
-        // Hapus log sebelumnya jika ada (hanya di lingkungan dev/seeder)
-        PhoneLog::truncate();
+        // Hapus log sebelumnya jika ada (hanya di lingkungan dev/seeder dengan proteksi FK)
+        Schema::disableForeignKeyConstraints();
         Violation::truncate();
+        PhoneLog::truncate();
+        Schema::enableForeignKeyConstraints();
 
         $now = Carbon::now();
 
