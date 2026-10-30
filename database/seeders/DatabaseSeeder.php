@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             RoleAndUserSeeder::class,
             EmployeeSeeder::class,
             PhoneSeeder::class,
+            PhoneLogSeeder::class,
         ]);
     }
 }

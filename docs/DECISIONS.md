@@ -257,3 +257,35 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
      - **Cetak Massal A4:** Dokumen lembar kerja A4 dengan grid 3 x 7 (21 stiker per lembar) dengan garis potong putus-putus (*cut marks*) untuk efisiensi kertas stiker dinas.
   6. **Audit Trail Spatie Activitylog:** Setiap registrasi, persetujuan, penolakan, pencabutan izin, penerbitan ulang token, dan pembaruan batas tercatat di `activity_log`.
 - **Alasan:** Memenuhi seluruh Acceptance Criteria AC M3 dan menjamin integritas keamanan fisik pengawasan barang bawaan pegawai di Lapas.
+
+---
+
+### D-019: Arsitektur Layar Scan P2U (M4), Log Append-Only (M5), Logika Bisnis Bagian 5, Sintesis Audio Web API, dan Deteksi Anomali STILL_INSIDE
+- **Tanggal:** 2026-10-30
+- **Status:** Disetujui PM & Diimplementasikan (Sprint 4)
+- **Sumber Brief:** Bagian 2.1 (M4, M5), Bagian 5 (Aturan Bisnis Scan), Bagian 9 (Sprint 4), AC M4, AC M5
+- **Keputusan:**
+  1. **Layar Scan P2U Layar Penuh & Autofokus Konstan (`App\Livewire\Scan\Index`):**
+     - Antarmuka dirancang khusus untuk Pos P2U dengan tampilan lebar terpusat, indikator status warna besar (Hijau: Masuk/Keluar Sukses, Merah: QR Tidak Dikenal/Nonaktif/Ganda, Kuning: Melebihi Batas/Perlu Perhatian), dan tabel 10 scan terkini.
+     - Menggunakan Alpine.js watcher untuk mengembalikan fokus kursor input teks secara otomatis (`$refs.barcodeInput.focus()`) setelah setiap aksi atau klik luar, sehingga kompatibel 100% dengan scanner USB fisik berkabel (tipe keyboard-wedge emulated).
+  2. **Umpan Balik Suara Mandiri via Web Audio API:**
+     - Menggunakan API Audio bawaan peramban (`window.AudioContext`) tanpa memerlukan unduhan berkas MP3/WAV eksternal (100% offline-ready).
+     - *Chime Positif:* Gelombang sinus frekuensi tinggi harmonis 880 Hz (A5) untuk scan berhasil.
+     - *Buzzer Peringatan:* Gelombang *sawtooth* frekuensi rendah 220 Hz (A3) untuk scan gagal atau anomali.
+  3. **Penegakan Menyeluruh Logika Bisnis Scan (Bagian 5):**
+     - Seluruh logika bisnis dipusatkan pada layanan mandiri `App\Services\ScanService`.
+     - `UNKNOWN_QR`: QR token tidak ditemukan di tabel `phones` -> status `FAILED`, warna merah, catat ke `phone_logs` dan buat kasus pelanggaran di `violations`.
+     - `INACTIVE_PHONE`: Handphone belum `APPROVED` (masih `PENDING`, `REJECTED`, atau `REVOKED`) atau pegawai nonaktif -> status `FAILED`, warna merah, catat anomali.
+     - `DOUBLE_SCAN`: Pemindaian berulang dalam rentang waktu < 10 detik dihitung menggunakan `abs(now()->diffInSeconds(...))` -> status `DOUBLE_SCAN`, suara buzzer, lokasi perangkat tidak dibalik.
+     - **Penentuan Arah Otomatis:** Perangkat di `outside` otomatis tercatat `IN` dan lokasi berubah menjadi `inside`. Perangkat di `inside` otomatis tercatat `OUT` dan lokasi berubah menjadi `outside`.
+     - `OVER_LIMIT`: Bila pegawai membawa masuk HP kedua saat HP pertamanya masih tercatat di `inside` -> tercatat `IN` namun diberi label anomali `OVER_LIMIT` (peringatan kuning) dan didaftarkan ke `violations`.
+     - **Verifikasi Fisik & Penandaan Manual Petugas:** Petugas dapat menekan `[OK]` untuk kembali siaga, atau menekan `[Tandai Bermasalah]` untuk membuka modal catatan khusus, mengubah hasil fisik menjadi `FLAGGED`, mencatat anomali `MANUAL_FLAG`, dan membuat berkas pelanggaran terbuka (*open violation*).
+  4. **Pencarian Cadangan Manual (*Fallback Search*):**
+     - Jika stiker QR tergores, kotor, atau kamera scanner gagal membaca, petugas dapat membuka modal *Cari Manual* untuk mengetik nama atau NIP pegawai (minimal 2 karakter), melihat daftar HP disetujui, dan mengeksekusi pemindaian langsung.
+  5. **Audit Trail Tak Terubah (*Append-Only & Immutable* Modul M5):**
+     - Tabel `phone_logs` tidak menggunakan `SoftDeletes` dan tidak menyediakan rute `PUT`/`PATCH`/`DELETE` di antarmuka maupun backend Laravel. Seluruh riwayat pemindaian bersifat permanen sebagai alat bukti sah.
+     - Modul M5 (`App\Livewire\Logs\Index`) menyediakan filter komprehensif berdasarkan rentang tanggal, kata kunci (nama/NIP/merek/token), arah (IN/OUT), status anomali, unit kerja, dan petugas pemeriksa, dilengkapi modal rincian audit trail dan fitur **Ekspor Excel (.xlsx)** via `App\Exports\PhoneLogsExport`.
+  6. **Penjadwalan Otomatis Penutup Hari `STILL_INSIDE` Pukul 21:00:**
+     - Perintah console `php artisan spion:detect-still-inside` didaftarkan pada `routes/console.php` untuk berjalan setiap hari pukul 21:00.
+     - Setiap handphone berstatus `APPROVED` yang pada akhir hari masih berstatus `inside` otomatis dicatat anomali `STILL_INSIDE` pada `phone_logs` dan didaftarkan sebagai pelanggaran baru di tabel `violations` untuk ditinjau oleh Ka.KPLP.
+- **Alasan:** Memenuhi seluruh Acceptance Criteria AC M4 & AC M5 sebagai inti utama operasional pengawasan SPION di Pos P2U Lapas Narkotika Kelas IIA Cirebon.

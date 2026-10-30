@@ -23,7 +23,7 @@
                 </p>
             </div>
 
-            @hasanyrole('super_admin|petugas_p2u')
+            @hasanyrole('super_admin|admin_spion|petugas_p2u')
             <div class="shrink-0">
                 <a href="{{ route('scan') }}" 
                    class="inline-flex items-center px-5 py-3 rounded-xl bg-white text-indigo-700 font-bold text-sm hover:bg-indigo-50 shadow-md transition transform hover:-translate-y-0.5">
@@ -40,7 +40,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
             <!-- Card: Pos Jaga P2U -->
-            @hasanyrole('super_admin|petugas_p2u')
+            @hasanyrole('super_admin|admin_spion|petugas_p2u')
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition">
                 <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold mb-4">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -110,7 +110,7 @@
             @endhasanyrole
 
             <!-- Card: Log & Anomali -->
-            @hasanyrole('super_admin|admin_spion|validator|pimpinan')
+            @hasanyrole('super_admin|admin_spion|validator|pimpinan|petugas_p2u')
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition">
                 <div class="w-11 h-11 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold mb-4">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -128,7 +128,7 @@
             @endhasanyrole
 
             <!-- Card: Status Sistem -->
-            @role('super_admin')
+            @hasanyrole('super_admin|admin_spion')
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition">
                 <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold mb-4">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -143,7 +143,7 @@
                     Periksa Status Sistem &rarr;
                 </a>
             </div>
-            @endrole
+            @endhasanyrole
 
             <!-- Card: Profil Saya -->
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition">

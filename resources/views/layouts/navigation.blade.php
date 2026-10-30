@@ -11,10 +11,36 @@
                 </div>
 
                 <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
+                <div class="hidden space-x-6 sm:-my-px sm:ms-8 sm:flex">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+
+                    @hasanyrole('super_admin|admin_spion|petugas_p2u')
+                        <x-nav-link :href="route('scan')" :active="request()->routeIs('scan')">
+                            {{ __('Scan P2U') }}
+                        </x-nav-link>
+                    @endhasanyrole
+
+                    @hasanyrole('super_admin|admin_spion')
+                        <x-nav-link :href="route('employees')" :active="request()->routeIs('employees*')">
+                            {{ __('Pegawai') }}
+                        </x-nav-link>
+
+                        <x-nav-link :href="route('phones')" :active="request()->routeIs('phones*')">
+                            {{ __('Handphone') }}
+                        </x-nav-link>
+
+                        <x-nav-link :href="route('users.index')" :active="request()->routeIs('users*')">
+                            {{ __('Pengguna') }}
+                        </x-nav-link>
+                    @endhasanyrole
+
+                    @hasanyrole('super_admin|admin_spion|validator|pimpinan|petugas_p2u')
+                        <x-nav-link :href="route('logs')" :active="request()->routeIs('logs*')">
+                            {{ __('Log & Anomali') }}
+                        </x-nav-link>
+                    @endhasanyrole
                 </div>
             </div>
 
@@ -70,6 +96,32 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+
+            @hasanyrole('super_admin|admin_spion|petugas_p2u')
+                <x-responsive-nav-link :href="route('scan')" :active="request()->routeIs('scan')">
+                    {{ __('Scan P2U') }}
+                </x-responsive-nav-link>
+            @endhasanyrole
+
+            @hasanyrole('super_admin|admin_spion')
+                <x-responsive-nav-link :href="route('employees')" :active="request()->routeIs('employees*')">
+                    {{ __('Pegawai') }}
+                </x-responsive-nav-link>
+
+                <x-responsive-nav-link :href="route('phones')" :active="request()->routeIs('phones*')">
+                    {{ __('Handphone') }}
+                </x-responsive-nav-link>
+
+                <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users*')">
+                    {{ __('Pengguna') }}
+                </x-responsive-nav-link>
+            @endhasanyrole
+
+            @hasanyrole('super_admin|admin_spion|validator|pimpinan|petugas_p2u')
+                <x-responsive-nav-link :href="route('logs')" :active="request()->routeIs('logs*')">
+                    {{ __('Log & Anomali') }}
+                </x-responsive-nav-link>
+            @endhasanyrole
         </div>
 
         <!-- Responsive Settings Options -->

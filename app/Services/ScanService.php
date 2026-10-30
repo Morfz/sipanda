@@ -1,0 +1,267 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\AnomalyType;
+use App\Enums\Direction;
+use App\Enums\InspectionResult;
+use App\Enums\PhoneStatus;
+use App\Models\Employee;
+use App\Models\Phone;
+use App\Models\PhoneLog;
+use App\Models\Violation;
+use Illuminate\Support\Facades\DB;
+
+class ScanService
+{
+    /**
+     * Jalankan alur pemindaian barcode Pos P2U sesuai aturan bisnis Bagian 5 BRIEF.
+     */
+    public function processScan(
+        string $rawToken,
+        int $officerUserId,
+        ?string $notes = null,
+        bool $isFlagged = false
+    ): ScanResult {
+        $cleanToken = trim($rawToken);
+
+        if (empty($cleanToken)) {
+            return new ScanResult(
+                success: false,
+                status: 'FAILED',
+                message: 'Kode token barcode kosong.',
+                color: 'red'
+            );
+        }
+
+        // 1. Cari phones.qr_token
+        $phone = Phone::with('employee')->where('qr_token', $cleanToken)->first();
+
+        // KASUS 1: Token tidak ditemukan dalam sistem -> Anomali UNKNOWN_QR
+        if (!$phone) {
+            return DB::transaction(function () use ($cleanToken, $officerUserId, $notes) {
+                $log = PhoneLog::create([
+                    'phone_id' => null,
+                    'employee_id' => null,
+                    'raw_token' => $cleanToken,
+                    'direction' => null,
+                    'scanned_at' => now(),
+                    'scanned_by' => $officerUserId,
+                    'post' => 'P2U',
+                    'inspection_result' => InspectionResult::FLAGGED,
+                    'notes' => $notes ?: 'QR Code tidak dikenal / tidak terdaftar dalam sistem SPION',
+                    'anomaly_type' => AnomalyType::UNKNOWN_QR,
+                ]);
+
+                $violation = Violation::create([
+                    'phone_log_id' => $log->id,
+                    'employee_id' => null,
+                    'phone_id' => null,
+                    'type' => AnomalyType::UNKNOWN_QR->value,
+                    'description' => "Pemindaian QR Code tidak terdaftar di Pos P2U dengan kode token: '{$cleanToken}'",
+                    'status' => 'open',
+                ]);
+
+                return new ScanResult(
+                    success: false,
+                    status: 'FAILED',
+                    message: 'QR Code Tidak Dikenal!',
+                    color: 'red',
+                    anomalyType: AnomalyType::UNKNOWN_QR,
+                    log: $log,
+                    violation: $violation
+                );
+            });
+        }
+
+        $employee = $phone->employee;
+
+        // KASUS 2: Status perangkat tidak APPROVED atau pegawai pemilik nonaktif -> Anomali INACTIVE_PHONE
+        if (!$phone->isApproved() || !$employee || !$employee->is_active || $employee->trashed()) {
+            return DB::transaction(function () use ($phone, $employee, $cleanToken, $officerUserId, $notes) {
+                $statusLabel = $phone->status->label();
+                $reasonNote = !$phone->isApproved() 
+                    ? "Status HP: {$statusLabel} (Akses ditolak di Pos P2U)"
+                    : "Status pegawai pemilik nonaktif (Akses ditolak di Pos P2U)";
+
+                $log = PhoneLog::create([
+                    'phone_id' => $phone->id,
+                    'employee_id' => $phone->employee_id,
+                    'raw_token' => $cleanToken,
+                    'direction' => null,
+                    'scanned_at' => now(),
+                    'scanned_by' => $officerUserId,
+                    'post' => 'P2U',
+                    'inspection_result' => InspectionResult::FLAGGED,
+                    'notes' => $notes ?: $reasonNote,
+                    'anomaly_type' => AnomalyType::INACTIVE_PHONE,
+                ]);
+
+                $violation = Violation::create([
+                    'phone_log_id' => $log->id,
+                    'employee_id' => $phone->employee_id,
+                    'phone_id' => $phone->id,
+                    'type' => AnomalyType::INACTIVE_PHONE->value,
+                    'description' => "Upaya pemindaian HP berstatus '{$statusLabel}' milik '{$employee?->full_name}' ({$employee?->nip})",
+                    'status' => 'open',
+                ]);
+
+                return new ScanResult(
+                    success: false,
+                    status: 'FAILED',
+                    message: 'HP Belum Disetujui / Izin Dicabut!',
+                    color: 'red',
+                    anomalyType: AnomalyType::INACTIVE_PHONE,
+                    phone: $phone,
+                    employee: $employee,
+                    log: $log,
+                    violation: $violation
+                );
+            });
+        }
+
+        // KASUS 3: HP Ditemukan & APPROVED
+        // 3a. Deteksi Scan Ganda (< 10 detik pada token yang sama) -> Anomali DOUBLE_SCAN
+        $lastLog = PhoneLog::where('phone_id', $phone->id)->latest('scanned_at')->first();
+
+        if ($lastLog && abs(now()->diffInSeconds($lastLog->scanned_at)) < 10) {
+            $log = PhoneLog::create([
+                'phone_id' => $phone->id,
+                'employee_id' => $phone->employee_id,
+                'raw_token' => $cleanToken,
+                'direction' => null,
+                'scanned_at' => now(),
+                'scanned_by' => $officerUserId,
+                'post' => 'P2U',
+                'inspection_result' => InspectionResult::FLAGGED,
+                'notes' => 'Scan ganda terdeteksi dalam selang waktu < 10 detik',
+                'anomaly_type' => AnomalyType::DOUBLE_SCAN,
+            ]);
+
+            return new ScanResult(
+                success: false,
+                status: 'DOUBLE_SCAN',
+                message: 'Scan Ganda Terdeteksi (< 10 detik)!',
+                color: 'red',
+                anomalyType: AnomalyType::DOUBLE_SCAN,
+                phone: $phone,
+                employee: $employee,
+                log: $log
+            );
+        }
+
+        // 3b. Tentukan arah otomatis: outside -> IN ; inside -> OUT
+        $direction = ($phone->current_location === 'inside') ? Direction::OUT : Direction::IN;
+
+        // 3c. Deteksi anomali OVER_LIMIT jika pegawai membawa masuk lebih dari 1 HP
+        $isOverLimit = false;
+        if ($direction === Direction::IN) {
+            $otherPhonesInside = Phone::where('employee_id', $phone->employee_id)
+                ->where('id', '!=', $phone->id)
+                ->where('current_location', 'inside')
+                ->count();
+
+            if ($otherPhonesInside > 0) {
+                $isOverLimit = true;
+            }
+        }
+
+        // 3d. Tentukan hasil inspeksi dan tipe anomali
+        $anomalyType = null;
+        $inspectionResult = InspectionResult::OK;
+
+        if ($isFlagged) {
+            $inspectionResult = InspectionResult::FLAGGED;
+            $anomalyType = AnomalyType::MANUAL_FLAG;
+        } elseif ($isOverLimit) {
+            $inspectionResult = InspectionResult::FLAGGED;
+            $anomalyType = AnomalyType::OVER_LIMIT;
+        }
+
+        // 3e. Simpan log dan perbarui current_location
+        return DB::transaction(function () use (
+            $phone,
+            $employee,
+            $cleanToken,
+            $direction,
+            $inspectionResult,
+            $anomalyType,
+            $officerUserId,
+            $notes,
+            $isFlagged,
+            $isOverLimit
+        ) {
+            $log = PhoneLog::create([
+                'phone_id' => $phone->id,
+                'employee_id' => $phone->employee_id,
+                'raw_token' => $cleanToken,
+                'direction' => $direction,
+                'scanned_at' => now(),
+                'scanned_by' => $officerUserId,
+                'post' => 'P2U',
+                'inspection_result' => $inspectionResult,
+                'notes' => $notes ?: ($isOverLimit ? 'Pegawai terdeteksi membawa lebih dari 1 HP ke dalam area Lapas' : null),
+                'anomaly_type' => $anomalyType,
+            ]);
+
+            // Jika ditandai bermasalah atau over limit, buat kasus pelanggaran di violations
+            $violation = null;
+            if ($isFlagged) {
+                $violation = Violation::create([
+                    'phone_log_id' => $log->id,
+                    'employee_id' => $phone->employee_id,
+                    'phone_id' => $phone->id,
+                    'type' => AnomalyType::MANUAL_FLAG->value,
+                    'description' => "Petugas P2U menandai fisik HP bermasalah: '{$phone->device_name}' milik '{$employee->full_name}'. Catatan: " . ($notes ?: 'Tanpa catatan tambahan'),
+                    'status' => 'open',
+                ]);
+            } elseif ($isOverLimit) {
+                $violation = Violation::create([
+                    'phone_log_id' => $log->id,
+                    'employee_id' => $phone->employee_id,
+                    'phone_id' => $phone->id,
+                    'type' => AnomalyType::OVER_LIMIT->value,
+                    'description' => "Pegawai '{$employee->full_name}' ({$employee->nip}) membawa masuk HP kedua ('{$phone->device_name}') sementara HP lain masih tercatat di dalam Lapas.",
+                    'status' => 'open',
+                ]);
+            }
+
+            // Perbarui lokasi fisik perangkat
+            $newLocation = ($direction === Direction::IN) ? 'inside' : 'outside';
+            $phone->update(['current_location' => $newLocation]);
+
+            $dirLabel = ($direction === Direction::IN) ? 'MASUK' : 'KELUAR';
+            $msg = $isFlagged 
+                ? "Pemindaian Tercatat ({$dirLabel}) — Ditandai Bermasalah!"
+                : ($isOverLimit 
+                    ? "Pemindaian Berhasil ({$dirLabel}) — Peringatan: Melebihi Batas HP di Dalam!"
+                    : "Pemindaian Berhasil: {$dirLabel}");
+
+            $color = $isFlagged ? 'red' : ($isOverLimit ? 'yellow' : 'green');
+
+            return new ScanResult(
+                success: true,
+                status: $isFlagged ? 'FLAGGED' : 'SUCCESS',
+                message: $msg,
+                color: $color,
+                direction: $direction,
+                anomalyType: $anomalyType,
+                phone: $phone,
+                employee: $employee,
+                log: $log,
+                violation: $violation
+            );
+        });
+    }
+
+    /**
+     * Dapatkan 10 riwayat pemindaian terakhir untuk tabel pemantauan layar scan P2U.
+     */
+    public function getRecentScans(int $limit = 10)
+    {
+        return PhoneLog::with(['employee', 'phone'])
+            ->latest('scanned_at')
+            ->limit($limit)
+            ->get();
+    }
+}

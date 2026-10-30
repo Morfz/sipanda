@@ -5,7 +5,9 @@ use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use App\Livewire\Employees\Index as EmployeeIndex;
+use App\Livewire\Logs\Index as LogIndex;
 use App\Livewire\Phones\Index as PhoneIndex;
+use App\Livewire\Scan\Index as ScanIndex;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,14 +33,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
-// Rute Pos Jaga P2U: Scan Handphone (Role: super_admin, petugas_p2u)
-Route::middleware(['auth', 'role:super_admin|petugas_p2u'])->group(function () {
-    Route::get('/scan', function () {
-        return view('placeholder', [
-            'title' => 'Layar Pemindaian Barcode Pos P2U',
-            'subtitle' => 'Pemeriksaan dan Pencatatan Keluar-Masuk HP Pegawai',
-        ]);
-    })->name('scan');
+// Rute Pos Jaga P2U: Scan Handphone (Role: super_admin, admin_spion, petugas_p2u)
+Route::middleware(['auth', 'role:super_admin|admin_spion|petugas_p2u'])->group(function () {
+    Route::get('/scan', ScanIndex::class)->name('scan');
 });
 
 // Rute Data Master Pegawai & Registrasi HP (Role: super_admin, admin_spion)
@@ -72,14 +69,9 @@ Route::middleware(['auth', 'role:super_admin|validator'])->group(function () {
     })->name('validations');
 });
 
-// Rute Log & Deteksi Anomali (Role: super_admin, admin_spion, validator, pimpinan)
-Route::middleware(['auth', 'role:super_admin|admin_spion|validator|pimpinan'])->group(function () {
-    Route::get('/logs', function () {
-        return view('placeholder', [
-            'title' => 'Riwayat Log & Deteksi Anomali',
-            'subtitle' => 'Audit Trail Keluar-Masuk dan Peringatan Keamanan',
-        ]);
-    })->name('logs');
+// Rute Log & Deteksi Anomali (Role: super_admin, admin_spion, validator, pimpinan, petugas_p2u)
+Route::middleware(['auth', 'role:super_admin|admin_spion|validator|pimpinan|petugas_p2u'])->group(function () {
+    Route::get('/logs', LogIndex::class)->name('logs');
 });
 
 // Rute Pemeliharaan Sistem & Diagnosa (M10) (Role: super_admin, admin_spion)

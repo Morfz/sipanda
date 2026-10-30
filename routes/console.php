@@ -1,8 +1,12 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+|--------------------------------------------------------------------------
+| Console Routes & Task Scheduler SPION
+|--------------------------------------------------------------------------
+*/
+
+// Deteksi harian HP tertinggal di dalam area Lapas (STILL_INSIDE) tiap pukul 21:00 WIB
+Schedule::command('spion:detect-still-inside')->dailyAt('21:00');

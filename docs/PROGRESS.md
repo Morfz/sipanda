@@ -15,7 +15,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **1.2** | Web Server Produksi Apache 2.4, mod_php, & Pengerasan Pemasang | 🟢 Selesai | Bundel Apache 2.4 VS16, mod_php ZTS, Task Scheduler, sandi via berkas ACL, uji konkurensi |
 | **2** | Master Data Pegawai | 🟢 Selesai | CRUD Livewire, upload foto, import Excel/CSV, seeder 30 dummy |
 | **3** | Registrasi HP & Cetak QR | 🟢 Selesai | Form HP, alur approve/reject/revoke, cetak stiker PDF A4 |
-| **4** | **Layar Scan P2U, Log & Deteksi Anomali** | ⚪ Belum Dimulai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
+| **4** | **Layar Scan P2U, Log & Deteksi Anomali** | 🟢 Selesai | Layar scan fullscreen, audio-visual, deteksi anomali, log append-only |
 | **5** | Dashboard & Validasi Harian Ka.KPLP | ⚪ Belum Dimulai | Dashboard polling, grafik Chart.js, validasi harian pengunci log |
 | **6** | Backup Otomatis, Status Sistem (M10), Audit | ⚪ Belum Dimulai | M10 Diagnosa, backup ZIP terenkripsi, audit trail Spatie |
 | **7** | Hardening, UAT & Paket Serah Terima Mandiri | ⚪ Belum Dimulai | Installer final, panduan bergambar, pengujian VM Windows bersih |
@@ -297,7 +297,57 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 9. Catatan Lingkungan & Perintah Pengujian
+## 9. Rincian Sprint 4: Layar Scan P2U (M4), Log Transaksi Append-Only (M5), & Deteksi Anomali
+
+### Tugas Sprint 4:
+- [x] **Skema Basis Data & Model Transaksional:**
+  - Migrasi `daily_validations`: `id`, `date` (unique), `validated_by`, `status` [pending|validated|rejected], `notes`, `validated_at`.
+  - Migrasi `phone_logs`: `id`, `phone_id`, `employee_id`, `raw_token`, `direction` [in|out], `scanned_at`, `scanned_by`, `post`, `inspection_result` [ok|flagged], `notes`, `anomaly_type`, `validation_id`. Bersifat **append-only dan immutable** (tanpa soft-deletes).
+  - Migrasi `violations`: `id`, `phone_log_id`, `employee_id`, `phone_id`, `type`, `description`, `status` [open|handled], `handled_by`.
+  - Model `DailyValidation`, `PhoneLog`, `Violation` dengan relasi lengkap dan scope pencarian/filter.
+- [x] **Layanan Logika Bisnis Scan (`App\Services\ScanService`):**
+  - Mengimplementasikan seluruh aturan bisnis Bagian 5:
+    1. Pencarian `phones.qr_token`. Jika tidak ditemukan -> catat anomali `UNKNOWN_QR`, warna merah, buat kasus pelanggaran.
+    2. Deteksi status HP nonaktif / pegawai nonaktif -> catat anomali `INACTIVE_PHONE`, warna merah.
+    3. Pencegahan scan ganda (< 10 detik pada token yang sama via `abs(diffInSeconds)`) -> catat anomali `DOUBLE_SCAN`, tolak tanpa membalik arah.
+    4. Penentuan arah otomatis: perangkat di `outside` -> `IN` (lokasi menjadi `inside`); perangkat di `inside` -> `OUT` (lokasi menjadi `outside`).
+    5. Deteksi anomali `OVER_LIMIT` bila pegawai membawa masuk HP kedua saat HP pertamanya masih di dalam.
+    6. Penandaan manual hasil pemeriksaan fisik oleh petugas (`[OK]` atau `[Tandai Bermasalah]`). Jika ditandai, buat berkas pelanggaran `MANUAL_FLAG`.
+- [x] **Layar Scan P2U (`App\Livewire\Scan\Index`):**
+  - Tampilan layar penuh terpusat di Pos P2U.
+  - Input teks autofokus konstan dengan watcher Alpine.js (kompatibel penuh dengan scanner USB keyboard wedge fisik).
+  - Umpan balik suara mandiri via Web Audio API (chime nada tinggi 880Hz untuk sukses, buzzer nada rendah 220Hz untuk anomali/gagal, 100% offline).
+  - Indikator warna visual besar (Hijau: Masuk/Keluar Sukses, Merah: Anomali/Gagal, Kuning: Over Limit).
+  - Tabel 10 scan terakhir yang diperbarui secara instan.
+  - Modal penandaan manual masalah fisik oleh petugas P2U.
+  - Modal pencarian cadangan manual (*fallback search*) jika stiker QR kotor atau rusak.
+- [x] **Audit Trail Log & Deteksi Anomali (M5 - `App\Livewire\Logs\Index`):**
+  - Tabel riwayat scan dengan filter lengkap: rentang tanggal, kata kunci (nama/NIP/merek/token), arah (IN/OUT), status anomali, unit kerja, dan petugas pemeriksa.
+  - Modal rincian audit trail untuk memeriksa bukti pemindaian.
+  - Sifat append-only dan immutable: tidak ada rute atau antarmuka untuk edit/hapus log.
+  - Fitur ekspor Excel (`App\Exports\PhoneLogsExport`) yang menghasilkan berkas spreadsheet `.xlsx` terformat rapi.
+- [x] **Penjadwalan Harian Penutup `STILL_INSIDE`:**
+  - Command `php artisan spion:detect-still-inside` didaftarkan ke scheduler harian pukul 21:00 di `routes/console.php`.
+  - Mendeteksi seluruh HP yang masih berstatus `inside` pada akhir hari, mencatat anomali `STILL_INSIDE` dan mendaftarkan kasus ke tabel `violations`.
+- [x] **Database Seeder Data Riil:**
+  - Seeder `PhoneLogSeeder` menghasilkan 28 log realistis 3 hari terakhir (transaksi normal IN/OUT, anomali UNKNOWN_QR, DOUBLE_SCAN, MANUAL_FLAG, dan STILL_INSIDE).
+- [x] **Rangkaian Pengujian Otomatis Komprehensif:**
+  - `tests/Feature/ScanP2UTest.php`: 10 tes (seluruh cabang Bagian 5, role access, command still-inside).
+  - `tests/Feature/PhoneLogTest.php`: 5 tes (role access, filter, modal detail, ekspor excel, immutability append-only).
+  - Total pengujian proyek meningkat menjadi **80 passed (361 assertions)** tanpa regresi.
+
+### Acceptance Criteria Checklist (Sprint 4 / AC M4 & M5):
+- [x] Scan -> hasil tampil < 1 detik di jaringan lokal.
+- [x] Fokus input kembali otomatis; berfungsi dengan scanner USB tipe keyboard.
+- [x] Fallback cari manual berfungsi saat stiker QR rusak.
+- [x] Tabel log dengan filter tanggal, pegawai, unit, arah, anomali, petugas; ekspor Excel (.xlsx).
+- [x] Log tidak bisa diedit/dihapus lewat UI maupun route (append-only & immutable).
+- [x] Deteksi otomatis UNKNOWN_QR, INACTIVE_PHONE, DOUBLE_SCAN, OVER_LIMIT, MANUAL_FLAG, dan STILL_INSIDE pukul 21:00.
+- [x] Seluruh 80 pengujian Pest (361 assertions) dan 8/8 tes deployment PowerShell lulus 100%.
+
+---
+
+## 10. Catatan Lingkungan & Perintah Pengujian
 
 - **Sistem Operasi Host:** Windows 10/11 64-bit
 - **Inno Setup:** Version 6.7.3 (`ISCC.exe`)
