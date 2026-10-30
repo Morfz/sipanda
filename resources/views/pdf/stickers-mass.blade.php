@@ -5,8 +5,12 @@
     <title>Cetak Massal Stiker QR SPION - Lapas Cirebon</title>
     <style>
         @page {
-            margin: 8mm 6mm;
             size: a4 portrait;
+            margin: 8mm 6mm;
+        }
+        * {
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
         }
         body {
             font-family: Arial, Helvetica, sans-serif;
@@ -16,150 +20,237 @@
             font-size: 7.5px;
             background: #ffffff;
         }
-        .grid-container {
+        .page-container {
             width: 100%;
         }
-        .sticker-wrapper {
+        .sticker-cell {
             float: left;
             width: 32%;
-            margin-right: 1.33%;
-            margin-bottom: 4mm;
+            margin-right: 2%;
+            margin-bottom: 5mm;
             box-sizing: border-box;
+            page-break-inside: avoid;
         }
-        .sticker-wrapper:nth-child(3n) {
+        .sticker-cell:nth-child(3n) {
             margin-right: 0;
         }
         .clear {
             clear: both;
         }
-        .sticker-box {
-            border: 1px dashed #000000;
+        .card-cut-guide {
+            border: 0.8px dashed #cbd5e1;
+            padding: 1mm;
             border-radius: 4px;
-            padding: 2.5mm;
-            height: 38mm;
-            box-sizing: border-box;
             background: #ffffff;
-            position: relative;
         }
-        .header-title {
-            text-align: center;
-            border-bottom: 0.8px solid #000000;
-            padding-bottom: 1.5px;
-            margin-bottom: 2.5px;
+        .card {
+            border: 1.2px solid #1e3a8a;
+            border-radius: 3px;
+            overflow: hidden;
+            background: #ffffff;
+            height: 46mm;
+            max-height: 46mm;
         }
-        .header-title h1 {
-            font-size: 8px;
-            font-weight: bold;
-            margin: 0;
-            text-transform: uppercase;
+        /* Header Dinas Resmi */
+        .card-header {
+            background-color: #1e3a8a;
+            color: #ffffff;
+            padding: 1.2mm 1.5mm;
         }
-        .header-title p {
-            font-size: 6px;
-            margin: 0;
-            color: #334155;
-            font-weight: bold;
-        }
-        .content-table {
+        .header-table {
             width: 100%;
             border-collapse: collapse;
         }
-        .qr-col {
-            width: 24mm;
+        .header-table td {
+            vertical-align: middle;
+            padding: 0;
+        }
+        .title-main {
+            font-size: 6.5pt;
+            font-weight: bold;
+            letter-spacing: 0.2px;
+            text-transform: uppercase;
+            line-height: 1;
+            color: #ffffff;
+        }
+        .title-sub {
+            font-size: 4.5pt;
+            color: #bfdbfe;
+            margin-top: 1px;
+            letter-spacing: 0.1px;
+            line-height: 1;
+        }
+        .badge-resmi {
+            background-color: #10b981;
+            color: #ffffff;
+            font-size: 4pt;
+            font-weight: bold;
+            padding: 1px 2.5px;
+            border-radius: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            display: inline-block;
+        }
+        /* Konten */
+        .card-body {
+            padding: 1.5mm 1.5mm;
+            height: 33mm;
+        }
+        .body-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .body-table td {
             vertical-align: top;
+            padding: 0;
+        }
+        .qr-col {
+            width: 22mm;
             text-align: center;
         }
-        .qr-img {
-            width: 21mm;
-            height: 21mm;
-            display: block;
-            margin: 0 auto;
+        .qr-frame {
+            background: #ffffff;
+            border: 0.8px solid #cbd5e1;
+            border-radius: 2px;
+            padding: 0.8mm;
+            display: inline-block;
         }
-        .token-text {
+        .qr-img {
+            width: 19mm;
+            height: 19mm;
+            display: block;
+        }
+        .token-badge {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 5.5px;
+            font-size: 4.5pt;
             font-weight: bold;
+            color: #1e293b;
+            background: #f1f5f9;
+            border: 0.5px solid #cbd5e1;
+            border-radius: 2px;
+            padding: 1px;
+            margin-top: 1mm;
+            display: block;
+            text-align: center;
             letter-spacing: -0.2px;
-            margin-top: 1px;
             word-break: break-all;
         }
         .info-col {
-            vertical-align: top;
             padding-left: 1.5mm;
         }
-        .info-group {
-            margin-bottom: 1.5px;
+        .info-row {
+            margin-bottom: 1.2mm;
+            line-height: 1.05;
         }
-        .info-label {
-            font-size: 5.5px;
+        .label {
+            font-size: 4.5pt;
             color: #64748b;
             text-transform: uppercase;
             font-weight: bold;
+            letter-spacing: 0.2px;
+            display: block;
+            margin-bottom: 0.5px;
+        }
+        .val-name {
+            font-size: 6.2pt;
+            font-weight: bold;
+            color: #0f172a;
+            display: block;
+            line-height: 1.1;
+            max-height: 5.5mm;
+            overflow: hidden;
+        }
+        .val-nip {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 5.5pt;
+            font-weight: bold;
+            color: #1e3a8a;
             display: block;
         }
-        .info-value {
-            font-size: 6.8px;
+        .val-text {
+            font-size: 5.5pt;
             font-weight: bold;
-            color: #000000;
+            color: #334155;
+            display: block;
             line-height: 1.1;
+            max-height: 4mm;
+            overflow: hidden;
         }
-        .info-nip {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 6.5px;
+        /* Footer Strip */
+        .card-footer {
+            background-color: #f8fafc;
+            border-top: 0.8px solid #e2e8f0;
+            padding: 0.8mm 1.5mm;
+            text-align: center;
+            font-size: 4.2pt;
             font-weight: bold;
+            color: #334155;
+            letter-spacing: 0.3px;
+            line-height: 1;
         }
-        .footer-note {
-            font-size: 5px;
-            color: #475569;
-            text-align: right;
-            border-top: 0.5px dotted #94a3b8;
-            padding-top: 1px;
-            margin-top: 2px;
+        .page-break {
+            page-break-after: always;
         }
     </style>
 </head>
 <body>
-    <div class="grid-container">
+    <div class="page-container">
         @foreach ($stickers as $item)
-            <div class="sticker-wrapper">
-                <div class="sticker-box">
-                    <div class="header-title">
-                        <h1>SPION &bull; TANDA IZIN HP</h1>
-                        <p>LAPAS NARKOTIKA CIREBON</p>
+            <div class="sticker-cell">
+                <div class="card-cut-guide">
+                    <div class="card">
+                        <!-- Header Dinas -->
+                        <div class="card-header">
+                            <table class="header-table">
+                                <tr>
+                                    <td>
+                                        <div class="title-main">SPION &bull; TANDA IZIN HP</div>
+                                        <div class="title-sub">LAPAS NARKOTIKA KELAS IIA CIREBON</div>
+                                    </td>
+                                    <td style="text-align: right; width: 12mm;">
+                                        <span class="badge-resmi">RESMI</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Body: QR & Info -->
+                        <div class="card-body">
+                            <table class="body-table">
+                                <tr>
+                                    <td class="qr-col">
+                                        <div class="qr-frame">
+                                            <img src="{{ $item['qrDataUri'] }}" class="qr-img" alt="QR Code">
+                                        </div>
+                                        <div class="token-badge">{{ $item['phone']->qr_token }}</div>
+                                    </td>
+                                    <td class="info-col">
+                                        <div class="info-row">
+                                            <span class="label">Nama Pegawai:</span>
+                                            <span class="val-name">{{ $item['phone']->employee->full_name }}</span>
+                                        </div>
+                                        <div class="info-row">
+                                            <span class="label">NIP:</span>
+                                            <span class="val-nip">{{ $item['phone']->employee->nip }}</span>
+                                        </div>
+                                        <div class="info-row">
+                                            <span class="label">Unit Kerja:</span>
+                                            <span class="val-text">{{ $item['phone']->employee->unit }}</span>
+                                        </div>
+                                        <div class="info-row" style="margin-bottom: 0;">
+                                            <span class="label">Handphone:</span>
+                                            <span class="val-text">{{ $item['phone']->device_name }}</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Footer Strip -->
+                        <div class="card-footer">
+                            &#9733; WAJIB DIPINDAI DI POS P2U &#9733;
+                        </div>
                     </div>
-
-                    <table class="content-table">
-                        <tr>
-                            <td class="qr-col">
-                                <img src="{{ $item['qrDataUri'] }}" class="qr-img" alt="QR Code">
-                                <div class="token-text">{{ $item['phone']->qr_token }}</div>
-                            </td>
-                            <td class="info-col">
-                                <div class="info-group">
-                                    <span class="info-label">Pegawai:</span>
-                                    <span class="info-value">{{ Str::limit($item['phone']->employee->full_name, 22) }}</span>
-                                </div>
-
-                                <div class="info-group">
-                                    <span class="info-label">NIP:</span>
-                                    <span class="info-nip">{{ $item['phone']->employee->nip }}</span>
-                                </div>
-
-                                <div class="info-group">
-                                    <span class="info-label">Unit:</span>
-                                    <span class="info-value">{{ $item['phone']->employee->unit }}</span>
-                                </div>
-
-                                <div class="info-group">
-                                    <span class="info-label">HP:</span>
-                                    <span class="info-value">{{ Str::limit($item['phone']->device_name, 22) }}</span>
-                                </div>
-
-                                <div class="footer-note">
-                                    Scan Pos P2U
-                                </div>
-                            </td>
-                        </tr>
-                    </table>
                 </div>
             </div>
 
@@ -167,8 +258,8 @@
                 <div class="clear"></div>
             @endif
 
-            @if ($loop->iteration % 21 == 0 && !$loop->last)
-                <div style="page-break-after: always;"></div>
+            @if ($loop->iteration % 15 == 0 && !$loop->last)
+                <div class="page-break"></div>
             @endif
         @endforeach
         <div class="clear"></div>
