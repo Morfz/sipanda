@@ -21,7 +21,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **7** | **Hardening, UAT & Paket Serah Terima Mandiri** | 🟢 Selesai | In-place upgrade, rollback, uninstall aman data, ProductionSeeder bersih, 8 UAT scenarios, paket serah terima mandiri |
 | **R1** | **Kebijakan Tanpa Akun Pegawai di MVP** | 🟢 Selesai | Hapus role pegawai dari login/seeder, command artisan deactivate, tes penolakan 403/422 |
 | **R2** | **Penghapusan & Pengarsipan Cerdas Akun** | 🟢 Selesai | Soft delete vs force delete berbasis riwayat, proteksi admin terakhir, terminasi sesi, 13 tes |
-| **R4** | **Pembaruan Dependensi & Migrasi Laravel 12 LTS** | 🟢 Selesai | Upgrade Livewire 3.8.11, Laravel 12.70.2, pengerasan bundel Windows --no-dev, 0 advisory |
+| **R4** | **Pembaruan Dependensi & Migrasi Laravel 12** | 🟢 Selesai | Upgrade Livewire 3.8.11, Laravel 12.70.2, pengerasan bundel Windows --no-dev, 0 advisory |
 
 *Keterangan Status:*
 - ⚪ Belum Dimulai / Menunggu Instruksi
@@ -601,20 +601,20 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 16. Rincian Perbaikan R4: Pembaruan Dependensi Rentan & Migrasi ke Laravel 12 LTS
+## 16. Rincian Perbaikan R4: Pembaruan Dependensi Rentan & Migrasi ke Laravel 12
 
 ### Latar Belakang & Analisis Keamanan (Bagian A):
 - **Laravel 11 EOL:** Laravel 11 mencapai End-of-Life perbaikan keamanan sejak 12 Maret 2026.
-- **Kerentanan Kritis Livewire v3:** Versi sebelumnya (3.5.0) memuat `CVE-2025-54068` (CVSS 9.8, Remote Code Execution tanpa autentikasi) serta `CVE-2024-47823` dan `CVE-2026-81887`.
-- **Kerentanan Framework:** `laravel/framework` v11 memuat 5 kerentanan termasuk `CVE-2026-114509` (kelemahan perbandingan tipe data token pada `TokenGuard` yang memungkinkan autentikasi bypass).
-- **Rekomendasi Target Framework:** Menetapkan Laravel 12 LTS (`^12.0` - rilis `v12.70.2`). Laravel 13 belum dapat diadopsi karena dependensi `spatie/laravel-backup` v9 dan `pestphp/pest-plugin-laravel` v3 memerlukan versi mayor baru yang merusak kompatibilitas. Laravel 12 LTS didukung penuh oleh seluruh paket dan menerima patch keamanan resmi hingga **24 Februari 2027**.
+- **Kerentanan Kritis Livewire v3:** Versi sebelumnya (3.5.0) memuat `CVE-2025-54068` (CVSS 9.8, Remote Code Execution tanpa autentikasi) serta `CVE-2024-47823` (RCE upload file, fix di 3.5.2) dan `CVE-2026-81887` (DOM XSS, fix di 3.8.3).
+- **Kerentanan Framework:** `laravel/framework` v11 memuat 5 kerentanan termasuk `CVE-2026-114509` (kelemahan perbandingan tipe data token pada `TokenGuard` yang tidak berdampak langsung pada SPION karena SPION menggunakan guard session dan SQLite).
+- **Rekomendasi Target Framework:** Menetapkan Laravel 12 (`^12.0` - rilis `v12.70.2`). Laravel tidak lagi memiliki rilis LTS sejak versi 6; patch keamanan Laravel 12 berlaku hingga **24 Februari 2027**. Laravel 13 belum dapat diadopsi karena dependensi `spatie/laravel-backup` v9 dan `pestphp/pest-plugin-laravel` v3 memerlukan versi mayor baru yang merusak kompatibilitas. Jika serah terima dilakukan di Laravel 12, tenggat naik ke Laravel 13 disepakati tertulis dengan pemilik proposal.
 
 ### Tindakan Pengerjaan (Bagian B):
 - [x] **Pembaruan Livewire & PHPUnit (B.1):**
   - Menaikkan `livewire/livewire` ke `^3.6.4` (terpasang `3.8.11`).
   - Menaikkan `pestphp/pest` ke `^3.8.2` dan `phpunit/phpunit` ke `11.5.56`.
   - Seluruh 164 pengujian lulus. Commit terpisah: `0147356`.
-- [x] **Migrasi ke Laravel 12 LTS (B.2):**
+- [x] **Migrasi ke Laravel 12 (B.2):**
   - Menaikkan `laravel/framework` ke `^12.0` (terpasang `12.70.2`).
   - Menaikkan `pestphp/pest-plugin-laravel` ke `^3.2.0` dan menyertakan `symfony/polyfill-php84: v1.43.0`.
   - Seluruh 164 pengujian fitur/unit lulus 100%. Commit terpisah: `e343c86`.

@@ -464,16 +464,17 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ---
 
-### D-026: Pembaruan Dependensi Rentan & Migrasi Keluar dari Laravel 11 EOL ke Laravel 12 LTS (Perbaikan R4)
+### D-026: Pembaruan Dependensi Rentan & Migrasi Keluar dari Laravel 11 EOL ke Laravel 12 (Perbaikan R4)
 - **Tanggal:** 2026-10-31
 - **Status:** Disetujui PM & Diimplementasikan (Perbaikan R4)
 - **Sumber Brief:** Bagian 3.1, Catatan PM (31 Okt 2026), Prompt Perbaikan R4
 - **Keputusan:**
-  1. **Pembaruan Livewire ke 3.8.11:** Menutup kerentanan kritis `CVE-2025-54068` (CVSS 9.8, Remote Code Execution tanpa autentikasi), `CVE-2024-47823`, dan `CVE-2026-81887`.
+  1. **Pembaruan Livewire ke 3.8.11:** Menutup kerentanan kritis `CVE-2025-54068` (CVSS 9.8, Remote Code Execution tanpa autentikasi), `CVE-2024-47823` (RCE pada file upload, diperbaiki di 3.5.2), dan `CVE-2026-81887` (XSS DOM di 3.8.2).
   2. **Pembaruan PHPUnit ke 11.5.56:** Menutup kerentanan `CVE-2026-24765` pada dependensi pengujian.
-  3. **Pemilihan dan Migrasi ke Laravel 12 LTS (`^12.0` - Terpasang v12.70.2):**
-     - **Analisis Laravel 13 vs 12:** Laravel 13 dipertimbangkan, namun dependensi inti `spatie/laravel-backup` (v9.x terkunci ke `illuminate/* ^10.10|^11.0|^12.0`) dan `pestphp/pest-plugin-laravel` (v3 terkunci ke `^11.39|^12.9`) belum mendukung Laravel 13 pada versi major terpasang. Migrasi ke Laravel 13 memerlukan *breaking major upgrade* yang berisiko merusak stabilitas sistem.
-     - **Rekomendasi Laravel 12 LTS:** Laravel 12 didukung 100% oleh seluruh paket proyek (`spatie/laravel-activitylog`, `spatie/laravel-permission`, `spatie/laravel-backup`, `maatwebsite/excel`, `barryvdh/laravel-dompdf`, `simplesoftwareio/simple-qrcode`), kompatibel dengan PHP 8.3, menyelesaikan 5 kerentanan keamanan pada `laravel/framework` (termasuk bypass token `CVE-2026-114509`), dan menerima perbaikan keamanan resmi hingga **24 Februari 2027**.
+  3. **Pemilihan dan Migrasi ke Laravel 12 (`^12.0` - Terpasang v12.70.2):**
+     - **Catatan Versi & Siklus Dukungan:** Laravel tidak lagi memiliki rilis LTS sejak versi 6. Laravel 12 hanya menerima patch perbaikan keamanan hingga **24 Februari 2027**. Jika serah terima dilakukan di Laravel 12, tenggat migrasi ke Laravel 13 wajib disepakati tertulis dengan pemilik proposal.
+     - **Analisis Laravel 13 vs 12:** Laravel 13 dipertimbangkan, namun dependensi `spatie/laravel-backup` (v9.x terkunci ke `illuminate/* ^10.10|^11.0|^12.0`) dan `pestphp/pest-plugin-laravel` (v3 terkunci ke `^11.39|^12.9`) belum mendukung Laravel 13 pada versi major terpasang.
+     - **Stabilitas Laravel 12:** Laravel 12 didukung 100% oleh seluruh paket proyek (`spatie/laravel-activitylog`, `spatie/laravel-permission`, `spatie/laravel-backup`, `maatwebsite/excel`, `barryvdh/laravel-dompdf`, `simplesoftwareio/simple-qrcode`), kompatibel dengan PHP 8.3, menyelesaikan 5 kerentanan keamanan pada `laravel/framework` (termasuk `CVE-2026-114509`), dan memberikan stabilitas operasional hingga tenggat 24 Februari 2027.
   4. **Pengerasan Build Bundel Windows (`deploy/windows/build-installer.ps1`):**
      - Proses perakitan bundel installer Windows mewajibkan eksekusi `composer install --no-dev --optimize-autoloader`.
      - Skrip secara eksplisit memvalidasi dan membersihkan pustaka pengujian dev (`phpunit`, `pestphp`, `mockery`, `fakerphp`, `filp`) sehingga **tidak ikut dibundel** ke dalam berkas instalasi produksi.
