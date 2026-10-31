@@ -126,6 +126,19 @@ Assert-Test "Skrip spion-setup.iss mengimplementasikan konfirmasi penghapusan da
     ($issContent -match "CurUninstallStepChanged") -and ($issContent -match "PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA")
 }
 
+# 5. Uji Keamanan dan Sanitasi Bundel Produksi (R4)
+Write-Host "5. Menguji skrip build-installer.ps1 (Keamanan dependensi produksi R4)..."
+Assert-Test "Skrip build-installer.ps1 memiliki sintaks PowerShell valid" {
+    $errors = $null
+    [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\build-installer.ps1", [ref]$null, [ref]$errors) | Out-Null
+    $errors.Count -eq 0
+}
+
+Assert-Test "Skrip build-installer.ps1 menegakkan composer install --no-dev --optimize-autoloader dan mengisolasi phpunit/pest" {
+    $buildContent = Get-Content "$scriptsDir\build-installer.ps1" -Raw
+    ($buildContent -match "--no-dev") -and ($buildContent -match "--optimize-autoloader") -and ($buildContent -match "phpunit") -and ($buildContent -match "pestphp")
+}
+
 # Bersihkan direktori tes sementara
 Remove-Item -Path $tempTestDir -Recurse -Force -ErrorAction SilentlyContinue
 

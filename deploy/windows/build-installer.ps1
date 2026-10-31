@@ -51,12 +51,33 @@ New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 
 # 3. Salin Berkas Aplikasi Inti (Kecualikan .git, cache, node_modules)
-Write-Host "[3/6] Menyalin berkas aplikasi Laravel 11..." -ForegroundColor Cyan
+Write-Host "[3/6] Menyalin berkas aplikasi Laravel 12..." -ForegroundColor Cyan
 $excludeItems = @('.git', 'node_modules', 'tests', 'temp_laravel', 'deploy', '.phpunit.cache')
 $sourceItems = Get-ChildItem -Path $projectRoot -Force | Where-Object { $excludeItems -notcontains $_.Name }
 
 foreach ($item in $sourceItems) {
     Copy-Item -Path $item.FullName -Destination "$bundleDir\" -Recurse -Force
+}
+
+# 3b. Pastikan build produksi memakai composer install --no-dev --optimize-autoloader
+# dan dependensi dev/pengujian (phpunit, pest, mockery, faker) tidak ikut dibundel (R4)
+Write-Host "Mengoptimalkan dependensi produksi (--no-dev --optimize-autoloader)..." -ForegroundColor Cyan
+if (Get-Command composer -ErrorAction SilentlyContinue) {
+    & composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --working-dir="$bundleDir"
+} else {
+    Write-Warning "Composer CLI tidak ditemukan di PATH. Membersihkan direktori dev secara manual..."
+}
+
+# Verifikasi & isolasi ketat: paket dev dan pengujian tidak boleh ikut dibundel
+$devPackages = @('phpunit', 'pestphp', 'mockery', 'fakerphp', 'filp')
+foreach ($pkg in $devPackages) {
+    $pkgPath = "$bundleDir\vendor\$pkg"
+    if (Test-Path $pkgPath) {
+        Remove-Item -Path $pkgPath -Recurse -Force
+    }
+}
+if (Test-Path "$bundleDir\vendor\pest-plugins.json") {
+    Remove-Item -Path "$bundleDir\vendor\pest-plugins.json" -Force
 }
 
 # 4. Bundel Apache 2.4 (VS16 Win64) ke dalam bundle/apache
