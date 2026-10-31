@@ -247,6 +247,8 @@ Karena biaya masih bisa bertambah, fitur P2/P3 dan setiap permintaan di luar bri
 
 **Alternatif stack tidak dianjurkan:** rencana pemasang offline (Bagian 9A) dibangun di atas Laravel + SQLite. Jika agen pembuat mengusulkan stack lain, jelaskan dampaknya terhadap pemasang dan tunggu persetujuan PM.
 
+> **Catatan PM (hasil QA, 31 Okt 2026):** Laravel 11 tidak lagi menerima patch keamanan sejak 12 Maret 2026, dan Livewire v3 di bawah 3.6.4 memuat CVE-2025-54068 (eksekusi kode jarak jauh tanpa autentikasi). Target: **Laravel 13** (PHP 8.3 memenuhi syarat) dengan **Livewire ≥ 3.6.4**, bergantung pada kompatibilitas paket (lihat prompt R4). Foto pegawai adalah data pribadi: disimpan di disk **private** dan disajikan lewat rute berotorisasi, bukan lewat `/storage`. Otorisasi harus diperiksa **di dalam setiap aksi Livewire**, bukan hanya di rute.
+
 ### 3.2 Barcode scanner (penting)
 
 Scanner USB umumnya berperilaku seperti **keyboard (HID keyboard-wedge)**: membaca kode lalu "mengetik" ke input yang sedang fokus dan menekan Enter. Maka:
@@ -341,9 +343,10 @@ Saat QR dipindai di layar scan:
 
 ### M3 — Registrasi HP + QR
 - Admin menambah HP untuk pegawai; status awal `pending` → admin menyetujui → `approved` (QR aktif).
-- Cetak **stiker QR** (PDF ukuran kecil, berisi QR + nama + NIP) dan **cetak massal**.
+- Cetak **stiker QR** sebagai PDF **satu halaman** berukuran **90 × 55 mm** (QR 28 × 28 mm) dan **cetak massal** A4 (2 kolom × 5 baris, garis potong tipis). Isi: QR, kode token, nama, NIP, unit kerja, merek/model/warna HP. Desain beraksen **biru tua `#002060`** dan **emas `#F8A800`** (diambil dari infografis SOP proposal): pita judul biru tua berteks putih, garis aksen emas, pita kaki biru tua berisi "Wajib dipindai di Pos P2U saat keluar/masuk". **QR selalu hitam di atas latar putih polos dengan zona tenang ≥ 2 mm, tidak boleh di atas warna.** Ukuran dan warna dibaca dari `config/spion.php`; logo instansi opsional dari pengaturan.
 - Cabut/ganti QR (token baru, token lama tidak berlaku).
 - ✅ QR hanya aktif jika `approved`; batas HP per pegawai ditegakkan; PDF stiker bisa dicetak A4 beberapa per lembar.
+- ✅ Stiker tunggal selalu **1 halaman**, juga untuk nama, unit, dan perangkat yang sangat panjang (diuji otomatis). Dicetak pada ukuran sebenarnya (100%), QR terbaca oleh **scanner yang dipakai di P2U** (diuji user).
 
 ### M4 — Layar Scan P2U
 - Sesuai Bagian 5. Hanya role `petugas_p2u`, `admin_spion`, `super_admin`.

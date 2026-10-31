@@ -19,6 +19,9 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **5** | **Dashboard & Validasi Harian Ka.KPLP** | 🟢 Selesai | Dashboard polling, grafik Chart.js offline, validasi harian pengunci log |
 | **6** | **Backup Otomatis, Status Sistem (M10), Audit (M9), Laporan (M8)** | 🟢 Selesai | M10 Diagnosa traffic light, backup/restore ZIP mandiri, audit trail Spatie, laporan DomPDF/Excel, pengaturan instansi |
 | **7** | **Hardening, UAT & Paket Serah Terima Mandiri** | 🟢 Selesai | In-place upgrade, rollback, uninstall aman data, ProductionSeeder bersih, 8 UAT scenarios, paket serah terima mandiri |
+| **R1** | **Kebijakan Tanpa Akun Pegawai di MVP** | 🟢 Selesai | Hapus role pegawai dari login/seeder, command artisan deactivate, tes penolakan 403/422 |
+| **R2** | **Penghapusan & Pengarsipan Cerdas Akun** | 🟢 Selesai | Soft delete vs force delete berbasis riwayat, proteksi admin terakhir, terminasi sesi, 13 tes |
+| **R4** | **Pembaruan Dependensi & Migrasi Laravel 12 LTS** | 🟢 Selesai | Upgrade Livewire 3.8.11, Laravel 12.70.2, pengerasan bundel Windows --no-dev, 0 advisory |
 
 *Keterangan Status:*
 - ⚪ Belum Dimulai / Menunggu Instruksi
@@ -595,3 +598,33 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
   # 4. Bangun installer Windows offline mandiri
   powershell -ExecutionPolicy Bypass -File deploy\windows\build-installer.ps1
   ```
+
+---
+
+## 16. Rincian Perbaikan R4: Pembaruan Dependensi Rentan & Migrasi ke Laravel 12 LTS
+
+### Latar Belakang & Analisis Keamanan (Bagian A):
+- **Laravel 11 EOL:** Laravel 11 mencapai End-of-Life perbaikan keamanan sejak 12 Maret 2026.
+- **Kerentanan Kritis Livewire v3:** Versi sebelumnya (3.5.0) memuat `CVE-2025-54068` (CVSS 9.8, Remote Code Execution tanpa autentikasi) serta `CVE-2024-47823` dan `CVE-2026-81887`.
+- **Kerentanan Framework:** `laravel/framework` v11 memuat 5 kerentanan termasuk `CVE-2026-114509` (kelemahan perbandingan tipe data token pada `TokenGuard` yang memungkinkan autentikasi bypass).
+- **Rekomendasi Target Framework:** Menetapkan Laravel 12 LTS (`^12.0` - rilis `v12.70.2`). Laravel 13 belum dapat diadopsi karena dependensi `spatie/laravel-backup` v9 dan `pestphp/pest-plugin-laravel` v3 memerlukan versi mayor baru yang merusak kompatibilitas. Laravel 12 LTS didukung penuh oleh seluruh paket dan menerima patch keamanan resmi hingga **24 Februari 2027**.
+
+### Tindakan Pengerjaan (Bagian B):
+- [x] **Pembaruan Livewire & PHPUnit (B.1):**
+  - Menaikkan `livewire/livewire` ke `^3.6.4` (terpasang `3.8.11`).
+  - Menaikkan `pestphp/pest` ke `^3.8.2` dan `phpunit/phpunit` ke `11.5.56`.
+  - Seluruh 164 pengujian lulus. Commit terpisah: `0147356`.
+- [x] **Migrasi ke Laravel 12 LTS (B.2):**
+  - Menaikkan `laravel/framework` ke `^12.0` (terpasang `12.70.2`).
+  - Menaikkan `pestphp/pest-plugin-laravel` ke `^3.2.0` dan menyertakan `symfony/polyfill-php84: v1.43.0`.
+  - Seluruh 164 pengujian fitur/unit lulus 100%. Commit terpisah: `e343c86`.
+- [x] **Pengerasan Build Bundel Windows (`build-installer.ps1`) (B.3):**
+  - Menegakkan `composer install --no-dev --optimize-autoloader` pada direktori bundel instalasi.
+  - Memvalidasi dan membersihkan direktori dependensi pengujian (`phpunit`, `pestphp`, `mockery`, `fakerphp`, `filp`) agar tidak terbawa ke rilis produksi offline.
+  - Menambahkan pengujian otomatis pada `deploy/windows/tests/Deployment.Tests.ps1` (14/14 lulus). Commit terpisah: `fa4534b`.
+- [x] **Audit Ulang Keamanan Dependensi (B.4):**
+  - Eksekusi `composer audit` menghasilkan: **0 vulnerability advisories** (bersih total dari kerentanan).
+- [x] **Verifikasi Akhir & Dokumentasi (B.5):**
+  - `php artisan test`: 164 passed (808 assertions).
+  - `Deployment.Tests.ps1`: 14 passed (0 failed).
+  - Keputusan teknis dicatat pada `docs/DECISIONS.md` (D-026) dan disinkronkan di `docs/CONVENTIONS.md`.
