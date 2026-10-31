@@ -225,10 +225,14 @@
                 <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                     <tr>
                         <th class="w-10 px-4 py-3.5 text-center">
+                            @php
+                                $canSelect = empty($filterStatus) || $filterStatus === 'approved';
+                            @endphp
                             <input type="checkbox" 
                                    wire:model.live="selectAll" 
-                                   title="Pilih semua HP berstatus Disetujui di halaman/kueri ini"
-                                   class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+                                   @disabled(!$canSelect)
+                                   title="{{ $canSelect ? 'Pilih semua HP berstatus Disetujui di halaman/kueri ini' : 'Seleksi stiker massal hanya berlaku untuk status Disetujui' }}"
+                                   class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
                         </th>
                         <th class="px-5 py-3.5">Pegawai Pemilik</th>
                         <th class="px-5 py-3.5">Perangkat Handphone</th>

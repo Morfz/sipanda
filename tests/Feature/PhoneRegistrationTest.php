@@ -379,6 +379,24 @@ test('cetak massal stiker pdf kertas A4 berhasil menghasilkan dokumen PDF', func
     $responseFiltered = $this->actingAs($admin)->get(route('phones.stickers.mass', ['ids' => $phone->id]));
     $responseFiltered->assertOk();
     $responseFiltered->assertHeader('content-type', 'application/pdf');
+
+    // Uji dengan parameter ids tidak valid / non-numeric / tidak ada di DB (T-06)
+    $responseInvalid = $this->actingAs($admin)->get(route('phones.stickers.mass', ['ids' => 'abc,null,999999']));
+    $responseInvalid->assertRedirect();
+    $responseInvalid->assertSessionHas('error');
+
+    // Uji bahwa HP berstatus PENDING tidak dapat dicetak lewat ids massal
+    $phonePending = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Oppo',
+        'model' => 'A78',
+        'color' => 'Hitam',
+        'qr_token' => 'SPION-PENDING01',
+        'status' => PhoneStatus::PENDING,
+    ]);
+    $responsePending = $this->actingAs($admin)->get(route('phones.stickers.mass', ['ids' => $phonePending->id]));
+    $responsePending->assertRedirect();
+    $responsePending->assertSessionHas('error');
 });
 
 test('komponen livewire registrasi hp mendukung seleksi checkbox stiker', function () {
@@ -424,7 +442,11 @@ test('komponen livewire registrasi hp mendukung seleksi checkbox stiker', functi
         ->assertCount('selectedPhones', 0)
         ->assertDontSee('Handphone Terpilih')
         ->set('selectedPhones', [(string)$phoneApproved1->id])
-        ->assertSee('1 Handphone Terpilih');
+        ->assertSee('1 Handphone Terpilih')
+        ->set('filterStatus', 'pending')
+        ->assertCount('selectedPhones', 0)
+        ->set('selectAll', true)
+        ->assertCount('selectedPhones', 0);
 });
 
 test('admin dapat menghapus hp menggunakan soft delete', function () {

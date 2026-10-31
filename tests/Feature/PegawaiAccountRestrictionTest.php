@@ -236,7 +236,7 @@ test('akun yang tersangkut dengan sesi pegawai otomatis dibersihkan saat mengaks
     $this->assertGuest();
 });
 
-test('akun yang ber-role pegawai dapat melakukan logout via post maupun get', function () {
+test('akun yang ber-role pegawai dapat melakukan logout via post dan rute get logout tidak tersedia demi keamanan csrf', function () {
     $legacyPegawai = User::create([
         'name' => 'Pegawai Ingin Keluar',
         'email' => 'keluar_pegawai@spion.local',
@@ -250,9 +250,8 @@ test('akun yang ber-role pegawai dapat melakukan logout via post maupun get', fu
     $this->actingAs($legacyPegawai)->post('/logout')->assertRedirect(route('login'));
     $this->assertGuest();
 
-    // Logout via GET berhasil dan diarahkan ke login
-    $this->actingAs($legacyPegawai)->get('/logout')->assertRedirect(route('login'));
-    $this->assertGuest();
+    // Rute GET logout tidak tersedia (menolak akses non-POST demi proteksi CSRF)
+    $this->actingAs($legacyPegawai)->get('/logout')->assertStatus(405);
 });
 
 /*

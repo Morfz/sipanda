@@ -361,6 +361,13 @@ class Index extends Component
     public function updatedSelectAll($value): void
     {
         if ($value) {
+            // Jika filterStatus aktif dan bukan 'approved', batalkan seleksi massal
+            if (!empty($this->filterStatus) && $this->filterStatus !== 'approved') {
+                $this->selectedPhones = [];
+                $this->selectAll = false;
+                return;
+            }
+
             $query = Phone::query()->approved();
             if (!empty($this->filterUnit)) {
                 $query->whereHas('employee', fn ($q) => $q->where('unit', $this->filterUnit));
@@ -376,6 +383,11 @@ class Index extends Component
 
     public function updatedSelectedPhones(): void
     {
+        if (!empty($this->filterStatus) && $this->filterStatus !== 'approved') {
+            $this->selectAll = false;
+            return;
+        }
+
         $approvedCount = Phone::query()->approved()
             ->when(!empty($this->filterUnit), fn($q) => $q->whereHas('employee', fn($sq) => $sq->where('unit', $this->filterUnit)))
             ->when(!empty($this->search), fn($q) => $q->search($this->search))

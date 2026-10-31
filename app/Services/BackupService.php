@@ -301,7 +301,10 @@ class BackupService
 
                     $tables = DB::select("SELECT name FROM backup_source.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';");
                     foreach ($tables as $t) {
-                        $tblName = $t->name;
+                        $tblName = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $t->name);
+                        if (empty($tblName)) {
+                            continue;
+                        }
                         try {
                             DB::statement("DELETE FROM \"{$tblName}\";");
                             DB::statement("INSERT INTO \"{$tblName}\" SELECT * FROM backup_source.\"{$tblName}\";");
@@ -446,6 +449,25 @@ class BackupService
 
             File::put($tempFolder . DIRECTORY_SEPARATOR . 'system-info.txt', $systemInfoContent);
 
+            // Fungsi helper sanitasi log komprehensif (UU PDP No. 27 Tahun 2022)
+            $sanitizeLogLine = function (string $line): string {
+                // 1. Format URL / query string / key=value
+                $line = preg_replace('/(password|token|secret|key|authorization)=([^\s&]+)/i', '$1=***DISANITASI***', $line);
+                $line = preg_replace('/(APP_KEY)=([^\s&]+)/i', '$1=base64:***DISANITASI***', $line);
+
+                // 2. Format JSON ("key": "value" atau 'key': 'value')
+                $line = preg_replace('/"(password|token|secret|key|authorization)"\s*:\s*"[^"]*"/i', '"$1": "***DISANITASI***"', $line);
+                $line = preg_replace('/"(APP_KEY)"\s*:\s*"[^"]*"/i', '"$1": "base64:***DISANITASI***"', $line);
+
+                // 3. Format Array PHP ('key' => 'value' atau "key" => "value")
+                $line = preg_replace('/([\'"])(password|token|secret|key|authorization)\1\s*=>\s*([\'"])[^\3]*?\3/i', '\'$2\' => \'***DISANITASI***\'', $line);
+
+                // 4. Format Authorization Bearer header
+                $line = preg_replace('/Bearer\s+[A-Za-z0-9_\.\-\|]+/i', 'Bearer ***DISANITASI***', $line);
+
+                return $line;
+            };
+
             // 2. Berkas Log Kesalahan Terfilter (laravel.log sanitasi)
             $laravelLog = storage_path('logs/laravel.log');
             if (File::exists($laravelLog)) {
@@ -453,20 +475,17 @@ class BackupService
                 $lastLines = array_slice($lines, -400); // 400 baris terakhir
 
                 // Sanitasi kata sandi, token, dan kunci rahasia
-                $sanitized = array_map(function ($line) {
-                    $line = preg_replace('/(password|token|secret|key|authorization)=([^\s&]+)/i', '$1=***DISANITASI***', $line);
-                    $line = preg_replace('/(APP_KEY)=([^\s&]+)/i', '$1=base64:***DISANITASI***', $line);
-                    return $line;
-                }, $lastLines);
+                $sanitized = array_map($sanitizeLogLine, $lastLines);
 
                 File::put($tempFolder . DIRECTORY_SEPARATOR . 'laravel-error.log', implode("\n", $sanitized));
             }
 
-            // 3. Salin service.log jika ada
+            // 3. Salin service.log jika ada (dengan sanitasi)
             $serviceLog = base_path('deploy/windows/service.log');
             if (File::exists($serviceLog)) {
                 $serviceLines = array_slice(file($serviceLog, FILE_IGNORE_NEW_LINES), -200);
-                File::put($tempFolder . DIRECTORY_SEPARATOR . 'service.log', implode("\n", $serviceLines));
+                $sanitizedService = array_map($sanitizeLogLine, $serviceLines);
+                File::put($tempFolder . DIRECTORY_SEPARATOR . 'service.log', implode("\n", $sanitizedService));
             }
 
             // Bungkus ke dalam ZIP arsip

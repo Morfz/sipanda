@@ -21,7 +21,7 @@ class EnsureNotPegawai
     {
         if ($request->user() && $request->user()->hasRole(UserRole::PEGAWAI->value)) {
             // Jika pengguna mengakses rute login atau logout, bersihkan sesi secara otomatis
-            if ($request->routeIs('login') || $request->is('login') || $request->routeIs('logout') || $request->is('logout') || $request->routeIs('logout.get')) {
+            if ($request->routeIs('login') || $request->is('login') || $request->routeIs('logout') || $request->is('logout')) {
                 Auth::guard('web')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();

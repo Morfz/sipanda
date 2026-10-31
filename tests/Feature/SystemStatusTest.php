@@ -84,6 +84,14 @@ test('berkas diagnosa mandiri M10 yang dihasilkan bebas dari data pribadi pegawa
         'is_active' => true,
     ]);
 
+    // Tulis baris log dengan format JSON, array, bearer, dan query string untuk menguji sanitasi log
+    $logPath = storage_path('logs/laravel.log');
+    File::ensureDirectoryExists(dirname($logPath));
+    File::append($logPath, "\n[2026-10-31 09:00:00] local.INFO: Test log key=val: password=RahasiaSuper123&token=xyz987\n");
+    File::append($logPath, "[2026-10-31 09:00:01] local.INFO: Test log json: {\"password\": \"RahasiaJSON456\", \"token\": \"tok789\"}\n");
+    File::append($logPath, "[2026-10-31 09:00:02] local.INFO: Test log array: ['password' => 'RahasiaArray', 'secret' => 'Sec123']\n");
+    File::append($logPath, "[2026-10-31 09:00:03] local.INFO: Test log bearer: Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\n");
+
     $backupService = app(BackupService::class);
     $zipPath = $backupService->createDiagnosticZip();
 
@@ -105,6 +113,17 @@ test('berkas diagnosa mandiri M10 yang dihasilkan bebas dari data pribadi pegawa
     expect($systemInfo)->not->toContain('Data Rahasia Pegawai Contoh');
     expect($systemInfo)->not->toContain('199999999999999999');
     expect($systemInfo)->not->toContain('081299999999');
+
+    // Verifikasi sanitasi pada laravel-error.log
+    $errorLogContent = $zip->getFromName('laravel-error.log');
+    if ($errorLogContent !== false) {
+        expect($errorLogContent)->not->toContain('RahasiaSuper123');
+        expect($errorLogContent)->not->toContain('RahasiaJSON456');
+        expect($errorLogContent)->not->toContain('RahasiaArray');
+        expect($errorLogContent)->not->toContain('Sec123');
+        expect($errorLogContent)->not->toContain('eyJhbGciOi');
+        expect($errorLogContent)->toContain('***DISANITASI***');
+    }
 
     $zip->close();
 
