@@ -12,12 +12,18 @@ Define PORT @@PORT@@
 ServerRoot "${SRVROOT}"
 Listen ${PORT}
 
-# Module Loader
-LoadModule access_compat_module modules/mod_access_compat.so
-LoadModule actions_module modules/mod_actions.so
+# PENGUATAN KEAMANAN SERVER (Security Hardening)
+ServerTokens Prod
+ServerSignature Off
+TraceEnable Off
+ServerName localhost
+
+# Module Loader (Hanya modul esensial; modul non-esensial dinonaktifkan)
+# LoadModule access_compat_module modules/mod_access_compat.so (Dinonaktifkan: Gunakan Require 2.4 murni)
+# LoadModule actions_module modules/mod_actions.so (Dinonaktifkan: Tidak diperlukan)
 LoadModule alias_module modules/mod_alias.so
 LoadModule allowmethods_module modules/mod_allowmethods.so
-LoadModule asis_module modules/mod_asis.so
+# LoadModule asis_module modules/mod_asis.so (Dinonaktifkan: Tidak diperlukan)
 LoadModule auth_basic_module modules/mod_auth_basic.so
 LoadModule authn_core_module modules/mod_authn_core.so
 LoadModule authn_file_module modules/mod_authn_file.so
@@ -25,11 +31,11 @@ LoadModule authz_core_module modules/mod_authz_core.so
 LoadModule authz_groupfile_module modules/mod_authz_groupfile.so
 LoadModule authz_host_module modules/mod_authz_host.so
 LoadModule authz_user_module modules/mod_authz_user.so
-LoadModule autoindex_module modules/mod_autoindex.so
+# LoadModule autoindex_module modules/mod_autoindex.so (Dinonaktifkan: Cegah listing direktori)
 LoadModule dir_module modules/mod_dir.so
 LoadModule env_module modules/mod_env.so
 LoadModule headers_module modules/mod_headers.so
-LoadModule isapi_module modules/mod_isapi.so
+# LoadModule isapi_module modules/mod_isapi.so (Dinonaktifkan: Tidak diperlukan)
 LoadModule log_config_module modules/mod_log_config.so
 LoadModule mime_module modules/mod_mime.so
 LoadModule negotiation_module modules/mod_negotiation.so
@@ -43,22 +49,29 @@ PHPIniDir "${PHP_DIR}"
     SetHandler application/x-httpd-php
 </FilesMatch>
 
-# Server Identity
-ServerName 127.0.0.1:${PORT}
-
-# KEAMANAN: Blokir seluruh akses file di luar direktori yang diizinkan secara eksplisit
+# KEAMANAN: Blokir seluruh akses berkas di luar direktori yang diizinkan secara eksplisit
 <Directory />
     AllowOverride None
     Require all denied
+    Options -Indexes
 </Directory>
 
-# Direktori Utama Aplikasi (Laravel 11 public folder)
+# Direktori Utama Aplikasi (Laravel public folder)
 DocumentRoot "${APP_DIR}/public"
 <Directory "${APP_DIR}/public">
     Options -Indexes +FollowSymLinks
     AllowOverride All
     Require all granted
 </Directory>
+
+# Perlindungan Berkas Sensitif & Basis Data SQLite (.env, *.sqlite, storage, vendor, database)
+<FilesMatch "^\.|\.(env|sqlite|sqlite-wal|sqlite-shm|log|md|iss|bak|sql|lock)$">
+    Require all denied
+</FilesMatch>
+
+<DirectoryMatch "^.*/(vendor|storage|database)/">
+    Require all denied
+</DirectoryMatch>
 
 <IfModule dir_module>
     DirectoryIndex index.php index.html

@@ -142,6 +142,23 @@ Assert-Test "Template httpd.conf dan php.ini-production tersedia" {
     (Test-Path "$scriptsDir\conf\httpd.conf.template") -and (Test-Path "$scriptsDir\conf\php.ini-production")
 }
 
+Assert-Test "Pengerasan Apache: httpd.conf.template mengonfigurasi ServerTokens Prod, ServerSignature Off, TraceEnable Off, Options -Indexes, dan ServerName localhost" {
+    $c = Get-Content "$scriptsDir\conf\httpd.conf.template" -Raw
+    ($c -match "ServerTokens Prod") -and
+    ($c -match "ServerSignature Off") -and
+    ($c -match "TraceEnable Off") -and
+    ($c -match "ServerName localhost") -and
+    ($c -match "Options -Indexes") -and
+    ($c -match "# LoadModule autoindex_module")
+}
+
+Assert-Test "Pengerasan Apache: httpd.conf.template memblokir berkas sensitif (.env, sqlite, vendor, storage, database)" {
+    $c = Get-Content "$scriptsDir\conf\httpd.conf.template" -Raw
+    ($c -match "env\|sqlite") -and
+    ($c -match "vendor\|storage\|database") -and
+    ($c -match "Require all denied")
+}
+
 Assert-Test "Skrip spion-setup.iss mengonfigurasi layanan SPION-Web dan Task Scheduler" {
     $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
     ($issContent -match "SPION-Web") -and ($issContent -match "SPION-Scheduler") -and ($issContent -match "password-file")
