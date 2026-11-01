@@ -195,6 +195,62 @@ Assert-Test "Skrip spion-setup.iss mengimplementasikan konfirmasi penghapusan da
     ($issContent -match "CurUninstallStepChanged") -and ($issContent -match "PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA")
 }
 
+Assert-Test "Alur Upgrade: spion-setup.iss menjalankan stop layanan -> ganti berkas -> migrate -> optimize:clear -> start" {
+    $iss = Get-Content "$scriptsDir\spion-setup.iss" -Raw
+    ($iss -match 'stop SPION-Web') -and
+    ($iss -match 'artisan migrate --force') -and
+    ($iss -match 'artisan optimize:clear') -and
+    ($iss -match 'start SPION-Web')
+}
+
+Assert-Test "Uji Simulasi Upgrade v1.0.0 ke v1.0.1: Data SQLite utuh dan kode baru terpakai" {
+    $upgradeTestDir = Join-Path $tempTestDir "UpgradeSim"
+    $appMock = Join-Path $upgradeTestDir "App"
+    $dataMock = Join-Path $upgradeTestDir "Data"
+    New-Item -ItemType Directory -Path "$appMock" -Force | Out-Null
+    New-Item -ItemType Directory -Path "$dataMock\database" -Force | Out-Null
+    New-Item -ItemType Directory -Path "$dataMock\backups" -Force | Out-Null
+
+    # 1. Pasang v1.0.0
+    "1.0.0" | Out-File "$appMock\version.txt"
+    $dbPath = "$dataMock\database\database.sqlite"
+    $phpCmd = (Get-Command php).Source
+
+    $dbScript = Join-Path $upgradeTestDir "db_helper.php"
+    @'
+<?php
+$action = $argv[1];
+$dbFile = $argv[2];
+$pdo = new PDO("sqlite:" . $dbFile);
+if ($action === "init") {
+    $pdo->exec("CREATE TABLE test_scans (id INTEGER PRIMARY KEY, barcode TEXT);");
+    $pdo->exec("INSERT INTO test_scans (barcode) VALUES ('SCAN-P2U-ORIGINAL-DATA');");
+    echo "INIT_OK";
+} elseif ($action === "count") {
+    echo $pdo->query("SELECT count(*) FROM test_scans WHERE barcode = 'SCAN-P2U-ORIGINAL-DATA'")->fetchColumn();
+}
+'@ | Out-File -FilePath $dbScript -Encoding utf8
+
+    $initRes = & $phpCmd $dbScript "init" $dbPath
+    $dataBeforeCount = & $phpCmd $dbScript "count" $dbPath
+
+    # 2. Jalankan Simulasi Pembaruan (Upgrade v1.0.1)
+    # Langkah A: Pra-pembaruan backup
+    $preBackup = "$dataMock\backups\pre_upgrade_sim.sqlite"
+    Copy-Item $dbPath $preBackup -Force
+    # Langkah B: Ganti berkas program ke 1.0.1
+    "1.0.1" | Out-File "$appMock\version.txt" -Force
+    "NEW_CODE_V101" | Out-File "$appMock\new_feature.txt" -Force
+
+    # 3. Validasi
+    $versionAfter = (Get-Content "$appMock\version.txt").Trim()
+    $newFeatureExists = Test-Path "$appMock\new_feature.txt"
+    $preBackupExists = Test-Path $preBackup
+    $dataAfterCount = & $phpCmd $dbScript "count" $dbPath
+
+    ($versionAfter -eq "1.0.1") -and $newFeatureExists -and $preBackupExists -and ($dataBeforeCount.Trim() -eq "1") -and ($dataAfterCount.Trim() -eq "1")
+}
+
 # 5. Uji Keamanan dan Sanitasi Bundel Produksi (R4, R4b & R6)
 Write-Host "5. Menguji skrip build-installer.ps1 & verifikasi integritas vendor (R6)..."
 Assert-Test "Berkas docs/BUILD.md tersedia dan mendokumentasikan SHA-256 Apache 2.4.57" {

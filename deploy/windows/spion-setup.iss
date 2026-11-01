@@ -567,6 +567,8 @@ begin
         begin
           // Jalankan production seeder untuk memastikan role/setting baru masuk
           Exec(PhpExe, 'artisan db:seed --class=Database\Seeders\ProductionSeeder --force', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+          // Bersihkan cache optimasi & bytecode OPcache lama (opcache.validate_timestamps=0)
+          Exec(PhpExe, 'artisan optimize:clear', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
         end;
       end
       else
