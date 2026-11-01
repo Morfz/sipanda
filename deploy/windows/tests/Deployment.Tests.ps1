@@ -157,8 +157,47 @@ Assert-Test "Skrip spion-setup.iss mengimplementasikan konfirmasi penghapusan da
     ($issContent -match "CurUninstallStepChanged") -and ($issContent -match "PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA")
 }
 
-# 5. Uji Keamanan dan Sanitasi Bundel Produksi (R4 & R4b)
-Write-Host "5. Menguji skrip build-installer.ps1 (Keamanan dependensi produksi R4b)..."
+# 5. Uji Keamanan dan Sanitasi Bundel Produksi (R4, R4b & R6)
+Write-Host "5. Menguji skrip build-installer.ps1 & verifikasi integritas vendor (R6)..."
+Assert-Test "Berkas docs/BUILD.md tersedia dan mendokumentasikan SHA-256 Apache 2.4.57" {
+    $buildMdPath = Join-Path (Resolve-Path "$scriptsDir\..\..").Path "docs\BUILD.md"
+    (Test-Path $buildMdPath) -and ((Get-Content $buildMdPath -Raw) -match "210B8D3610729B5DA8B223CE914EAF5F553D77F8EEE106B5804E6271C3AB15E2")
+}
+
+Assert-Test "Skrip build-installer.ps1 memverifikasi SHA-256 biner vendor sebelum ekstraksi" {
+    $buildContent = Get-Content "$scriptsDir\build-installer.ps1" -Raw
+    ($buildContent -match "Assert-VendorFileHash") -and
+    ($buildContent -match "vendorExpectedHashes") -and
+    ($buildContent -match "210B8D3610729B5DA8B223CE914EAF5F553D77F8EEE106B5804E6271C3AB15E2")
+}
+
+Assert-Test "Fungsi verifikasi SHA-256 mendeteksi kecocokan hash dan menolak modifikasi berkas" {
+    $buildContent = Get-Content "$scriptsDir\build-installer.ps1" -Raw
+    if ($buildContent -match 'function Assert-VendorFileHash[\s\S]*?\n}') {
+        Invoke-Expression $matches[0]
+    }
+    $dummyFile = Join-Path $tempTestDir "vendor-dummy.bin"
+    "VALID_CONTENT" | Out-File $dummyFile
+    $validHash = (Get-FileHash -Path $dummyFile -Algorithm SHA256).Hash
+    
+    # Uji 1: Hash cocok -> harus lolos tanpa error
+    $passedCheck = $false
+    try {
+        Assert-VendorFileHash -filePath $dummyFile -expectedHash $validHash
+        $passedCheck = $true
+    } catch { $passedCheck = $false }
+    
+    # Uji 2: Hash salah -> wajib throw
+    $caughtTampering = $false
+    try {
+        Assert-VendorFileHash -filePath $dummyFile -expectedHash "0000000000000000000000000000000000000000000000000000000000000000"
+    } catch {
+        $caughtTampering = $true
+    }
+    
+    $passedCheck -and $caughtTampering
+}
+
 Assert-Test "Skrip build-installer.ps1 memiliki sintaks PowerShell valid" {
     $errors = $null
     [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\build-installer.ps1", [ref]$null, [ref]$errors) | Out-Null

@@ -115,12 +115,30 @@ if ($LASTEXITCODE -ne 0 -or !($healthCheckResult -match "HEALTH_CHECK_OK")) {
 }
 Write-Host "[OK] Terverifikasi: Endpoint health check /up merespons dengan status Application up di folder bundel." -ForegroundColor Green
 
+# Daftar Hash SHA-256 Resmi Komponen Vendor Pihak Ketiga (Rujukan docs/BUILD.md)
+$vendorExpectedHashes = @{
+    "httpd-2.4.57-win64-VS16.zip" = "210B8D3610729B5DA8B223CE914EAF5F553D77F8EEE106B5804E6271C3AB15E2"
+}
+
+function Assert-VendorFileHash([string]$filePath, [string]$expectedHash) {
+    if (!(Test-Path $filePath)) {
+        throw "Berkas vendor '$filePath' tidak ditemukan."
+    }
+    $leaf = Split-Path $filePath -Leaf
+    $actualHash = (Get-FileHash -Path $filePath -Algorithm SHA256).Hash.ToUpper()
+    if ($actualHash -ne $expectedHash.ToUpper()) {
+        throw "Integritas berkas vendor '$leaf' TIDAK VALID!`n  Diharapkan (docs/BUILD.md) : $($expectedHash.ToUpper())`n  Ditemukan di sistem         : $actualHash`nProses build dihentikan demi keamanan rantai pasok (supply-chain integrity)."
+    }
+    Write-Host "[OK] Verifikasi SHA-256 vendor lolos: $leaf ($actualHash)" -ForegroundColor Green
+}
+
 # 4. Bundel Apache 2.4 (VS16 Win64) ke dalam bundle/apache
-Write-Host "[4/6] Membundel Apache httpd 2.4 (Win64 VS16)..." -ForegroundColor Cyan
+Write-Host "[4/6] Memverifikasi integritas SHA-256 & membundel Apache httpd 2.4 (Win64 VS16)..." -ForegroundColor Cyan
 $apacheZip = "$vendorDir\httpd-2.4.57-win64-VS16.zip"
 if (!(Test-Path $apacheZip)) {
     throw "Berkas zip Apache tidak ditemukan di '$apacheZip'. Harap letakkan berkas Apache 2.4 VS16 Win64 di direktori '$vendorDir'."
 }
+Assert-VendorFileHash -filePath $apacheZip -expectedHash $vendorExpectedHashes["httpd-2.4.57-win64-VS16.zip"]
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $tempApacheExtract = "$bundleDir\temp_apache"
