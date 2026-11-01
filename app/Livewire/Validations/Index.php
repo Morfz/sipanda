@@ -70,11 +70,11 @@ class Index extends Component
             ]);
         }
 
-        // 2. Periksa tanggal aktivitas log dalam 60 hari terakhir
-        $recentLogDates = PhoneLog::where('scanned_at', '>=', now()->subDays(60))
-            ->get(['scanned_at'])
-            ->map(fn ($log) => $log->scanned_at->toDateString())
-            ->unique();
+        // 2. Periksa tanggal aktivitas log dalam 60 hari terakhir (agregasi SQL netral, kolom turunan scanned_date)
+        $thresholdDate = now('Asia/Jakarta')->subDays(60)->toDateString();
+        $recentLogDates = PhoneLog::where('scanned_date', '>=', $thresholdDate)
+            ->distinct()
+            ->pluck('scanned_date');
 
         foreach ($recentLogDates as $dateString) {
             if (!DailyValidation::whereDate('date', $dateString)->exists()) {

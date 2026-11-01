@@ -12,6 +12,8 @@ use App\Services\SystemHealthService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -71,6 +73,8 @@ class Index extends Component
                 ->performedOn($this->selectedViolation)
                 ->log("Menandai penanganan anomali #{$this->selectedViolation->id} ({$this->selectedViolation->type}): {$this->handleNotes}");
 
+            Cache::forget('dashboard.metrics');
+
             session()->flash('status', 'Kasus anomali berhasil ditandai telah ditangani.');
         }
 
@@ -97,164 +101,190 @@ class Index extends Component
     }
 
     /**
-     * Dapatkan ringkasan metrik statistik kartu dashboard.
+     * Dapatkan ringkasan metrik statistik kartu dashboard (Cache 30 detik).
      *
      * @return array<string, int|float|string>
      */
     public function getMetrics(): array
     {
-        $today = Carbon::today();
+        return Cache::remember('dashboard.metrics', 30, function () {
+            $today = Carbon::today('Asia/Jakarta')->toDateString();
 
-        // 1. HP sedang di dalam area Lapas
-        $insideCount = Phone::approved()->where('current_location', 'inside')->count();
+            // 1. HP sedang di dalam area Lapas
+            $insideCount = Phone::approved()->where('current_location', 'inside')->count();
 
-        // 2. Scan Masuk (IN) hari ini
-        $inTodayCount = PhoneLog::whereDate('scanned_at', $today)
-            ->where('direction', Direction::IN->value)
-            ->count();
+            // 2. Scan Masuk (IN) hari ini (menggunakan indeks scanned_date + direction)
+            $inTodayCount = PhoneLog::where('scanned_date', $today)
+                ->where('direction', Direction::IN->value)
+                ->count();
 
-        // 3. Scan Keluar (OUT) hari ini
-        $outTodayCount = PhoneLog::whereDate('scanned_at', $today)
-            ->where('direction', Direction::OUT->value)
-            ->count();
+            // 3. Scan Keluar (OUT) hari ini (menggunakan indeks scanned_date + direction)
+            $outTodayCount = PhoneLog::where('scanned_date', $today)
+                ->where('direction', Direction::OUT->value)
+                ->count();
 
-        // 4. Anomali terbuka (belum ditangani)
-        $openAnomaliesCount = Violation::where('status', 'open')->count();
+            // 4. Anomali terbuka (belum ditangani)
+            $openAnomaliesCount = Violation::where('status', 'open')->count();
 
-        // 5. Persentase pegawai yang sudah memiliki minimal 1 HP disetujui
-        $totalActiveEmployees = Employee::active()->count();
-        $employeesWithApprovedPhone = Employee::active()
-            ->whereHas('phones', function ($q) {
-                $q->where('status', PhoneStatus::APPROVED->value);
-            })
-            ->count();
+            // 5. Persentase pegawai yang sudah memiliki minimal 1 HP disetujui
+            $totalActiveEmployees = Employee::active()->count();
+            $employeesWithApprovedPhone = Employee::active()
+                ->whereHas('phones', function ($q) {
+                    $q->where('status', PhoneStatus::APPROVED->value);
+                })
+                ->count();
 
-        $registeredEmployeePercent = $totalActiveEmployees > 0
-            ? round(($employeesWithApprovedPhone / $totalActiveEmployees) * 100, 1)
-            : 0.0;
+            $registeredEmployeePercent = $totalActiveEmployees > 0
+                ? round(($employeesWithApprovedPhone / $totalActiveEmployees) * 100, 1)
+                : 0.0;
 
-        // Total HP disetujui (aktif berstiker)
-        $totalApprovedPhones = Phone::approved()->count();
+            // Total HP disetujui (aktif berstiker)
+            $totalApprovedPhones = Phone::approved()->count();
 
-        return [
-            'inside_count' => $insideCount,
-            'in_today_count' => $inTodayCount,
-            'out_today_count' => $outTodayCount,
-            'open_anomalies_count' => $openAnomaliesCount,
-            'registered_percent' => $registeredEmployeePercent,
-            'total_active_employees' => $totalActiveEmployees,
-            'employees_with_phone' => $employeesWithApprovedPhone,
-            'total_approved_phones' => $totalApprovedPhones,
-        ];
+            return [
+                'inside_count' => $insideCount,
+                'in_today_count' => $inTodayCount,
+                'out_today_count' => $outTodayCount,
+                'open_anomalies_count' => $openAnomaliesCount,
+                'registered_percent' => $registeredEmployeePercent,
+                'total_active_employees' => $totalActiveEmployees,
+                'employees_with_phone' => $employeesWithApprovedPhone,
+                'total_approved_phones' => $totalApprovedPhones,
+            ];
+        });
     }
 
     /**
-     * Siapkan data tren harian 30 hari terakhir untuk Chart.js (Masuk vs Keluar).
+     * Siapkan data tren harian 30 hari terakhir untuk Chart.js via agregasi SQL (Cache 30 detik).
      *
      * @return array{labels: array<string>, in: array<int>, out: array<int>}
      */
     public function getDailyTrendData(): array
     {
-        $startDate = Carbon::today()->subDays(29)->startOfDay();
-        $endDate = Carbon::today()->endOfDay();
+        return Cache::remember('dashboard.daily_trend', 30, function () {
+            $startDate = Carbon::today('Asia/Jakarta')->subDays(29)->toDateString();
+            $endDate = Carbon::today('Asia/Jakarta')->toDateString();
 
-        // Ambil data log 30 hari terakhir
-        $logs = PhoneLog::whereBetween('scanned_at', [$startDate, $endDate])
-            ->whereIn('direction', [Direction::IN->value, Direction::OUT->value])
-            ->get(['scanned_at', 'direction']);
+            // Agregasi SQL murni, database-agnostic (ANSI SQL GROUP BY)
+            $trendCounts = DB::table('phone_logs')
+                ->select('scanned_date', 'direction', DB::raw('COUNT(*) as total'))
+                ->whereBetween('scanned_date', [$startDate, $endDate])
+                ->whereIn('direction', [Direction::IN->value, Direction::OUT->value])
+                ->groupBy('scanned_date', 'direction')
+                ->get();
 
-        $inMap = [];
-        $outMap = [];
+            $inMap = [];
+            $outMap = [];
 
-        foreach ($logs as $log) {
-            $key = $log->scanned_at->format('Y-m-d');
-            if ($log->direction === Direction::IN) {
-                $inMap[$key] = ($inMap[$key] ?? 0) + 1;
-            } elseif ($log->direction === Direction::OUT) {
-                $outMap[$key] = ($outMap[$key] ?? 0) + 1;
+            foreach ($trendCounts as $row) {
+                $d = $row->scanned_date;
+                if ($row->direction === Direction::IN->value) {
+                    $inMap[$d] = (int) $row->total;
+                } elseif ($row->direction === Direction::OUT->value) {
+                    $outMap[$d] = (int) $row->total;
+                }
             }
-        }
 
-        $labels = [];
-        $inSeries = [];
-        $outSeries = [];
+            $labels = [];
+            $inSeries = [];
+            $outSeries = [];
 
-        $indonesianMonths = [
-            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
-            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
-        ];
+            $indonesianMonths = [
+                1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+                7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+            ];
 
-        for ($i = 29; $i >= 0; $i--) {
-            $date = Carbon::today()->subDays($i);
-            $key = $date->format('Y-m-d');
-            $labels[] = $date->format('d') . ' ' . ($indonesianMonths[(int)$date->format('n')] ?? '');
-            $inSeries[] = $inMap[$key] ?? 0;
-            $outSeries[] = $outMap[$key] ?? 0;
-        }
+            for ($i = 29; $i >= 0; $i--) {
+                $date = Carbon::today('Asia/Jakarta')->subDays($i);
+                $key = $date->toDateString();
+                $labels[] = $date->format('d') . ' ' . ($indonesianMonths[(int)$date->format('n')] ?? '');
+                $inSeries[] = $inMap[$key] ?? 0;
+                $outSeries[] = $outMap[$key] ?? 0;
+            }
 
-        return [
-            'labels' => $labels,
-            'in' => $inSeries,
-            'out' => $outSeries,
-        ];
+            return [
+                'labels' => $labels,
+                'in' => $inSeries,
+                'out' => $outSeries,
+            ];
+        });
     }
 
     /**
-     * Siapkan data distribusi handphone per unit kerja pegawai untuk Chart.js.
+     * Siapkan data distribusi handphone per unit kerja pegawai via agregasi SQL (Cache 30 detik).
      *
      * @return array{labels: array<string>, data: array<int>}
      */
     public function getUnitDistributionData(): array
     {
-        $phones = Phone::approved()->with('employee:id,unit')->get();
+        return Cache::remember('dashboard.unit_distribution', 30, function () {
+            $rawCounts = DB::table('phones')
+                ->join('employees', 'phones.employee_id', '=', 'employees.id')
+                ->where('phones.status', PhoneStatus::APPROVED->value)
+                ->whereNull('phones.deleted_at')
+                ->whereNull('employees.deleted_at')
+                ->select('employees.unit', DB::raw('COUNT(*) as total'))
+                ->groupBy('employees.unit')
+                ->pluck('total', 'employees.unit')
+                ->all();
 
-        $defaultUnits = ['KPLP', 'Kamtib', 'Binadik', 'Giatja', 'Tata Usaha'];
-        $unitCounts = array_fill_keys($defaultUnits, 0);
+            $defaultUnits = ['KPLP', 'Kamtib', 'Binadik', 'Giatja', 'Tata Usaha'];
+            $unitCounts = array_fill_keys($defaultUnits, 0);
 
-        foreach ($phones as $phone) {
-            $unit = $phone->employee?->unit ?: 'Lainnya';
-            $unitCounts[$unit] = ($unitCounts[$unit] ?? 0) + 1;
-        }
+            foreach ($rawCounts as $unit => $total) {
+                $unitKey = !empty($unit) ? $unit : 'Lainnya';
+                if (array_key_exists($unitKey, $unitCounts)) {
+                    $unitCounts[$unitKey] = (int) $total;
+                } else {
+                    $unitCounts[$unitKey] = ($unitCounts[$unitKey] ?? 0) + (int) $total;
+                }
+            }
 
-        return [
-            'labels' => array_keys($unitCounts),
-            'data' => array_values($unitCounts),
-        ];
+            return [
+                'labels' => array_keys($unitCounts),
+                'data' => array_values($unitCounts),
+            ];
+        });
     }
 
     /**
-     * Siapkan data jam tersibuk keluar-masuk handphone (06:00 s.d. 20:00).
+     * Siapkan data jam tersibuk keluar-masuk handphone via agregasi SQL (Cache 30 detik).
      *
      * @return array{labels: array<string>, data: array<int>}
      */
     public function getBusiestHoursData(): array
     {
-        // Analisis log 30 hari terakhir untuk menemukan pola jam sibuk
-        $startDate = Carbon::today()->subDays(30)->startOfDay();
-        $logs = PhoneLog::where('scanned_at', '>=', $startDate)->get(['scanned_at']);
+        return Cache::remember('dashboard.busiest_hours', 30, function () {
+            // Analisis log 30 hari terakhir untuk menemukan pola jam sibuk
+            $startDateStr = Carbon::today('Asia/Jakarta')->subDays(30)->toDateString();
 
-        $hourCounts = array_fill(0, 24, 0);
+            $hourCountsRaw = DB::table('phone_logs')
+                ->select('scanned_hour', DB::raw('COUNT(*) as total'))
+                ->where('scanned_date', '>=', $startDateStr)
+                ->whereNotNull('scanned_hour')
+                ->groupBy('scanned_hour')
+                ->pluck('total', 'scanned_hour')
+                ->all();
 
-        foreach ($logs as $log) {
-            if ($log->scanned_at) {
-                $h = (int) $log->scanned_at->format('H');
-                $hourCounts[$h]++;
+            $hourCounts = array_fill(0, 24, 0);
+            foreach ($hourCountsRaw as $h => $cnt) {
+                $hourCounts[(int) $h] = (int) $cnt;
             }
-        }
 
-        $labels = [];
-        $data = [];
+            $labels = [];
+            $data = [];
 
-        // Fokus pada jam kerja & pergantian regu pengamanan Lapas (06:00 - 20:00)
-        for ($hour = 6; $hour <= 20; $hour++) {
-            $labels[] = sprintf('%02d:00', $hour);
-            $data[] = $hourCounts[$hour];
-        }
+            // Fokus pada jam kerja & pergantian regu pengamanan Lapas (06:00 - 20:00)
+            for ($hour = 6; $hour <= 20; $hour++) {
+                $labels[] = sprintf('%02d:00', $hour);
+                $data[] = $hourCounts[$hour];
+            }
 
-        return [
-            'labels' => $labels,
-            'data' => $data,
-        ];
+            return [
+                'labels' => $labels,
+                'data' => $data,
+            ];
+        });
     }
 
     /**

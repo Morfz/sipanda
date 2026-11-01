@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AnomalyType;
 use App\Enums\Direction;
 use App\Enums\InspectionResult;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -27,6 +28,8 @@ class PhoneLog extends Model
         'raw_token',
         'direction',
         'scanned_at',
+        'scanned_date',
+        'scanned_hour',
         'scanned_by',
         'post',
         'inspection_result',
@@ -42,7 +45,54 @@ class PhoneLog extends Model
             'inspection_result' => InspectionResult::class,
             'anomaly_type' => AnomalyType::class,
             'scanned_at' => 'datetime',
+            'scanned_hour' => 'integer',
         ];
+    }
+
+    /**
+     * Pastikan scanned_at selalu tersimpan dalam format standar Asia/Jakarta
+     * dan otomatis mengisi kolom turunan scanned_date serta scanned_hour.
+     */
+    public function setScannedAtAttribute($value): void
+    {
+        if ($value instanceof \DateTimeInterface) {
+            $jakarta = Carbon::instance($value)->setTimezone('Asia/Jakarta');
+        } elseif (!empty($value)) {
+            $jakarta = Carbon::parse($value)->setTimezone('Asia/Jakarta');
+        } else {
+            $jakarta = now('Asia/Jakarta');
+        }
+
+        $this->attributes['scanned_at'] = $jakarta->format('Y-m-d H:i:s');
+        $this->attributes['scanned_date'] = $jakarta->toDateString();
+        $this->attributes['scanned_hour'] = (int) $jakarta->format('H');
+    }
+
+    /**
+     * Fallback pengisian kolom turunan scanned_date dan scanned_hour saat insert.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (PhoneLog $log) {
+            if (empty($log->scanned_date) || $log->scanned_hour === null) {
+                $raw = $log->getAttribute('scanned_at');
+                if ($raw instanceof \DateTimeInterface) {
+                    $jakarta = Carbon::instance($raw)->setTimezone('Asia/Jakarta');
+                } elseif (!empty($raw)) {
+                    $jakarta = Carbon::parse($raw)->setTimezone('Asia/Jakarta');
+                } else {
+                    $jakarta = now('Asia/Jakarta');
+                }
+
+                if (empty($log->scanned_date)) {
+                    $log->scanned_date = $jakarta->toDateString();
+                }
+
+                if ($log->scanned_hour === null) {
+                    $log->scanned_hour = (int) $jakarta->format('H');
+                }
+            }
+        });
     }
 
     public function phone(): BelongsTo
