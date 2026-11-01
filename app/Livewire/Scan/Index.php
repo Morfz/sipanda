@@ -41,9 +41,13 @@ class Index extends Component
     /**
      * Jalankan pemindaian barcode.
      */
-    public function submitScan(ScanService $scanService): void
+    public function submitScan(ScanService $scanService, ?string $rawToken = null): void
     {
         Gate::authorize('perform-scan');
+        if ($rawToken !== null) {
+            $this->scanInput = $rawToken;
+        }
+
         $token = trim($this->scanInput);
         $this->scanInput = '';
 

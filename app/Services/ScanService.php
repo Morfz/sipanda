@@ -6,6 +6,8 @@ use App\Enums\AnomalyType;
 use App\Enums\Direction;
 use App\Enums\InspectionResult;
 use App\Enums\PhoneStatus;
+use App\Enums\ValidationStatus;
+use App\Models\DailyValidation;
 use App\Models\Employee;
 use App\Models\Phone;
 use App\Models\PhoneLog;
@@ -34,6 +36,20 @@ class ScanService
                 success: false,
                 status: 'FAILED',
                 message: 'Kode token barcode kosong.',
+                color: 'red'
+            );
+        }
+
+        // Cek apakah data log pemindaian hari ini telah divalidasi dan dikunci oleh Ka.KPLP
+        $isDateLocked = DailyValidation::whereDate('date', now()->toDateString())
+            ->where('status', ValidationStatus::VALIDATED)
+            ->exists();
+
+        if ($isDateLocked) {
+            return new ScanResult(
+                success: false,
+                status: 'FAILED',
+                message: 'Log pemindaian hari ini telah divalidasi dan dikunci oleh Ka.KPLP.',
                 color: 'red'
             );
         }
@@ -272,11 +288,18 @@ class ScanService
 
     /**
      * Dapatkan 10 riwayat pemindaian terakhir untuk tabel pemantauan layar scan P2U.
+     * Hanya memuat scan nyata oleh petugas; anomali otomatis sistem (seperti STILL_INSIDE) tidak disertakan.
      */
     public function getRecentScans(int $limit = 10)
     {
         return PhoneLog::with(['employee', 'phone'])
+            ->whereNotNull('scanned_by')
+            ->where(function ($query) {
+                $query->whereNull('anomaly_type')
+                    ->orWhere('anomaly_type', '!=', AnomalyType::STILL_INSIDE);
+            })
             ->latest('scanned_at')
+            ->latest('id')
             ->limit($limit)
             ->get();
     }

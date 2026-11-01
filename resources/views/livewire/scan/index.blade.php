@@ -1,5 +1,10 @@
 <div x-data="{
     sessionExpired: false,
+    httpError: null,
+    isSubmitting: false,
+    debounceTimer: null,
+    scanValue: '',
+
     init() {
         this.focusInput();
         window.addEventListener('click', (e) => {
@@ -12,14 +17,39 @@
             this.playAudio(event.detail.type);
         });
 
-        // Tangani jika sesi kedaluwarsa (419 / 401 / 403 nonaktif)
+        // Tangani jika sesi kedaluwarsa atau terjadi kegagalan HTTP (4xx, 5xx, 419)
         const registerHook = () => {
             if (typeof Livewire !== 'undefined' && Livewire.hook) {
                 Livewire.hook('request', ({ fail }) => {
                     fail(({ status, preventDefault }) => {
-                        if (status === 419 || status === 401 || status === 403) {
+                        this.isSubmitting = false;
+                        if (status === 419 || status === 401) {
                             preventDefault();
                             this.sessionExpired = true;
+                        } else if (status === 403) {
+                            preventDefault();
+                            this.httpError = {
+                                title: 'Akses Ditolak (403)',
+                                message: 'Anda tidak memiliki hak otorisasi untuk melakukan pemindaian barcode di Pos P2U.',
+                                label: 'OTORISASI DITOLAK'
+                            };
+                            this.playAudio('error');
+                        } else if (status >= 500) {
+                            preventDefault();
+                            this.httpError = {
+                                title: 'Kesalahan Sistem Server (' + status + ')',
+                                message: 'Terjadi kegagalan server internal saat memproses pemindaian barcode. Silakan hubungi Administrator.',
+                                label: 'GALAT SERVER'
+                            };
+                            this.playAudio('error');
+                        } else if (status >= 400) {
+                            preventDefault();
+                            this.httpError = {
+                                title: 'Permintaan Ditolak (' + status + ')',
+                                message: 'Permintaan pemindaian tidak dapat diproses oleh sistem (' + status + ').',
+                                label: 'PERMINTAAN GAGAL'
+                            };
+                            this.playAudio('error');
                         }
                     });
                 });
@@ -31,6 +61,54 @@
             this.sessionExpired = true;
         });
     },
+
+    handleInput(e) {
+        const val = e.target.value;
+        this.scanValue = val;
+        this.httpError = null;
+
+        // Picu submit instan jika token cocok format resmi: SPION- diikuti 16 karakter alfanumerik (total 22 karakter)
+        const officialPattern = /^SPION-[A-Za-z0-9]{16}$/;
+        if (officialPattern.test(val.trim())) {
+            clearTimeout(this.debounceTimer);
+            this.triggerSubmit();
+            return;
+        }
+
+        // Debounce 150 ms tanpa ketikan baru bila input tidak kosong
+        clearTimeout(this.debounceTimer);
+        if (val.trim().length > 0) {
+            this.debounceTimer = setTimeout(() => {
+                this.triggerSubmit();
+            }, 150);
+        }
+    },
+
+    triggerSubmit() {
+        const val = this.scanValue.trim();
+        if (!val || this.isSubmitting) return;
+
+        clearTimeout(this.debounceTimer);
+        this.isSubmitting = true;
+        this.httpError = null;
+
+        // Kosongkan nilai input segera untuk pemindaian berikutnya
+        this.scanValue = '';
+        if (this.$refs.barcodeInput) {
+            this.$refs.barcodeInput.value = '';
+        }
+
+        this.$wire.submitScan(val).finally(() => {
+            this.isSubmitting = false;
+            this.focusInput();
+        });
+    },
+
+    clearError() {
+        this.httpError = null;
+        this.focusInput();
+    },
+
     focusInput() {
         if (this.$refs.barcodeInput) {
             this.$refs.barcodeInput.focus();
@@ -116,7 +194,7 @@
     @endif
 
     {{-- Form Input Barcode (Autofocus Utama) --}}
-    <form wire:submit.prevent="submitScan" class="mb-5">
+    <form @submit.prevent="triggerSubmit" wire:submit.prevent="submitScan" class="mb-5">
         <div class="relative bg-white p-3 rounded-2xl border-2 border-slate-300 shadow-sm flex items-center space-x-3 focus-within:border-indigo-600 focus-within:ring-4 focus-within:ring-indigo-100 transition">
             <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center flex-shrink-0">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -126,6 +204,9 @@
             
             <input type="text" 
                    x-ref="barcodeInput"
+                   x-model="scanValue"
+                   @input="handleInput($event)"
+                   @keydown.enter.prevent="triggerSubmit"
                    wire:model="scanInput"
                    autocomplete="off"
                    autofocus
@@ -133,9 +214,11 @@
                    class="flex-1 border-0 bg-transparent text-base sm:text-lg font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0">
 
             <div class="flex items-center space-x-2">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse me-1.5"></span>
-                    SCANNER AKTIF
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold"
+                      :class="isSubmitting ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'">
+                    <span class="w-2 h-2 rounded-full me-1.5"
+                          :class="isSubmitting ? 'bg-amber-500 animate-spin' : 'bg-emerald-500 animate-pulse'"></span>
+                    <span x-text="isSubmitting ? 'MEMPROSES...' : 'SCANNER AKTIF'"></span>
                 </span>
 
                 <button type="button" 
@@ -157,9 +240,47 @@
     </form>
 
     {{-- ========================================================================= --}}
+    {{-- PANEL GALAT HTTP / OTORISASI / JARINGAN (TANGKAPAN LIVEWIRE HOOK) --}}
+    {{-- ========================================================================= --}}
+    <div x-show="httpError" x-cloak class="mb-8">
+        <div class="bg-rose-600 text-white rounded-3xl p-8 sm:p-10 shadow-2xl">
+            <div class="flex flex-col sm:flex-row items-center justify-between pb-6 border-b border-white/20 mb-6 gap-3">
+                <div class="flex items-center space-x-3.5">
+                    <div class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-3xl font-bold flex-shrink-0">
+                        <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-rose-200 block" x-text="httpError?.label || 'PERINGATAN SISTEM'"></span>
+                        <h2 class="text-2xl sm:text-3xl font-black tracking-tight" x-text="httpError?.title"></h2>
+                    </div>
+                </div>
+
+                <div class="text-right">
+                    <span class="bg-black/30 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider block">
+                        PEMERIKSAAN DITOLAK
+                    </span>
+                    <span class="text-xs text-rose-200 block mt-1">Waktu: {{ now()->format('H:i:s') }} WIB</span>
+                </div>
+            </div>
+
+            <p class="text-white/95 text-base my-6 leading-relaxed" x-text="httpError?.message"></p>
+
+            <div class="flex justify-end">
+                <button type="button" 
+                        @click="clearError()"
+                        class="px-6 py-2.5 bg-white text-rose-700 font-extrabold text-sm rounded-xl hover:bg-rose-50 shadow-md transition">
+                    Tutup Peringatan & Siap Scan Berikutnya
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ========================================================================= --}}
     {{-- LAYAR UTAMA PEMERIKSAAN SCAN POS P2U --}}
     {{-- ========================================================================= --}}
-    <div class="mb-8">
+    <div x-show="!httpError" class="mb-8">
         @if ($screenState === 'STANDBY')
             {{-- Mode Siaga (Standby) --}}
             <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl p-8 sm:p-12 text-center shadow-xl border border-slate-800">
