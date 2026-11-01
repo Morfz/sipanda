@@ -72,6 +72,8 @@ Source: "kirim-diagnosa.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "kirim-diagnosa.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "pulihkan-backup.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "pulihkan-backup.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "verifikasi-vm.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "verifikasi-vm.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
 
 [Dirs]
 Name: "{code:GetDataDir}\database"; Permissions: admins-full system-full
@@ -91,6 +93,7 @@ Name: "{autodesktop}\Layar Scan SPION"; Filename: "{code:GetAppUrl}/scan"; IconF
 Name: "{autodesktop}\Perbaiki SPION"; Filename: "{app}\tools\perbaiki-spion.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
 Name: "{autodesktop}\Pulihkan SPION dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
 Name: "{autodesktop}\Kirim Diagnosa SPION"; Filename: "{app}\tools\kirim-diagnosa.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 172
+Name: "{autodesktop}\Verifikasi VM SPION"; Filename: "{app}\tools\verifikasi-vm.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 221
 Name: "{autoprograms}\SPION\Buka SPION"; Filename: "{code:GetAppUrl}"
 Name: "{autoprograms}\SPION\Perbaiki SPION"; Filename: "{app}\tools\perbaiki-spion.bat"
 Name: "{autoprograms}\SPION\Pulihkan SPION dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"

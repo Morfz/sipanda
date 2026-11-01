@@ -319,6 +319,50 @@ Assert-Test "Skrip build-installer.ps1 memvalidasi installed.json bebas paket de
     ($buildContent -match "/up")
 }
 
+# 6. Uji Skrip Audit & Verifikasi VM (R6)
+Write-Host "6. Menguji skrip verifikasi-vm.ps1 (Audit lingkungan VM produksi R6)..."
+Assert-Test "Skrip verifikasi-vm.ps1 dan verifikasi-vm.bat tersedia di direktori deploy/windows" {
+    (Test-Path "$scriptsDir\verifikasi-vm.ps1") -and (Test-Path "$scriptsDir\verifikasi-vm.bat")
+}
+
+Assert-Test "Skrip verifikasi-vm.ps1 memiliki sintaks PowerShell valid" {
+    $errors = $null
+    [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\verifikasi-vm.ps1", [ref]$null, [ref]$errors) | Out-Null
+    $errors.Count -eq 0
+}
+
+Assert-Test "Eksekusi verifikasi-vm.ps1 menghasilkan laporan lengkap dengan seluruh 9 parameter audit" {
+    $vmReport = Join-Path $tempTestDir "LAPORAN-VM-AUDIT.txt"
+    & "$scriptsDir\verifikasi-vm.ps1" -OutputFile $vmReport | Out-Null
+    
+    if (-not (Test-Path $vmReport)) {
+        return $false
+    }
+    
+    $c = Get-Content $vmReport -Raw
+    ($c -match "1\. VERSI SISTEM OPERASI WINDOWS") -and
+    ($c -match "2\. LAYANAN WINDOWS SERVICE: SPION-Web") -and
+    ($c -match "3\. TUGAS TERJADWAL") -and
+    ($c -match "4\. KETERSEDIAAN & STATUS PORT JARINGAN") -and
+    ($c -match "5\. VERSI RUNTIME: APACHE & PHP") -and
+    ($c -match "6\. PERMINTAAN HTTP KE / & HEADER RESPONS") -and
+    ($c -match "7\. HAK AKSES SISTEM BERKAS \(ACL\)") -and
+    ($c -match "8\. INDEKS BASIS DATA SQLITE") -and
+    ($c -match "phone_logs") -and
+    ($c -match "phones") -and
+    ($c -match "employees") -and
+    ($c -match "9\. AUDIT KEAMANAN LOG & PENEGAKAN KONFIGURASI PRODUKSI") -and
+    ($c -match "APP_DEBUG")
+}
+
+Assert-Test "Laporan verifikasi VM TIDAK membocorkan kata sandi atau mencetak isi .env penuh" {
+    $vmReport = Join-Path $tempTestDir "LAPORAN-VM-AUDIT.txt"
+    $c = Get-Content $vmReport -Raw
+    (-not ($c -match "DB_PASSWORD=")) -and
+    (-not ($c -match "APP_KEY=base64:")) -and
+    (-not ($c -match "Password123!"))
+}
+
 # Bersihkan direktori tes sementara
 Remove-Item -Path $tempTestDir -Recurse -Force -ErrorAction SilentlyContinue
 
