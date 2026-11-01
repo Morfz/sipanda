@@ -3,6 +3,7 @@
 namespace App\Livewire\System;
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class Settings extends Component
@@ -51,6 +52,7 @@ class Settings extends Component
 
     public function mount(): void
     {
+        Gate::authorize('manage-system-settings');
         $this->institution_name = Setting::institutionName();
         $this->institution_address = Setting::institutionAddress();
         $this->institution_phone = Setting::institutionPhone();
@@ -64,6 +66,7 @@ class Settings extends Component
 
     public function saveSettings(): void
     {
+        Gate::authorize('manage-system-settings');
         if (! auth()->user()->hasRole('super_admin')) {
             session()->flash('error', 'Hanya Super Admin yang berwenang mengubah konfigurasi sistem.');
             return;

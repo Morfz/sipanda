@@ -4,6 +4,7 @@ namespace App\Livewire\Reports;
 
 use App\Models\Employee;
 use App\Services\ReportService;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -27,6 +28,7 @@ class Index extends Component
 
     public function mount(): void
     {
+        Gate::authorize('view-reports');
         $today = now()->format('Y-m-d');
         if (empty($this->dateFrom)) {
             $this->dateFrom = $today;

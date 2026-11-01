@@ -9,6 +9,7 @@ use App\Models\PhoneLog;
 use App\Models\Violation;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -50,12 +51,7 @@ class Index extends Component
      */
     public function mount(): void
     {
-        // Pastikan hanya role validator dan super_admin yang dapat mengakses modul M7
-        abort_unless(
-            auth()->check() && auth()->user()->hasAnyRole(['validator', 'super_admin']),
-            403,
-            'Hanya Ka.KPLP (Validator) atau Super Admin yang berwenang mengakses Validasi Harian.'
-        );
+        Gate::authorize('validate-daily');
 
         $this->syncValidationDates();
     }
@@ -113,6 +109,7 @@ class Index extends Component
      */
     public function openReviewModal(int $validationId): void
     {
+        Gate::authorize('validate-daily');
         $this->selectedValidationId = $validationId;
         $this->selectedValidation = DailyValidation::with(['validator'])->find($validationId);
         $this->validationNotes = $this->selectedValidation?->notes ?? '';
@@ -139,11 +136,7 @@ class Index extends Component
      */
     public function validateDaily(): void
     {
-        abort_unless(
-            auth()->check() && auth()->user()->hasAnyRole(['validator', 'super_admin']),
-            403,
-            'Anda tidak memiliki wewenang untuk memvalidasi data harian.'
-        );
+        Gate::authorize('validate-daily');
 
         if (!$this->selectedValidation) {
             return;
@@ -186,6 +179,7 @@ class Index extends Component
      */
     public function showRejectForm(): void
     {
+        Gate::authorize('validate-daily');
         $this->showRejectConfirmation = true;
     }
 
@@ -194,6 +188,7 @@ class Index extends Component
      */
     public function cancelReject(): void
     {
+        Gate::authorize('validate-daily');
         $this->showRejectConfirmation = false;
         $this->rejectionNotes = '';
     }
@@ -203,11 +198,7 @@ class Index extends Component
      */
     public function rejectDaily(): void
     {
-        abort_unless(
-            auth()->check() && auth()->user()->hasAnyRole(['validator', 'super_admin']),
-            403,
-            'Anda tidak memiliki wewenang untuk menolak data harian.'
-        );
+        Gate::authorize('validate-daily');
 
         if (!$this->selectedValidation) {
             return;

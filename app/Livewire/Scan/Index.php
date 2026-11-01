@@ -12,6 +12,7 @@ use App\Models\Violation;
 use App\Services\ScanResult;
 use App\Services\ScanService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class Index extends Component
@@ -32,11 +33,17 @@ class Index extends Component
     public bool $showManualModal = false;
     public string $manualSearch = '';
 
+    public function mount(): void
+    {
+        Gate::authorize('perform-scan');
+    }
+
     /**
      * Jalankan pemindaian barcode.
      */
     public function submitScan(ScanService $scanService): void
     {
+        Gate::authorize('perform-scan');
         $token = trim($this->scanInput);
         $this->scanInput = '';
 
@@ -120,6 +127,7 @@ class Index extends Component
      */
     public function openFlagModal(): void
     {
+        Gate::authorize('perform-scan');
         if ($this->resultData && isset($this->resultData['log_id']) && $this->screenState !== 'STANDBY') {
             $this->targetLogId = (int) $this->resultData['log_id'];
             $this->flagNotes = '';
@@ -132,6 +140,7 @@ class Index extends Component
      */
     public function saveFlag(): void
     {
+        Gate::authorize('perform-scan');
         // Validasi keamanan: cegah IDOR dan pastikan log yang ditandai adalah hasil scan aktif yang belum di-reset
         $activeLogId = $this->resultData['log_id'] ?? null;
         if (!$activeLogId || (int) $this->targetLogId !== (int) $activeLogId || $this->screenState === 'STANDBY') {
@@ -187,6 +196,7 @@ class Index extends Component
      */
     public function openManualModal(): void
     {
+        Gate::authorize('perform-scan');
         $this->manualSearch = '';
         $this->showManualModal = true;
     }
@@ -196,6 +206,7 @@ class Index extends Component
      */
     public function executeManualScan(int $phoneId, ScanService $scanService): void
     {
+        Gate::authorize('perform-scan');
         $phone = Phone::with('employee')->find($phoneId);
 
         // Validasi keamanan: hanya HP yang berstatus APPROVED yang dapat dipindai manual

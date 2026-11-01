@@ -10,6 +10,7 @@ use App\Models\PhoneLog;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Maatwebsite\Excel\Facades\Excel;
@@ -18,6 +19,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class Index extends Component
 {
     use WithPagination;
+
+    public function mount(): void
+    {
+        Gate::authorize('view-logs');
+    }
 
     public string $search = '';
     public string $direction = '';
@@ -93,6 +99,7 @@ class Index extends Component
 
     public function showDetails(int $id): void
     {
+        Gate::authorize('view-logs');
         $this->selectedLog = PhoneLog::with(['employee', 'phone', 'scanner', 'validation', 'violation'])->findOrFail($id);
         $this->showDetailModal = true;
     }
@@ -105,6 +112,7 @@ class Index extends Component
 
     public function exportExcel(): BinaryFileResponse
     {
+        Gate::authorize('view-logs');
         $fileName = 'log-scan-hp-' . now()->format('Ymd-His') . '.xlsx';
 
         return Excel::download(

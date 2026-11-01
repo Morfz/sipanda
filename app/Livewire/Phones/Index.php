@@ -8,6 +8,7 @@ use App\Models\Phone;
 use App\Models\Setting;
 use App\Services\QrCodeService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -15,6 +16,11 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use WithPagination;
+
+    public function mount(): void
+    {
+        Gate::authorize('manage-phones');
+    }
 
     // Filter & Pencarian
     public string $search = '';
@@ -123,6 +129,7 @@ class Index extends Component
      */
     public function openCreateModal(): void
     {
+        Gate::authorize('manage-phones');
         $this->resetValidation();
         $this->reset([
             'phoneId',
@@ -142,6 +149,7 @@ class Index extends Component
      */
     public function openEditModal(int $id): void
     {
+        Gate::authorize('manage-phones');
         $this->resetValidation();
         $phone = Phone::findOrFail($id);
 
@@ -162,6 +170,7 @@ class Index extends Component
      */
     public function savePhone(): void
     {
+        Gate::authorize('manage-phones');
         $this->validate();
 
         $maxLimit = Setting::maxPhonesPerEmployee();
@@ -223,6 +232,7 @@ class Index extends Component
      */
     public function showDetail(int $id, QrCodeService $qrService): void
     {
+        Gate::authorize('manage-phones');
         $this->selectedPhone = Phone::with(['employee', 'approver'])->findOrFail($id);
         $this->qrSvgUri = $qrService->generateSvgDataUri($this->selectedPhone->qr_token, 200);
         $this->showDetailModal = true;
@@ -233,6 +243,7 @@ class Index extends Component
      */
     public function confirmAction(int $id, string $type): void
     {
+        Gate::authorize('manage-phones');
         $this->actionTargetId = $id;
         $this->actionTargetPhone = Phone::with('employee')->findOrFail($id);
         $this->actionType = $type;
@@ -245,6 +256,7 @@ class Index extends Component
      */
     public function executeAction(): void
     {
+        Gate::authorize('manage-phones');
         if (!$this->actionTargetId) {
             return;
         }
@@ -297,6 +309,7 @@ class Index extends Component
      */
     public function openLimitModal(): void
     {
+        Gate::authorize('manage-phones');
         $this->maxPhonesLimit = Setting::maxPhonesPerEmployee();
         $this->showLimitModal = true;
     }
@@ -306,6 +319,7 @@ class Index extends Component
      */
     public function saveLimit(): void
     {
+        Gate::authorize('manage-phones');
         $this->validate([
             'maxPhonesLimit' => ['required', 'integer', 'min:1', 'max:10'],
         ], [
@@ -325,6 +339,7 @@ class Index extends Component
      */
     public function confirmDelete(int $id): void
     {
+        Gate::authorize('manage-phones');
         $phone = Phone::findOrFail($id);
         $this->deletingPhoneId = $phone->id;
         $this->deletingDeviceName = $phone->device_name;
@@ -336,6 +351,7 @@ class Index extends Component
      */
     public function deletePhone(): void
     {
+        Gate::authorize('manage-phones');
         if ($this->deletingPhoneId) {
             $phone = Phone::findOrFail($this->deletingPhoneId);
             $deviceName = $phone->device_name;

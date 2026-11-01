@@ -6,6 +6,7 @@ use App\Services\BackupService;
 use App\Services\SystemHealthService;
 use Exception;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -23,6 +24,7 @@ class Status extends Component
      */
     public function mount(SystemHealthService $healthService, BackupService $backupService): void
     {
+        Gate::authorize('manage-system');
         $this->loadSystemHealth($healthService, $backupService);
     }
 
@@ -31,6 +33,7 @@ class Status extends Component
      */
     public function refreshHealth(SystemHealthService $healthService, BackupService $backupService): void
     {
+        Gate::authorize('manage-system');
         $this->loadSystemHealth($healthService, $backupService);
         session()->flash('success', 'Status diagnostik sistem berhasil diperbarui.');
     }
@@ -52,6 +55,7 @@ class Status extends Component
      */
     public function triggerBackup(BackupService $backupService, SystemHealthService $healthService): void
     {
+        Gate::authorize('manage-system');
         if (! auth()->user()->hasRole('super_admin')) {
             session()->flash('error', 'Hanya Super Admin yang berwenang memicu pencadangan data manual.');
             return;
@@ -72,6 +76,7 @@ class Status extends Component
      */
     public function downloadBackup(string $filename, BackupService $backupService): BinaryFileResponse
     {
+        Gate::authorize('manage-system');
         $backups = $backupService->getBackups();
         $target = null;
 
@@ -97,6 +102,7 @@ class Status extends Component
      */
     public function downloadDiagnostic(BackupService $backupService): BinaryFileResponse
     {
+        Gate::authorize('manage-system');
         try {
             $zipPath = $backupService->createDiagnosticZip();
             $filename = basename($zipPath);

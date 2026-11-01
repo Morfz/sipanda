@@ -6,6 +6,7 @@ use App\Imports\EmployeesImport;
 use App\Models\Employee;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -16,6 +17,11 @@ use Maatwebsite\Excel\Facades\Excel;
 class Index extends Component
 {
     use WithPagination, WithFileUploads;
+
+    public function mount(): void
+    {
+        Gate::authorize('manage-employees');
+    }
 
     // Filter & Pencarian
     public string $search = '';
@@ -117,6 +123,7 @@ class Index extends Component
      */
     public function openCreateModal(): void
     {
+        Gate::authorize('manage-employees');
         $this->resetValidation();
         $this->reset([
             'employeeId',
@@ -139,6 +146,7 @@ class Index extends Component
      */
     public function openEditModal(int $id): void
     {
+        Gate::authorize('manage-employees');
         $this->resetValidation();
         $employee = Employee::findOrFail($id);
 
@@ -160,6 +168,7 @@ class Index extends Component
      */
     public function saveEmployee(): void
     {
+        Gate::authorize('manage-employees');
         $this->validate();
 
         $photoPath = $this->existingPhoto;
@@ -197,6 +206,7 @@ class Index extends Component
      */
     public function toggleStatus(int $id): void
     {
+        Gate::authorize('manage-employees');
         $employee = Employee::findOrFail($id);
         $employee->is_active = !$employee->is_active;
         $employee->save();
@@ -210,6 +220,7 @@ class Index extends Component
      */
     public function confirmDelete(int $id): void
     {
+        Gate::authorize('manage-employees');
         $employee = Employee::findOrFail($id);
         $this->deletingEmployeeId = $employee->id;
         $this->deletingEmployeeName = $employee->full_name;
@@ -221,6 +232,7 @@ class Index extends Component
      */
     public function deleteEmployee(): void
     {
+        Gate::authorize('manage-employees');
         if ($this->deletingEmployeeId) {
             $employee = Employee::findOrFail($this->deletingEmployeeId);
             $name = $employee->full_name;
@@ -237,6 +249,7 @@ class Index extends Component
      */
     public function openImportModal(): void
     {
+        Gate::authorize('manage-employees');
         $this->resetValidation();
         $this->reset(['importFile', 'importSuccessCount', 'importErrors']);
         $this->showImportModal = true;
@@ -247,6 +260,7 @@ class Index extends Component
      */
     public function processImport(): void
     {
+        Gate::authorize('manage-employees');
         $this->validate([
             'importFile' => [
                 'required',

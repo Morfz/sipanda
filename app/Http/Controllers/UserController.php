@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +22,7 @@ class UserController extends Controller
      */
     public function index(Request $request): View
     {
+        Gate::authorize('manage-users');
         $query = User::with('roles')->latest();
 
         // Filter status: arsip, aktif, nonaktif
@@ -58,6 +60,7 @@ class UserController extends Controller
      */
     public function create(): View
     {
+        Gate::authorize('manage-users');
         $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         $roles = collect(UserRole::allowedCases())->filter(function ($role) use ($isSuperAdmin) {
@@ -72,6 +75,7 @@ class UserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        Gate::authorize('manage-users');
         $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         if (! $isSuperAdmin && $request->input('role') === UserRole::SUPER_ADMIN->value) {
@@ -139,6 +143,7 @@ class UserController extends Controller
      */
     public function edit(User $user): View
     {
+        Gate::authorize('manage-users');
         $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
@@ -157,6 +162,7 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user): RedirectResponse
     {
+        Gate::authorize('manage-users');
         $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
@@ -222,6 +228,7 @@ class UserController extends Controller
      */
     public function toggleStatus(Request $request, User $user): RedirectResponse
     {
+        Gate::authorize('manage-users');
         if ($user->id === $request->user()->id) {
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
         }
@@ -257,6 +264,7 @@ class UserController extends Controller
      */
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
+        Gate::authorize('manage-users');
         $isSuperAdmin = $request->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
@@ -296,6 +304,7 @@ class UserController extends Controller
      */
     public function destroy(Request $request, User $user): RedirectResponse
     {
+        Gate::authorize('manage-users');
         // 1. Wajib konfirmasi kata sandi pelaku
         $request->validate([
             'password' => ['required', 'current_password'],
@@ -362,6 +371,7 @@ class UserController extends Controller
      */
     public function restore(Request $request, int|string $id): RedirectResponse
     {
+        Gate::authorize('manage-users');
         $user = User::onlyTrashed()->findOrFail($id);
 
         $this->authorize('restore', $user);

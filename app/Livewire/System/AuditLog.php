@@ -2,6 +2,7 @@
 
 namespace App\Livewire\System;
 
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Spatie\Activitylog\Models\Activity;
@@ -9,6 +10,11 @@ use Spatie\Activitylog\Models\Activity;
 class AuditLog extends Component
 {
     use WithPagination;
+
+    public function mount(): void
+    {
+        Gate::authorize('view-audit-log');
+    }
 
     public string $search = '';
     public string $logName = '';
@@ -64,6 +70,7 @@ class AuditLog extends Component
      */
     public function viewDetails(int $activityId): void
     {
+        Gate::authorize('view-audit-log');
         $activity = Activity::with('causer')->find($activityId);
 
         if (! $activity) {

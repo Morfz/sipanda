@@ -25,6 +25,20 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(User::class, UserPolicy::class);
+
+        // Sumber Kebenaran Otorisasi Tunggal (T-01): Gates untuk Middleware Rute & Aksi Livewire
+        Gate::define('manage-employees', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion']));
+        Gate::define('manage-phones', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion']));
+        Gate::define('perform-scan', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion', 'petugas_p2u']));
+        Gate::define('validate-daily', fn (User $user) => $user->hasAnyRole(['super_admin', 'validator']));
+        Gate::define('view-logs', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion', 'validator', 'pimpinan', 'petugas_p2u']));
+        Gate::define('view-reports', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion', 'validator', 'pimpinan']));
+        Gate::define('manage-system', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion']));
+        Gate::define('manage-system-settings', fn (User $user) => $user->hasRole('super_admin'));
+        Gate::define('view-audit-log', fn (User $user) => $user->hasRole('super_admin'));
+        Gate::define('trigger-backup', fn (User $user) => $user->hasRole('super_admin'));
+        Gate::define('manage-users', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion']));
+
         if (config('database.default') === 'sqlite') {
             try {
                 DB::statement('PRAGMA journal_mode = WAL;');
