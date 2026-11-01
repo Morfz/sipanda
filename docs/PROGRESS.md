@@ -773,6 +773,48 @@ Pengerjaan penguatan pemasang Windows dan runtime server lokal Lapas (R6) telah 
    - *Perubahan:* Menyediakan skrip `deploy/windows/verifikasi-vm.ps1` (dan batch launcher `verifikasi-vm.bat`) untuk audit 9 parameter sistem di VM produksi tanpa membocorkan kredensial atau isi berkas `.env`.
    - *Pengujian:* `Deployment.Tests.ps1` (4 assertions kelengkapan laporan dan sanitasi kredensial).
 
-### Rekapitulasi Status Pengujian Akhir:
+### Rekapitulasi Status Pengujian R6:
 - **Pest Application Tests:** **207 passed (1,090 assertions)**
 - **Deployment & Pemeliharaan Tests (`Deployment.Tests.ps1`):** **34 passed (0 failed)**
+
+---
+
+## 19. Rincian Perbaikan Bug B1: Resolusi Alpine Ganda, Reaktivitas Layar Scan, & Integritas P2U
+
+### Masalah & Akar Penyebab (Root Cause):
+- Berkas `resources/js/app.js` memuat sisa konfigurasi Breeze berupa `import Alpine from 'alpinejs'`, `window.Alpine = Alpine`, dan `Alpine.start()`.
+- Di saat yang sama, Livewire 3 telah membundel dan menginisialisasi Alpine.js secara internal.
+- Hal ini menyebabkan konflik instance ganda (*multiple instances of Alpine running*), merusak reaktivitas Alpine/Livewire pada antarmuka peramban, sehingga pengetikan barcode token dan penekanan tombol `Enter` tidak menghasilkan request `/livewire/update` ke server dan layar scan membeku (*freeze*).
+
+### Tindakan Perbaikan:
+1. **Pembersihan Alpine Manual di `resources/js/app.js` & Rebuild Vite:**
+   - Menghapus impor `alpinejs`, penugasan `window.Alpine`, dan eksekusi `Alpine.start()`.
+   - Mendaftarkan komponen analitik grafik `spionDashboardCharts` secara bersih melalui listener `document.addEventListener('alpine:init', ...)`.
+   - Mengompilasi ulang aset Vite (`npm run build`). Ukuran bundel JavaScript berkurang dari 324.49 kB menjadi 270.65 kB.
+2. **Reaktivitas Layar Scan Pos P2U (`resources/views/livewire/scan/index.blade.php`):**
+   - Menambahkan pengiriman otomatis (*auto-submit*) barcode:
+     - Instan saat mendeteksi format resmi token SPION (`/^SPION-[A-Za-z0-9]{16}$/` = 22 karakter).
+     - Jeda diam (*debounce*) 150 ms tanpa ketikan baru untuk kode barcode varian lainnya.
+     - Penekanan tombol `Enter` manual tetap berfungsi.
+   - Proteksi *double submission* melalui flag `isSubmitting` dan pembatalan timer debounce.
+   - Menangkap kegagalan HTTP (4xx, 5xx, 419) via `Livewire.hook('request', ({ fail }))` dan menampilkan panel berwarna teks Indonesia:
+     - 403 Forbidden: Panel merah *"Akses Ditolak: Anda tidak memiliki hak otorisasi untuk melakukan pemindaian barcode di Pos P2U."*
+     - 5xx Server Error: Panel merah *"Kesalahan Sistem Server: Terjadi kegagalan server internal saat memproses pemindaian barcode."*
+     - 419/401: Overlay layar penuh *"Sesi berakhir, silakan masuk kembali"*.
+3. **Penyaringan Anomali Sistem pada 10 Pemindaian Terakhir (`app/Services/ScanService.php`):**
+   - Menambahkan filter `whereNotNull('scanned_by')` dan `where(fn($q) => $q->whereNull('anomaly_type')->orWhere('anomaly_type', '!=', AnomalyType::STILL_INSIDE))` pada metode `getRecentScans()`.
+   - Anomali penutupan operasional otomatis sistem (`STILL_INSIDE` pukul 23:59) tidak lagi mengaburkan 10 pemindaian riil petugas di Pos P2U.
+4. **Validasi Penguncian Hari Operasional (`app/Services/ScanService.php`):**
+   - Pemindaian pada tanggal yang telah divalidasi dan dikunci oleh Ka.KPLP (`ValidationStatus::VALIDATED`) ditolak dengan pesan visual merah: *"Log pemindaian hari ini telah divalidasi dan dikunci oleh Ka.KPLP."*.
+5. **Verifikasi Ketiadaan Aturan Hari Libur / Akhir Pekan:**
+   - Pencarian aturan pembatasan hari libur/akhir pekan (`isSunday`, `isWeekend`, `dayOfWeek`, `holiday`, `libur`) menghasilkan tepat **0 baris**. Pos P2U terverifikasi beroperasi penuh 24/7.
+6. **Verifikasi Peramban Nyata Headless Chrome (CDP):**
+   - Pengujian 10 halaman Livewire (`/scan`, `/dashboard`, `/employees`, `/phones`, `/users`, `/validations`, `/reports`, `/system/status`, `/logs`, `/system/audit`) membuktikan **0 pesan peringatan "Detected multiple instances of Alpine running"** dan konsol peramban bersih total.
+   - Ketiga grafik canvas Chart.js di dashboard terinisialisasi sempurna.
+7. **Pengujian Regresi Pest 4 (`tests/Feature/ScanB1RegressionTest.php`):**
+   - 7 pengujian otomatis baru mencakup: verifikasi app.js, detail scan valid, anomali token tak dikenal, scan sukses di hari Minggu (Sunday), filter anomali sistem STILL_INSIDE, penguncian log harian Ka.KPLP, dan keberadaan hook Livewire/auto-submit.
+
+### Rekapitulasi Status Pengujian Akhir (B1):
+- **Pest Application Tests:** **214 passed (1,128 assertions)** (100% Lulus)
+- **Deployment & Pemeliharaan Tests (`Deployment.Tests.ps1`):** **34 passed (0 failed)** (100% Lulus)
+

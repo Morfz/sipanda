@@ -232,3 +232,27 @@ spion/
 5. **Sanitasi Kredensial & Audit Lingkungan VM:**
    - Skrip diagnosa, pemeliharaan, dan audit mandiri (`verifikasi-vm.ps1`) dilarang mencetak kata sandi atau mencetak isi berkas `.env` secara utuh.
    - Penentuan versi Windows wajib didasarkan pada nomor build sistem (`build >= 22000` adalah Windows 11).
+
+---
+
+## 11. Konvensi Frontend Alpine.js & Penanganan Pemindaian Pos P2U (Perbaikan Bug B1)
+
+1. **Pencegahan Inisialisasi Alpine Ganda:**
+   - Livewire 3 telah membundel dan mengelola siklus hidup Alpine.js secara otomatis.
+   - `resources/js/app.js` dilarang mengimpor `alpinejs` secara manual (`import Alpine from 'alpinejs'`), dilarang menetapkan `window.Alpine = Alpine;`, dan dilarang memanggil `Alpine.start()`.
+   - Seluruh plugin dan komponen Alpine didaftarkan melalui listener `document.addEventListener('alpine:init', ...)`.
+2. **Reaktivitas Layar Scan & Auto-Submit Barcode:**
+   - Layar scan Pos P2U tidak boleh diam/beku (*silent freeze*) pada kondisi apapun.
+   - Pengiriman otomatis barcode dipicu seketika jika input cocok dengan regex token resmi SPION (`/^SPION-[A-Za-z0-9]{16}$/` = 22 karakter), ATAU melalui jeda diam (debounce) 150 ms tanpa ketikan baru.
+   - Penekanan tombol `Enter` manual tetap didukung.
+   - Proteksi *double submission* wajib ditegakkan dengan flag internal (`isSubmitting`) dan pembersihan timer debounce.
+   - Setiap kondisi (sukses, anomali UNKNOWN_QR, INACTIVE_PHONE, DOUBLE_SCAN, OVER_LIMIT, tanggal terkunci, ditolak otorisasi 403, galat server 5xx, atau sesi habis 419) wajib menampilkan panel visual berbahasa Indonesia dengan warna tegas (hijau/kuning/merah).
+3. **Integritas Tabel 10 Pemindaian Terakhir:**
+   - Tabel "10 Pemindaian Terakhir" di Pos P2U hanya memuat pemindaian nyata yang dilakukan oleh petugas (`whereNotNull('scanned_by')`).
+   - Anomali otomatis sistem (seperti `STILL_INSIDE` pada penutupan operasional pukul 23:59) difilter keluar dari tabel pemantauan layar scan P2U agar tidak mengaburkan lalu lintas riil petugas di pos jaga.
+4. **Validasi Penguncian Hari Operasional:**
+   - Jika suatu tanggal operasional telah berstatus `VALIDATED` oleh Ka.KPLP, proses pemindaian pada tanggal tersebut ditolak dengan pesan informatif berbahasa Indonesia bahwa data hari tersebut telah divalidasi dan dikunci.
+5. **Ketiadaan Aturan Hari Libur / Akhir Pekan:**
+   - Pos Pintu Utama (P2U) Lapas beroperasi 24/7 sepanjang tahun.
+   - Dilarang menambahkan aturan pemblokiran hari libur atau akhir pekan (`isSunday`, `isWeekend`, `dayOfWeek`, `holiday`, `libur`) pada logika pemindaian. Pemindaian pada hari Minggu tetap sah dan berjalan normal.
+
