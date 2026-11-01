@@ -56,7 +56,6 @@ class Phone extends Model
                 'color',
                 'imei',
                 'phone_number',
-                'qr_token',
                 'status',
                 'current_location',
                 'approved_by',
@@ -68,7 +67,10 @@ class Phone extends Model
             ->useLogName('phones')
             ->setDescriptionForEvent(function (string $eventName) {
                 $employeeName = $this->employee ? $this->employee->full_name : 'Pegawai #' . $this->employee_id;
-                return "Perangkat HP {$this->brand} {$this->model} ({$this->qr_token}) milik {$employeeName} telah di-{$eventName}";
+                $maskedToken = !empty($this->qr_token)
+                    ? (substr($this->qr_token, 0, 10) . '****')
+                    : '-';
+                return "Perangkat HP {$this->brand} {$this->model} ({$maskedToken}) milik {$employeeName} telah di-{$eventName}";
             });
     }
 
