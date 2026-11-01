@@ -51,34 +51,69 @@ New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 
 # 3. Salin Berkas Aplikasi Inti (Kecualikan .git, cache, node_modules)
-Write-Host "[3/6] Menyalin berkas aplikasi Laravel 12..." -ForegroundColor Cyan
+Write-Host "[3/6] Menyalin berkas aplikasi Laravel 13..." -ForegroundColor Cyan
 $excludeItems = @('.git', 'node_modules', 'tests', 'temp_laravel', 'deploy', '.phpunit.cache')
 $sourceItems = Get-ChildItem -Path $projectRoot -Force | Where-Object { $excludeItems -notcontains $_.Name }
 
 foreach ($item in $sourceItems) {
-    Copy-Item -Path $item.FullName -Destination "$bundleDir\" -Recurse -Force
+    Copy-Item -Path $item.FullName -Destination $bundleDir -Recurse -Force
 }
 
 # 3b. Pastikan build produksi memakai composer install --no-dev --optimize-autoloader
-# dan dependensi dev/pengujian (phpunit, pest, mockery, faker) tidak ikut dibundel (R4)
-Write-Host "Mengoptimalkan dependensi produksi (--no-dev --optimize-autoloader)..." -ForegroundColor Cyan
-if (Get-Command composer -ErrorAction SilentlyContinue) {
-    & composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --working-dir="$bundleDir"
-} else {
-    Write-Warning "Composer CLI tidak ditemukan di PATH. Membersihkan direktori dev secara manual..."
+if (!(Get-Command composer -ErrorAction SilentlyContinue)) {
+    throw "Composer CLI tidak ditemukan di PATH sistem. Build installer produksi SPION mewajibkan Composer untuk mengeksekusi 'composer install --no-dev --optimize-autoloader'."
 }
 
-# Verifikasi & isolasi ketat: paket dev dan pengujian tidak boleh ikut dibundel
-$devPackages = @('phpunit', 'pestphp', 'mockery', 'fakerphp', 'filp')
-foreach ($pkg in $devPackages) {
-    $pkgPath = "$bundleDir\vendor\$pkg"
-    if (Test-Path $pkgPath) {
-        Remove-Item -Path $pkgPath -Recurse -Force
+Write-Host "Menjalankan composer install --no-dev --optimize-autoloader pada direktori bundel..." -ForegroundColor Cyan
+& composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --working-dir="$bundleDir"
+if ($LASTEXITCODE -ne 0) {
+    throw "Eksekusi 'composer install --no-dev' pada direktori bundel gagal dengan exit code $LASTEXITCODE."
+}
+
+# Verifikasi 1: installed.json tidak memuat paket dev (phpunit, pest, mockery, fakerphp)
+$installedJsonPath = "$bundleDir\vendor\composer\installed.json"
+if (!(Test-Path $installedJsonPath)) {
+    throw "Berkas verifikasi '$installedJsonPath' tidak ditemukan setelah composer install."
+}
+$installedJsonContent = Get-Content $installedJsonPath -Raw
+$devPackagesToCheck = @('phpunit/phpunit', 'pestphp/pest', 'mockery/mockery', 'fakerphp/faker')
+foreach ($devPkg in $devPackagesToCheck) {
+    if ($installedJsonContent -match [regex]::Escape($devPkg)) {
+        throw "Verifikasi bundel produksi gagal: paket pengujian dev '$devPkg' masih terdaftar di '$installedJsonPath'."
     }
 }
-if (Test-Path "$bundleDir\vendor\pest-plugins.json") {
-    Remove-Item -Path "$bundleDir\vendor\pest-plugins.json" -Force
+Write-Host "[OK] Terverifikasi: installed.json bersih dari seluruh paket dev/pengujian." -ForegroundColor Green
+
+# Verifikasi 2: php artisan --version dan /up berhasil di folder bundel
+$phpCli = if (Get-Command php -ErrorAction SilentlyContinue) { (Get-Command php).Source } else { "php" }
+$artisanVersion = & $phpCli "$bundleDir\artisan" --version
+if ($LASTEXITCODE -ne 0 -or !($artisanVersion -match "Laravel Framework")) {
+    throw "Verifikasi bundel produksi gagal: 'php artisan --version' gagal dieksekusi di '$bundleDir'. Output: $artisanVersion"
 }
+Write-Host "[OK] Terverifikasi: $artisanVersion di folder bundel." -ForegroundColor Green
+
+$testUpFile = "$bundleDir\verify_up.php"
+$verifyPhpLines = @(
+    "<?php",
+    "require __DIR__ . '/vendor/autoload.php';",
+    "`$app = require __DIR__ . '/bootstrap/app.php';",
+    "ob_start();",
+    "`$app->handleRequest(Illuminate\Http\Request::create('/up'));",
+    "`$out = ob_get_clean();",
+    "if (str_contains(`$out, 'Application up')) {",
+    "    echo 'HEALTH_CHECK_OK';",
+    "} else {",
+    "    exit(1);",
+    "}"
+)
+[System.IO.File]::WriteAllLines($testUpFile, $verifyPhpLines)
+
+$healthCheckResult = & $phpCli $testUpFile
+Remove-Item $testUpFile -Force -ErrorAction SilentlyContinue
+if ($LASTEXITCODE -ne 0 -or !($healthCheckResult -match "HEALTH_CHECK_OK")) {
+    throw "Verifikasi bundel produksi gagal: endpoint health check /up gagal dieksekusi di folder bundel."
+}
+Write-Host "[OK] Terverifikasi: Endpoint health check /up merespons dengan status Application up di folder bundel." -ForegroundColor Green
 
 # 4. Bundel Apache 2.4 (VS16 Win64) ke dalam bundle/apache
 Write-Host "[4/6] Membundel Apache httpd 2.4 (Win64 VS16)..." -ForegroundColor Cyan

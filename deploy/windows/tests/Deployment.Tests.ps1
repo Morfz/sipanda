@@ -126,17 +126,33 @@ Assert-Test "Skrip spion-setup.iss mengimplementasikan konfirmasi penghapusan da
     ($issContent -match "CurUninstallStepChanged") -and ($issContent -match "PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA")
 }
 
-# 5. Uji Keamanan dan Sanitasi Bundel Produksi (R4)
-Write-Host "5. Menguji skrip build-installer.ps1 (Keamanan dependensi produksi R4)..."
+# 5. Uji Keamanan dan Sanitasi Bundel Produksi (R4 & R4b)
+Write-Host "5. Menguji skrip build-installer.ps1 (Keamanan dependensi produksi R4b)..."
 Assert-Test "Skrip build-installer.ps1 memiliki sintaks PowerShell valid" {
     $errors = $null
     [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\build-installer.ps1", [ref]$null, [ref]$errors) | Out-Null
+    foreach ($err in $errors) {
+        Write-Host "PARSER_ERROR: Line $($err.Extent.StartLineNumber) : $($err.Message)" -ForegroundColor Red
+    }
     $errors.Count -eq 0
 }
 
-Assert-Test "Skrip build-installer.ps1 menegakkan composer install --no-dev --optimize-autoloader dan mengisolasi phpunit/pest" {
+Assert-Test "Skrip build-installer.ps1 wajib gagal jika Composer CLI tidak ditemukan di sistem" {
     $buildContent = Get-Content "$scriptsDir\build-installer.ps1" -Raw
-    ($buildContent -match "--no-dev") -and ($buildContent -match "--optimize-autoloader") -and ($buildContent -match "phpunit") -and ($buildContent -match "pestphp")
+    ($buildContent -match "Get-Command composer") -and ($buildContent -match "throw")
+}
+
+Assert-Test "Skrip build-installer.ps1 menegakkan composer install --no-dev --optimize-autoloader tanpa penghapusan manual folder dev" {
+    $buildContent = Get-Content "$scriptsDir\build-installer.ps1" -Raw
+    ($buildContent -match "composer install --no-dev --optimize-autoloader") -and
+    (-not ($buildContent -match "Remove-Item.*\\vendor\\.*phpunit"))
+}
+
+Assert-Test "Skrip build-installer.ps1 memvalidasi installed.json bebas paket dev serta menguji artisan --version dan /up pada bundel" {
+    $buildContent = Get-Content "$scriptsDir\build-installer.ps1" -Raw
+    ($buildContent -match "installed\.json") -and
+    ($buildContent -match "artisan.*--version") -and
+    ($buildContent -match "/up")
 }
 
 # Bersihkan direktori tes sementara
