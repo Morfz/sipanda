@@ -55,6 +55,37 @@ Assert-Test "Laporan memuat kesimpulan kelayakan sistem" {
     $content -match "KESIMPULAN KELAYAKAN"
 }
 
+# Source fungsi Get-WindowsFriendlyName untuk pengujian unit
+$cekScriptContent = Get-Content "$scriptsDir\cek-prasyarat.ps1" -Raw
+if ($cekScriptContent -match 'function Get-WindowsFriendlyName[\s\S]*?\n}') {
+    Invoke-Expression $matches[0]
+}
+
+Assert-Test "Deteksi OS: Build 26200 terdeteksi sebagai Windows 11 (bukan Windows 10)" {
+    $name = Get-WindowsFriendlyName -build 26200 -rawProductName "Windows 10 Home Single Language"
+    ($name -match "Windows 11") -and (-not ($name -match "Windows 10"))
+}
+
+Assert-Test "Deteksi OS: Build 22000 terdeteksi sebagai Windows 11" {
+    $name = Get-WindowsFriendlyName -build 22000 -rawProductName "Windows 10 Pro"
+    ($name -match "Windows 11") -and (-not ($name -match "Windows 10"))
+}
+
+Assert-Test "Deteksi OS: Build 19045 tetap terdeteksi sebagai Windows 10" {
+    $name = Get-WindowsFriendlyName -build 19045 -rawProductName "Windows 10 Pro"
+    ($name -match "Windows 10") -and (-not ($name -match "Windows 11"))
+}
+
+Assert-Test "Laporan cek-prasyarat di mesin saat ini menyebutkan Windows 11 jika build >= 22000" {
+    $content = Get-Content $cekReport -Raw
+    $currentBuild = [System.Environment]::OSVersion.Version.Build
+    if ($currentBuild -ge 22000) {
+        $content -match "Windows 11"
+    } else {
+        $true
+    }
+}
+
 # 2. Uji kirim-diagnosa.ps1
 Write-Host "2. Menguji kirim-diagnosa.ps1..."
 $diagnosaDir = Join-Path $tempTestDir "DataDummy"

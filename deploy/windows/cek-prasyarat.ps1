@@ -32,6 +32,25 @@ function Format-Status([string]$status) {
     }
 }
 
+function Get-WindowsFriendlyName([int]$build, [string]$rawProductName = "") {
+    # Windows 11 dirilis resmi mulai Build 22000 (21H2) ke atas (mis. 22621, 22631, 26100, 26200 dll).
+    # Microsoft mempertahankan ProductName 'Windows 10 ...' di registri untuk kompatibilitas aplikasi lama.
+    if ($build -ge 22000) {
+        if ($rawProductName -match "Windows 10") {
+            return ($rawProductName -replace "Windows 10", "Windows 11")
+        } elseif (-not [string]::IsNullOrWhiteSpace($rawProductName) -and $rawProductName -notmatch "Windows 10/11") {
+            return $rawProductName
+        }
+        return "Windows 11 (Build $build)"
+    }
+    
+    # Windows 10 (Build 10240 s.d. 21999)
+    if (-not [string]::IsNullOrWhiteSpace($rawProductName) -and $rawProductName -notmatch "Windows 10/11") {
+        return $rawProductName
+    }
+    return "Windows 10 (Build $build)"
+}
+
 Add-ReportLine "================================================================================"
 Add-ReportLine "       LAPORAN PEMERIKSAAN KELAYAKAN SISTEM SPION (MODE --CEK)                 "
 Add-ReportLine "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    "
@@ -60,7 +79,7 @@ $is64Bit = [Environment]::Is64BitOperatingSystem
 $osVersion = [System.Environment]::OSVersion.Version
 $osBuild = $osVersion.Build
 
-# Baca Nama Windows dari Registry
+# Baca Nama Windows dari Registry & tentukan nama ramah berdasarkan nomor build
 $osProductName = "Windows 10/11"
 try {
     $regKey = Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" -ErrorAction SilentlyContinue
@@ -69,6 +88,8 @@ try {
     }
 } catch {}
 
+$osDisplayName = Get-WindowsFriendlyName -build $osBuild -rawProductName $osProductName
+
 if ($is64Bit) {
     Add-ReportLine ("$(Format-Status 'PASS') Arsitektur OS: 64-bit ($([IntPtr]::Size * 8)-bit)")
 } else {
@@ -76,11 +97,11 @@ if ($is64Bit) {
     $totalErrors++
 }
 
-# Windows 10 Build 17763 (Version 1809) atau lebih tinggi
+# Windows 10/11 Build 17763 (Version 1809) atau lebih tinggi
 if ($osBuild -ge 17763) {
-    Add-ReportLine ("$(Format-Status 'PASS') Versi Windows: $osProductName (Build $osBuild) memenuhi syarat minimum.")
+    Add-ReportLine ("$(Format-Status 'PASS') Versi Windows: $osDisplayName (Build $osBuild) memenuhi syarat minimum.")
 } else {
-    Add-ReportLine ("$(Format-Status 'WARN') Versi Windows: $osProductName (Build $osBuild). Disarankan Windows 10/11 Build 17763 ke atas.")
+    Add-ReportLine ("$(Format-Status 'WARN') Versi Windows: $osDisplayName (Build $osBuild). Disarankan Windows 10/11 Build 17763 ke atas.")
     $totalWarnings++
 }
 Add-ReportLine ""
