@@ -1,4 +1,5 @@
 <div x-data="{
+    sessionExpired: false,
     init() {
         this.focusInput();
         window.addEventListener('click', (e) => {
@@ -9,6 +10,25 @@
         });
         window.addEventListener('play-scan-sound', (event) => {
             this.playAudio(event.detail.type);
+        });
+
+        // Tangani jika sesi kedaluwarsa (419 / 401 / 403 nonaktif)
+        const registerHook = () => {
+            if (typeof Livewire !== 'undefined' && Livewire.hook) {
+                Livewire.hook('request', ({ fail }) => {
+                    fail(({ status, preventDefault }) => {
+                        if (status === 419 || status === 401 || status === 403) {
+                            preventDefault();
+                            this.sessionExpired = true;
+                        }
+                    });
+                });
+            }
+        };
+        registerHook();
+        document.addEventListener('livewire:init', registerHook);
+        window.addEventListener('session-expired', () => {
+            this.sessionExpired = true;
         });
     },
     focusInput() {
@@ -46,6 +66,41 @@
         }
     }
 }" class="max-w-7xl mx-auto">
+
+    {{-- Overlay Layar Penuh Sesi Berakhir (419 / 401 / Nonaktif) --}}
+    <div x-show="sessionExpired" 
+         x-cloak 
+         class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-700/80 rounded-2xl p-6 sm:p-8 text-center shadow-2xl">
+            <div class="w-16 h-16 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+
+            <div class="inline-block px-3 py-1 bg-amber-500/10 text-amber-300 text-xs font-bold rounded-full mb-3 tracking-wider uppercase border border-amber-500/20">
+                Sesi Tidak Aktif
+            </div>
+
+            <h2 class="text-xl font-bold text-white mb-2">Sesi berakhir, silakan masuk kembali</h2>
+            <p class="text-sm text-slate-300 leading-relaxed mb-6">
+                Masa aktif sesi kerja Anda di Pos P2U telah berakhir atau akun dinonaktifkan demi perlindungan keamanan data Lapas.
+            </p>
+
+            <a href="{{ route('login') }}" 
+               class="inline-flex items-center justify-center w-full py-3 px-5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-base rounded-xl transition shadow-lg gap-2 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                </svg>
+                Masuk Kembali
+            </a>
+
+            <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-400">
+                Sistem Pengawasan Izin Operasional Handphone (SPION)<br>
+                Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+            </div>
+        </div>
+    </div>
 
     {{-- Flash Message Error / Status --}}
     @if (session('error'))
