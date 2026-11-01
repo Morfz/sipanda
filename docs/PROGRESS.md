@@ -610,7 +610,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
   - `laravel/framework`: `CVE-2026-114509` (Critical - TokenGuard auth bypass), `CVE-2026-102279` (Low - XSS debug page), `GHSA-crmm-hgp2-wgrp` (Medium - Signed URL path confusion), `GHSA-5vg9-5847-vvmq` (High - CRLF email validation), `CVE-2026-48019` (FriendsOfPHP CRLF).
   - `livewire/livewire`: `CVE-2025-54068` (Critical - CVSS 9.8 RCE unauthenticated hydration), `CVE-2024-47823` (High - RCE file upload, fix di 3.5.2), `CVE-2026-81887` (Medium - DOM-based XSS).
   - `phpunit/phpunit`: `CVE-2026-24765` (High - PHPT code coverage deserialization).
-  - *Catatan Koreksi:* 4 CVE yang sempat muncul pada draf laporan lama (`CVE-2026-21841`, `CVE-2025-48710`, `CVE-2025-39211`, `CVE-2025-27104`) dibuang karena tidak ada di berkas audit mentah.
+  - *Catatan Koreksi:* Empat nomor CVE non-audit yang sempat muncul pada draf laporan lama dibuang seluruhnya karena tidak ada di berkas audit mentah.
 - **Siklus Dukungan Resmi Laravel (Tanpa Istilah LTS):** Laravel tidak memiliki rilis LTS sejak versi 6.
   - *Laravel 11:* Bug fixes s.d. 12 Sep 2025, Security fixes s.d. 12 Mar 2026 (EOL).
   - *Laravel 12:* Bug fixes s.d. 24 Agu 2026, Security fixes s.d. 24 Feb 2027.

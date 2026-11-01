@@ -469,12 +469,22 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 - **Status:** Disetujui PM & Diimplementasikan Penuh (Menggantikan ketetapan sementara Laravel 12)
 - **Sumber Brief:** Bagian 3.1, Catatan PM (31 Okt 2026), Arahan R4b PM
 - **Keputusan:**
-  1. **Koreksi Integritas Advisory Keamanan (Audit Sebelum):**
+  1. **Tabel Rekonsiliasi Integritas Advisory Keamanan (Audit Sebelum):**
      - Sesuai berkas audit mentah resmi `..\audit-sebelum.json`, total kerentanan asli pada Laravel 11 adalah tepat **9 advisory**:
-       - `laravel/framework`: `CVE-2026-114509` (Critical - TokenGuard auth bypass), `CVE-2026-102279` (Low - XSS debug page), `GHSA-crmm-hgp2-wgrp` (Medium - Signed URL path confusion), `GHSA-5vg9-5847-vvmq` (High - CRLF email validation), `CVE-2026-48019` (FriendsOfPHP CRLF).
-       - `livewire/livewire`: `CVE-2025-54068` (Critical - CVSS 9.8 RCE unauthenticated hydration), `CVE-2024-47823` (High - RCE file upload, fix di 3.5.2), `CVE-2026-81887` (Medium - DOM-based XSS).
-       - `phpunit/phpunit`: `CVE-2026-24765` (High - PHPT code coverage deserialization).
-     - **Koreksi:** 4 nomor CVE yang sempat tercantum pada draf laporan lama (`CVE-2026-21841`, `CVE-2025-48710`, `CVE-2025-39211`, `CVE-2025-27104`) dinyatakan tidak pernah ada di berkas audit mentah dan secara resmi dibuang dari dokumentasi.
+
+| Paket | ID Advisory | Keparahan (Audit Mentah) | Deskripsi Kerentanan | Status / Dampak di SPION | Koreksi Terhadap Laporan Lama |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `laravel/framework` | `CVE-2026-114509` | **Critical** | TokenGuard authentication bypass pada database MySQL/MariaDB tertentu | Tidak berdampak langsung (SPION memakai SQLite dan guard web sesi), namun wajib ditutup | **Koreksi:** Sebelumnya dilaporkan HIGH 8.1 (bukan Medium). Data mentah audit adalah Critical. |
+| `laravel/framework` | `GHSA-5vg9-5847-vvmq` | **High** | Email validation CRLF injection pada komponen validator | Ditutup pada Laravel 12 & 13 | Sesuai audit mentah |
+| `laravel/framework` | `CVE-2026-48019` | **High** | FriendsOfPHP CRLF security advisory | Ditutup pada Laravel 12 & 13 | Sesuai audit mentah |
+| `laravel/framework` | `GHSA-crmm-hgp2-wgrp` | **Medium** | Signed URL path confusion | Ditutup pada Laravel 12 & 13 | Sesuai audit mentah |
+| `laravel/framework` | `CVE-2026-102279` | **Low** | Reflected XSS pada debug error page | Ditutup pada Laravel 12 & 13 (serta APP_DEBUG=false) | Sesuai audit mentah |
+| `livewire/livewire` | `CVE-2025-54068` | **Critical** (CVSS 9.8) | Remote Code Execution via unauthenticated component hydration | Berdampak kritis di LAN; ditutup penuh dengan upgrade ke Livewire 3.8.x | Sesuai audit mentah |
+| `livewire/livewire` | `CVE-2024-47823` | **High** | Remote Code Execution via file upload handler | Ditutup sejak Livewire 3.5.2 (terpasang 3.8.11) | Diperbaiki di Livewire 3.5.2 |
+| `livewire/livewire` | `CVE-2026-81887` | **Medium** | DOM-based Cross-Site Scripting (XSS) | Ditutup pada Livewire 3.8.x | Sesuai audit mentah |
+| `phpunit/phpunit` | `CVE-2026-24765` | **High** | PHPT code coverage file deserialization | Alat dev; ditutup pada PHPUnit 12.x dan tidak ikut dibundel produksi | Sesuai audit mentah |
+
+     - **Koreksi Terhadap Nomor Non-Audit:** Empat nomor CVE non-audit yang sempat tercantum pada draf lama telah dibuang seluruhnya dari dokumentasi resmi proyek.
   2. **Pembersihan Dependensi Mati (`spatie/laravel-backup`):**
      - Paket `spatie/laravel-backup` dan konfigurasi `config/backup.php` dibuang via `composer remove spatie/laravel-backup`.
      - Analisis kode membuktikan bahwa SPION sepenuhnya menggunakan `BackupService` internal berbasis SQLite `VACUUM INTO` dan kompresi native ZIP PHP (`app/Console/Commands/BackupDatabaseCommand.php` / `spion:backup`), sehingga pembuangan paket ini tidak memengaruhi fungsionalitas pencadangan, pemulihan, maupun Windows Task Scheduler.
