@@ -159,6 +159,14 @@ Assert-Test "Pengerasan Apache: httpd.conf.template memblokir berkas sensitif (.
     ($c -match "Require all denied")
 }
 
+Assert-Test "Pengerasan PHP: php.ini-production mengonfigurasi opcache.enable_cli=0, expose_php=Off, display_errors=Off, dan validate_timestamps=0" {
+    $ini = Get-Content "$scriptsDir\conf\php.ini-production" -Raw
+    ($ini -match "opcache\.enable_cli\s*=\s*0") -and
+    ($ini -match "expose_php\s*=\s*Off") -and
+    ($ini -match "display_errors\s*=\s*Off") -and
+    ($ini -match "opcache\.validate_timestamps\s*=\s*0")
+}
+
 Assert-Test "Skrip spion-setup.iss mengonfigurasi layanan SPION-Web dan Task Scheduler" {
     $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
     ($issContent -match "SPION-Web") -and ($issContent -match "SPION-Scheduler") -and ($issContent -match "password-file")
