@@ -2,16 +2,18 @@
 
 namespace App\Exports;
 
+use App\Exports\Binders\ExplicitStringValueBinder;
 use App\Models\PhoneLog;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class PhoneLogsExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize, WithStyles
+class PhoneLogsExport extends ExplicitStringValueBinder implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
 {
     protected ?string $startDate;
     protected ?string $endDate;

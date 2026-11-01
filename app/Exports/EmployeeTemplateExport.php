@@ -2,13 +2,15 @@
 
 namespace App\Exports;
 
+use App\Exports\Binders\ExplicitStringValueBinder;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class EmployeeTemplateExport implements FromArray, WithHeadings, ShouldAutoSize, WithStyles
+class EmployeeTemplateExport extends ExplicitStringValueBinder implements FromArray, WithHeadings, ShouldAutoSize, WithStyles, WithCustomValueBinder
 {
     /**
      * Header kolom template Excel.
