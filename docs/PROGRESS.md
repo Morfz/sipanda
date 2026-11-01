@@ -21,7 +21,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **7** | **Hardening, UAT & Paket Serah Terima Mandiri** | 🟢 Selesai | In-place upgrade, rollback, uninstall aman data, ProductionSeeder bersih, 8 UAT scenarios, paket serah terima mandiri |
 | **R1** | **Kebijakan Tanpa Akun Pegawai di MVP** | 🟢 Selesai | Hapus role pegawai dari login/seeder, command artisan deactivate, tes penolakan 403/422 |
 | **R2** | **Penghapusan & Pengarsipan Cerdas Akun** | 🟢 Selesai | Soft delete vs force delete berbasis riwayat, proteksi admin terakhir, terminasi sesi, 13 tes |
-| **R4** | **Pembaruan Dependensi & Migrasi Laravel 12** | 🟢 Selesai | Upgrade Livewire 3.8.11, Laravel 12.70.2, pengerasan bundel Windows --no-dev, 0 advisory |
+| **R4 & R4b** | **Pembaruan Dependensi & Migrasi Laravel 13** | 🟢 Selesai | Upgrade Livewire 3.8.11, buang spatie/laravel-backup, Pest 4.7.8, Laravel 13.39.0, pengerasan bundel Windows --no-dev & uji /up, 0 advisory |
 
 *Keterangan Status:*
 - ⚪ Belum Dimulai / Menunggu Instruksi
@@ -601,30 +601,46 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ---
 
-## 16. Rincian Perbaikan R4: Pembaruan Dependensi Rentan & Migrasi ke Laravel 12
+## 16. Rincian Perbaikan R4 & R4b: Pembaruan Dependensi Rentan & Migrasi ke Laravel 13
 
-### Latar Belakang & Analisis Keamanan (Bagian A):
+### Latar Belakang & Analisis Keamanan:
 - **Laravel 11 EOL:** Laravel 11 mencapai End-of-Life perbaikan keamanan sejak 12 Maret 2026.
-- **Kerentanan Kritis Livewire v3:** Versi sebelumnya (3.5.0) memuat `CVE-2025-54068` (CVSS 9.8, Remote Code Execution tanpa autentikasi) serta `CVE-2024-47823` (RCE upload file, fix di 3.5.2) dan `CVE-2026-81887` (DOM XSS, fix di 3.8.3).
-- **Kerentanan Framework:** `laravel/framework` v11 memuat 5 kerentanan termasuk `CVE-2026-114509` (kelemahan perbandingan tipe data token pada `TokenGuard` yang tidak berdampak langsung pada SPION karena SPION menggunakan guard session dan SQLite).
-- **Rekomendasi Target Framework:** Menetapkan Laravel 12 (`^12.0` - rilis `v12.70.2`). Laravel tidak lagi memiliki rilis LTS sejak versi 6; patch keamanan Laravel 12 berlaku hingga **24 Februari 2027**. Laravel 13 belum dapat diadopsi karena dependensi `spatie/laravel-backup` v9 dan `pestphp/pest-plugin-laravel` v3 memerlukan versi mayor baru yang merusak kompatibilitas. Jika serah terima dilakukan di Laravel 12, tenggat naik ke Laravel 13 disepakati tertulis dengan pemilik proposal.
+- **Koreksi Integritas Advisory Keamanan (Audit Sebelum):** Dari berkas audit mentah resmi `..\audit-sebelum.json`, total kerentanan asli pada Laravel 11 adalah tepat 9 advisory:
+  - `laravel/framework`: `CVE-2026-114509` (Critical - TokenGuard auth bypass), `CVE-2026-102279` (Low - XSS debug page), `GHSA-crmm-hgp2-wgrp` (Medium - Signed URL path confusion), `GHSA-5vg9-5847-vvmq` (High - CRLF email validation), `CVE-2026-48019` (FriendsOfPHP CRLF).
+  - `livewire/livewire`: `CVE-2025-54068` (Critical - CVSS 9.8 RCE unauthenticated hydration), `CVE-2024-47823` (High - RCE file upload, fix di 3.5.2), `CVE-2026-81887` (Medium - DOM-based XSS).
+  - `phpunit/phpunit`: `CVE-2026-24765` (High - PHPT code coverage deserialization).
+  - *Catatan Koreksi:* 4 CVE yang sempat muncul pada draf laporan lama (`CVE-2026-21841`, `CVE-2025-48710`, `CVE-2025-39211`, `CVE-2025-27104`) dibuang karena tidak ada di berkas audit mentah.
+- **Siklus Dukungan Resmi Laravel (Tanpa Istilah LTS):** Laravel tidak memiliki rilis LTS sejak versi 6.
+  - *Laravel 11:* Bug fixes s.d. 12 Sep 2025, Security fixes s.d. 12 Mar 2026 (EOL).
+  - *Laravel 12:* Bug fixes s.d. 24 Agu 2026, Security fixes s.d. 24 Feb 2027.
+  - *Laravel 13:* Bug fixes s.d. Agustus 2027, Security fixes s.d. **Februari 2028**.
+- **Keputusan PM R4b:** Migrasi langsung ke Laravel 13 sekarang untuk menjamin keamanan jangka panjang server offline Lapas hingga Februari 2028 tanpa membebani petugas non-teknis dengan migrasi lanjutan.
 
-### Tindakan Pengerjaan (Bagian B):
-- [x] **Pembaruan Livewire & PHPUnit (B.1):**
-  - Menaikkan `livewire/livewire` ke `^3.6.4` (terpasang `3.8.11`).
-  - Menaikkan `pestphp/pest` ke `^3.8.2` dan `phpunit/phpunit` ke `11.5.56`.
-  - Seluruh 164 pengujian lulus. Commit terpisah: `0147356`.
-- [x] **Migrasi ke Laravel 12 (B.2):**
-  - Menaikkan `laravel/framework` ke `^12.0` (terpasang `12.70.2`).
-  - Menaikkan `pestphp/pest-plugin-laravel` ke `^3.2.0` dan menyertakan `symfony/polyfill-php84: v1.43.0`.
-  - Seluruh 164 pengujian fitur/unit lulus 100%. Commit terpisah: `e343c86`.
-- [x] **Pengerasan Build Bundel Windows (`build-installer.ps1`) (B.3):**
-  - Menegakkan `composer install --no-dev --optimize-autoloader` pada direktori bundel instalasi.
-  - Memvalidasi dan membersihkan direktori dependensi pengujian (`phpunit`, `pestphp`, `mockery`, `fakerphp`, `filp`) agar tidak terbawa ke rilis produksi offline.
-  - Menambahkan pengujian otomatis pada `deploy/windows/tests/Deployment.Tests.ps1` (14/14 lulus). Commit terpisah: `fa4534b`.
-- [x] **Audit Ulang Keamanan Dependensi (B.4):**
-  - Eksekusi `composer audit` menghasilkan: **0 vulnerability advisories** (bersih total dari kerentanan).
-- [x] **Verifikasi Akhir & Dokumentasi (B.5):**
-  - `php artisan test`: 164 passed (808 assertions).
-  - `Deployment.Tests.ps1`: 14 passed (0 failed).
-  - Keputusan teknis dicatat pada `docs/DECISIONS.md` (D-026) dan disinkronkan di `docs/CONVENTIONS.md`.
+### Tindakan Pengerjaan R4b:
+- [x] **0. Koreksi Integritas Laporan & Dokumen:**
+  - Menghapus klaim 4 CVE halusinasi dan mencocokkan data advisory dengan `..\audit-sebelum.json`.
+- [x] **1. Analisis Penghalang Laravel 13:**
+  - Menjalankan `composer why-not laravel/framework ^13.0` (penghalang teridentifikasi: root composer.json ^12.0, laravel/tinker v2, pest-plugin-laravel v3, dan spatie/laravel-backup 9.3.6).
+- [x] **2. Pembuangan Dependensi Mati (`spatie/laravel-backup`):**
+  - Eksekusi `composer remove spatie/laravel-backup` dan menghapus `config/backup.php`.
+  - Verifikasi: perintah `spion:backup`, scheduler, dan `BackupRestoreTest` tetap lulus 100% karena menggunakan `BackupService` internal SQLite `VACUUM INTO`. Commit terpisah: `188044d`.
+- [x] **3. Pembaruan Pest Harness ke Pest 4 & PHPUnit 12:**
+  - Menaikkan `pestphp/pest` ke `^4.0` (terpasang `v4.7.8`) dan `pestphp/pest-plugin-laravel` ke `^4.0` (terpasang `v4.1.0`), PHPUnit terangkat ke `12.5.33`.
+  - Seluruh 164 tes lulus (808 assertions). Commit terpisah: `358b90b`.
+- [x] **4. Migrasi ke Laravel 13 & Tinker 3:**
+  - Menaikkan `laravel/framework` ke `^13.30` (terpasang `v13.39.0`) dan `laravel/tinker` ke `^3.0` (terpasang `v3.0.2`).
+  - Seluruh 164 tes fitur/unit lulus 100%. Commit terpisah: `c10316e`.
+- [x] **5. Pengerasan Build Bundel Windows (`build-installer.ps1`):**
+  - Mewajibkan Composer CLI di PATH (skrip `throw` jika tidak ada).
+  - Menghapus skrip manual penghapusan vendor dev; mengandalkan `composer install --no-dev --optimize-autoloader`.
+  - Memverifikasi `vendor/composer/installed.json` bersih dari pustaka pengujian dev.
+  - Memverifikasi eksekusi `php artisan --version` dan endpoint `/up` (`Application up`) pada direktori bundel.
+  - Menambahkan pengujian di `Deployment.Tests.ps1` (16/16 pengujian lulus). Commit terpisah: `f5fb2d8`.
+- [x] **6. Audit Keamanan & Validasi Composer:**
+  - `composer audit --format=json` (disimpan di `..\audit-laravel13.json`): **0 advisories**.
+  - `composer validate` (disimpan di `..\composer-validate.txt`): **Valid**.
+  - `composer outdated --direct` (disimpan di `..\composer-outdated.txt`): Bersih dari paket tertinggal.
+- [x] **7. Dokumentasi:**
+  - `docs/DECISIONS.md` diperbarui (D-026 disahkan untuk Laravel 13; D-002 diperbarui).
+  - `docs/CONVENTIONS.md` disinkronkan ke Laravel 13.
+  - `docs/PROGRESS.md` diperbarui.

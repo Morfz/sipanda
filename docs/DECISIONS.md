@@ -19,12 +19,12 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ---
 
-### D-002: Pemilihan Stack Backend Laravel 11 dan PHP 8.3
-- **Tanggal:** 2026-10-29
-- **Status:** Disetujui
+### D-002: Pemilihan Stack Backend Laravel (Awal: Laravel 11 -> Diperbarui: Laravel 13) dan PHP 8.3
+- **Tanggal:** 2026-10-29 (Diperbarui 2026-11-01)
+- **Status:** Digantikan oleh D-026 (Migrasi ke Laravel 13 pasca EOL Laravel 11)
 - **Sumber Brief:** Bagian 3.1
-- **Keputusan:** Backend menggunakan Laravel 11 dengan runtime PHP 8.3.
-- **Alasan:** Mempercepat implementasi CRUD, sistem autentikasi, otorisasi berbasis peran (RBAC), serta pembuatan laporan. Ekosistem PHP sangat umum dan mudah dirawat oleh instansi pemerintah di kemudian hari.
+- **Keputusan:** Backend awalnya menggunakan Laravel 11 dengan runtime PHP 8.3, kemudian dinaikkan ke Laravel 13 (v13.39.0) sesuai D-026.
+- **Alasan:** Mempercepat implementasi CRUD, sistem autentikasi, otorisasi berbasis peran (RBAC), serta pembuatan laporan. Ekosistem PHP sangat umum dan mudah dirawat oleh instansi pemerintah di kemudian hari. Migrasi ke Laravel 13 menjamin patch keamanan resmi hingga Februari 2028.
 
 ---
 
@@ -464,19 +464,37 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 
 ---
 
-### D-026: Pembaruan Dependensi Rentan & Migrasi Keluar dari Laravel 11 EOL ke Laravel 12 (Perbaikan R4)
-- **Tanggal:** 2026-10-31
-- **Status:** Disetujui PM & Diimplementasikan (Perbaikan R4)
-- **Sumber Brief:** Bagian 3.1, Catatan PM (31 Okt 2026), Prompt Perbaikan R4
+### D-026: Pembaruan Dependensi Rentan & Migrasi ke Laravel 13 (Perbaikan R4 & R4b)
+- **Tanggal:** 2026-10-31 (R4), diperbarui 2026-11-01 (R4b)
+- **Status:** Disetujui PM & Diimplementasikan Penuh (Menggantikan ketetapan sementara Laravel 12)
+- **Sumber Brief:** Bagian 3.1, Catatan PM (31 Okt 2026), Arahan R4b PM
 - **Keputusan:**
-  1. **Pembaruan Livewire ke 3.8.11:** Menutup kerentanan kritis `CVE-2025-54068` (CVSS 9.8, Remote Code Execution tanpa autentikasi), `CVE-2024-47823` (RCE pada file upload, diperbaiki di 3.5.2), dan `CVE-2026-81887` (XSS DOM di 3.8.2).
-  2. **Pembaruan PHPUnit ke 11.5.56:** Menutup kerentanan `CVE-2026-24765` pada dependensi pengujian.
-  3. **Pemilihan dan Migrasi ke Laravel 12 (`^12.0` - Terpasang v12.70.2):**
-     - **Catatan Versi & Siklus Dukungan:** Laravel tidak lagi memiliki rilis LTS sejak versi 6. Laravel 12 hanya menerima patch perbaikan keamanan hingga **24 Februari 2027**. Jika serah terima dilakukan di Laravel 12, tenggat migrasi ke Laravel 13 wajib disepakati tertulis dengan pemilik proposal.
-     - **Analisis Laravel 13 vs 12:** Laravel 13 dipertimbangkan, namun dependensi `spatie/laravel-backup` (v9.x terkunci ke `illuminate/* ^10.10|^11.0|^12.0`) dan `pestphp/pest-plugin-laravel` (v3 terkunci ke `^11.39|^12.9`) belum mendukung Laravel 13 pada versi major terpasang.
-     - **Stabilitas Laravel 12:** Laravel 12 didukung 100% oleh seluruh paket proyek (`spatie/laravel-activitylog`, `spatie/laravel-permission`, `spatie/laravel-backup`, `maatwebsite/excel`, `barryvdh/laravel-dompdf`, `simplesoftwareio/simple-qrcode`), kompatibel dengan PHP 8.3, menyelesaikan 5 kerentanan keamanan pada `laravel/framework` (termasuk `CVE-2026-114509`), dan memberikan stabilitas operasional hingga tenggat 24 Februari 2027.
-  4. **Pengerasan Build Bundel Windows (`deploy/windows/build-installer.ps1`):**
-     - Proses perakitan bundel installer Windows mewajibkan eksekusi `composer install --no-dev --optimize-autoloader`.
-     - Skrip secara eksplisit memvalidasi dan membersihkan pustaka pengujian dev (`phpunit`, `pestphp`, `mockery`, `fakerphp`, `filp`) sehingga **tidak ikut dibundel** ke dalam berkas instalasi produksi.
-  5. **Hasil Audit Keamanan:** Perintah `composer audit` menghasilkan 0 peringatan kerentanan (*0 security vulnerability advisories found*).
-- **Alasan:** Menjamin keamanan instalasi SPION di jaringan LAN Lapas dari potensi eksploitasi RCE tanpa autentikasi dan kerentanan framework, sekaligus mempertahankan kompatibilitas penuh seluruh pustaka pendukung.
+  1. **Koreksi Integritas Advisory Keamanan (Audit Sebelum):**
+     - Sesuai berkas audit mentah resmi `..\audit-sebelum.json`, total kerentanan asli pada Laravel 11 adalah tepat **9 advisory**:
+       - `laravel/framework`: `CVE-2026-114509` (Critical - TokenGuard auth bypass), `CVE-2026-102279` (Low - XSS debug page), `GHSA-crmm-hgp2-wgrp` (Medium - Signed URL path confusion), `GHSA-5vg9-5847-vvmq` (High - CRLF email validation), `CVE-2026-48019` (FriendsOfPHP CRLF).
+       - `livewire/livewire`: `CVE-2025-54068` (Critical - CVSS 9.8 RCE unauthenticated hydration), `CVE-2024-47823` (High - RCE file upload, fix di 3.5.2), `CVE-2026-81887` (Medium - DOM-based XSS).
+       - `phpunit/phpunit`: `CVE-2026-24765` (High - PHPT code coverage deserialization).
+     - **Koreksi:** 4 nomor CVE yang sempat tercantum pada draf laporan lama (`CVE-2026-21841`, `CVE-2025-48710`, `CVE-2025-39211`, `CVE-2025-27104`) dinyatakan tidak pernah ada di berkas audit mentah dan secara resmi dibuang dari dokumentasi.
+  2. **Pembersihan Dependensi Mati (`spatie/laravel-backup`):**
+     - Paket `spatie/laravel-backup` dan konfigurasi `config/backup.php` dibuang via `composer remove spatie/laravel-backup`.
+     - Analisis kode membuktikan bahwa SPION sepenuhnya menggunakan `BackupService` internal berbasis SQLite `VACUUM INTO` dan kompresi native ZIP PHP (`app/Console/Commands/BackupDatabaseCommand.php` / `spion:backup`), sehingga pembuangan paket ini tidak memengaruhi fungsionalitas pencadangan, pemulihan, maupun Windows Task Scheduler.
+  3. **Pembaruan Harness Pengujian (Pest 4 & PHPUnit 12):**
+     - `pestphp/pest` dinaikkan ke `^4.0` (terpasang `v4.7.8`).
+     - `pestphp/pest-plugin-laravel` dinaikkan ke `^4.0` (terpasang `v4.1.0`).
+     - `phpunit/phpunit` otomatis terangkat ke `12.5.33` (menutup `CVE-2026-24765`).
+  4. **Pembaruan Livewire ke 3.8.x:**
+     - `livewire/livewire` dinaikkan ke `^3.8` (terpasang `v3.8.11`).
+     - Menutup total `CVE-2025-54068` (RCE unauthenticated), `CVE-2024-47823` (RCE upload), dan `CVE-2026-81887` (DOM XSS).
+  5. **Migrasi Penuh ke Laravel 13 (`^13.30` - Terpasang v13.39.0) & Tinker 3 (`v3.0.2`):**
+     - **Siklus Dukungan Resmi Laravel (Tanpa Istilah LTS):** Laravel tidak pernah lagi memiliki rilis LTS sejak versi 6.0; penyebutan "LTS" dilarang di seluruh dokumen SPION.
+       - *Laravel 11:* End of Bug Fixes 12 September 2025, End of Security Fixes 12 Maret 2026 (EOL).
+       - *Laravel 12:* End of Bug Fixes 24 Agustus 2026, End of Security Fixes 24 Februari 2027.
+       - *Laravel 13:* End of Bug Fixes Agustus 2027, End of Security Fixes **Februari 2028**.
+     - **Alasan Pemilihan Laravel 13 Sekarang:** Menghindari beban teknis pada klien Lapas (yang tidak memiliki akses pendampingan jarak jauh) sebelum tenggat Februari 2027. Seluruh dependensi produksi SPION terbukti 100% mendukung Laravel 13.
+  6. **Pengerasan Skrip Perakitan Installer Windows (`deploy/windows/build-installer.ps1`):**
+     - Mewajibkan Composer CLI di sistem; build langsung gagal (`throw`) jika tidak tersedia.
+     - Menegakkan `composer install --no-dev --optimize-autoloader` secara murni tanpa skrip penghapusan manual.
+     - Memvalidasi bahwa `vendor/composer/installed.json` tidak memuat paket pengujian dev (`phpunit`, `pestphp`, `mockery`, `fakerphp`).
+     - Memverifikasi eksekusi `php artisan --version` dan respons endpoint health check `/up` (`Application up`) langsung pada direktori bundel aplikasi sebelum pembuatan paket Inno Setup.
+  7. **Hasil Audit Keamanan:** Perintah `composer audit --format=json` (disimpan di `..\audit-laravel13.json`) menghasilkan 0 advisories (`{"advisories":[]}`).
+- **Alasan:** Menjamin keamanan jangka panjang aplikasi SPION di server lokal Lapas hingga Februari 2028, membuang kode dependensi mati, dan memastikan bundel instalasi produksi sepenuhnya bersih, teruji, dan bebas dari dependensi dev.

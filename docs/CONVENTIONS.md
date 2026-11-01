@@ -23,7 +23,7 @@ Dokumen ini menjadi acuan tunggal untuk seluruh konvensi kode, arsitektur folder
 
 ## 2. Arsitektur & Struktur Folder Proyek
 
-Mengikuti struktur standar Laravel 12 dengan pengelompokan komponen Livewire, Enums, dan Service Classes:
+Mengikuti struktur standar Laravel 13 dengan pengelompokan komponen Livewire, Enums, dan Service Classes:
 
 ```text
 spion/
@@ -76,7 +76,7 @@ spion/
 │   └── views/                     # Blade templates & Livewire views
 ├── routes/
 │   ├── web.php                    # Web routes terproteksi middleware role
-│   └── console.php                # Jadwal scheduler harian (Laravel 12)
+│   └── console.php                # Jadwal scheduler harian (Laravel 13)
 └── tests/                         # Pengujian otomatis Pest / PHPUnit
     ├── Feature/                   # Pengujian logika scan, auth, role, export/import
     └── Unit/                      # Pengujian unit service & aturan bisnis
