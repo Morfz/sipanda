@@ -242,6 +242,11 @@ class UserController extends Controller
         $user->is_active = ! $user->is_active;
         $user->save();
 
+        // Jika akun dinonaktifkan, hapus seluruh sesi aktif pada tabel sessions (T-02)
+        if (! $user->is_active) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
         $action = $user->is_active ? 'mengaktifkan' : 'menonaktifkan';
 
         activity('users')
