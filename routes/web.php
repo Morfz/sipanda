@@ -32,6 +32,11 @@ Route::get('/', function () {
 // Dashboard Utama (Semua Role Terautentikasi)
 Route::get('/dashboard', DashboardIndex::class)->middleware('auth')->name('dashboard');
 
+// Sajian Foto Pegawai Terotorisasi dari Disk Private (Semua Role Berwenang SPION)
+Route::get('/employees/{employee}/photo', [EmployeeController::class, 'showPhoto'])
+    ->middleware('auth')
+    ->name('employees.photo');
+
 // Rute Profil Pengguna & Ganti Password (Semua Role)
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

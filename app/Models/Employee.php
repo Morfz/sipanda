@@ -79,12 +79,12 @@ class Employee extends Model
     }
 
     /**
-     * URL foto pegawai atau null jika tidak ada.
+     * URL foto pegawai terotorisasi (disk private) atau null jika tidak ada.
      */
     public function getPhotoUrlAttribute(): ?string
     {
-        if ($this->photo_path && Storage::disk('public')->exists($this->photo_path)) {
-            return Storage::disk('public')->url($this->photo_path);
+        if ($this->photo_path) {
+            return route('employees.photo', $this);
         }
 
         return null;

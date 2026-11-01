@@ -175,10 +175,12 @@ class Index extends Component
 
         if ($this->photo) {
             // Hapus foto lama jika ada
-            if ($this->existingPhoto && Storage::disk('public')->exists($this->existingPhoto)) {
+            if ($this->existingPhoto && Storage::disk('private')->exists($this->existingPhoto)) {
+                Storage::disk('private')->delete($this->existingPhoto);
+            } elseif ($this->existingPhoto && Storage::disk('public')->exists($this->existingPhoto)) {
                 Storage::disk('public')->delete($this->existingPhoto);
             }
-            $photoPath = $this->photo->store('employees/photos', 'public');
+            $photoPath = $this->photo->store('employees/photos', 'private');
         }
 
         $isNew = is_null($this->employeeId);
