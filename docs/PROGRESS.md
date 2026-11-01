@@ -22,6 +22,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 | **R1** | **Kebijakan Tanpa Akun Pegawai di MVP** | 🟢 Selesai | Hapus role pegawai dari login/seeder, command artisan deactivate, tes penolakan 403/422 |
 | **R2** | **Penghapusan & Pengarsipan Cerdas Akun** | 🟢 Selesai | Soft delete vs force delete berbasis riwayat, proteksi admin terakhir, terminasi sesi, 13 tes |
 | **R4 & R4b** | **Pembaruan Dependensi & Migrasi Laravel 13** | 🟢 Selesai | Upgrade Livewire 3.8.11, buang spatie/laravel-backup, Pest 4.7.8, Laravel 13.39.0, pengerasan bundel Windows --no-dev & uji /up, 0 advisory |
+| **R5** | **Tindak Lanjut LAPORAN-TEMUAN.md** | 🟢 Selesai | Otorisasi Livewire T-01, sesi nonaktif T-02, ganti sandi wajib T-05, foto private disk, formula injection T-04, security headers T-08, agregasi SQL dashboard T-07/T-11, galat 404/419/500/503 T-09, overlay scan, lokalisasi id T-10, masking token T-06, matriks rute |
 
 *Keterangan Status:*
 - ⚪ Belum Dimulai / Menunggu Instruksi
@@ -644,3 +645,83 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
   - `docs/DECISIONS.md` diperbarui (D-026 disahkan untuk Laravel 13; D-002 diperbarui).
   - `docs/CONVENTIONS.md` disinkronkan ke Laravel 13.
   - `docs/PROGRESS.md` diperbarui.
+
+---
+
+## 17. Rincian Perbaikan R5: Tindak Lanjut LAPORAN-TEMUAN.md (Keamanan, Performa, UX, Lokalisasi)
+
+### Butir-Butir Pengerjaan Terverifikasi (Satu Commit per Butir + Pengujian Otomatis):
+
+1. **[T-01] Otorisasi di Dalam Seluruh Aksi Publik Komponen Livewire & Middleware Rute:**
+   - *Komitmen:* `a8769f1`
+   - *Perubahan:* Definisi 11 Gates pada `AppServiceProvider`, pengetatan `routes/web.php` via `can:...`, pemanggilan `Gate::authorize()` pada `mount()` dan awal setiap aksi publik di seluruh komponen Livewire (`Employees`, `Phones`, `Scan`, `Validations`, `Reports`, `Logs`, `System/Status`, `System/Settings`, `System/AuditLog`, dan `UserController`).
+   - *Pengujian:* `tests/Feature/LivewireActionAuthorizationTest.php` (7 passed, 19 assertions), memvalidasi penolakan 403 Forbidden termasuk via request nyata `POST /livewire/update`.
+
+2. **[T-02] Penegakan Akun Nonaktif/Terarsip & Penghapusan Sesi:**
+   - *Komitmen:* `9d09a7b`
+   - *Perubahan:* Middleware `EnsureUserIsActive` pada grup web menghentikan akses pengguna `is_active === false` atau `trashed()`, menghapus sesi pada tabel `sessions`, logout, dan redirect ke login dengan pesan *"Akun Anda dinonaktifkan."*. Di `UserController::toggleStatus`, sesi langsung dihapus saat akun dinonaktifkan.
+   - *Pengujian:* `tests/Feature/EnsureUserIsActiveTest.php` (3 passed, 23 assertions) diuji dengan alur login nyata `POST /login`.
+
+3. **[T-05] Middleware Penggantian Kata Sandi Sementara (`EnsurePasswordChanged`):**
+   - *Komitmen:* `a98b3e1`
+   - *Perubahan:* Middleware `EnsurePasswordChanged` mengalihkan pengguna dengan `must_change_password=true` ke form ganti sandi `/profile` untuk semua rute kecuali profil, password update, logout, `/up`, dan Livewire. Bendera dihapus setelah sukses ganti sandi di `PasswordController::update`.
+   - *Pengujian:* `tests/Feature/EnsurePasswordChangedTest.php` (3 passed, 16 assertions).
+
+4. **Penyimpanan Foto Pegawai ke Disk Private (UU PDP):**
+   - *Komitmen:* `abada91`
+   - *Perubahan:* Disk `'private'` dikonfigurasi di `config/filesystems.php` (`storage/app/private`, `'serve' => false`). Foto disajikan melalui rute terotorisasi `GET /employees/{employee}/photo` menggunakan `Storage::disk('private')->response()`. Console command `spion:migrate-photos` (`--dry-run`) dibuat untuk migrasi berkas fisik. Pemasang tidak lagi membutuhkan `storage:link`.
+   - *Pengujian:* `tests/Feature/EmployeePrivatePhotoTest.php` (5 passed, 19 assertions).
+
+5. **[T-04] Mitigasi Formula Injection Excel:**
+   - *Komitmen:* `64440eb`
+   - *Perubahan:* `ExplicitStringValueBinder` pada `PhoneLogsExport`, `PhoneReportExport`, dan `EmployeeTemplateExport` menetapkan tipe `DataType::TYPE_STRING` tanpa menambahkan tanda kutip visual.
+   - *Pengujian:* `tests/Feature/ExcelFormulaInjectionMitigationTest.php` (2 passed, 27 assertions) memastikan `=1+1`, `@SUM(1,2)`, `-1`, `+1` tersimpan sebagai teks biasa tak terhitung.
+
+6. **Pengamanan Rendering Header Layout Utama (T-06):**
+   - *Komitmen:* `0ec6536`
+   - *Perubahan:* `resources/views/layouts/app.blade.php` memeriksa apakah `$header` merupakan `Htmlable`. Bila string biasa, dirender via `{{ $header }}` untuk mencegah XSS.
+   - *Pengujian:* `tests/Feature/LayoutHeaderSecurityTest.php` (2 passed, 3 assertions).
+
+7. **[T-08] Header Keamanan Standar HTTP:**
+   - *Komitmen:* `3cb9339`
+   - *Perubahan:* Middleware `SecurityHeaders` menambahkan `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, dan `Referrer-Policy: same-origin`. `httpd.conf.template` diverifikasi tidak memuat directive `Header set` sehingga 0 risiko duplikasi.
+   - *Pengujian:* `tests/Feature/SecurityHeadersTest.php` (1 passed, 8 assertions).
+
+8. **[T-07, T-11] Optimasi Kueri Dashboard & Validasi Harian (Agregasi SQL & Cache 30 Detik):**
+   - *Komitmen:* `0292642`
+   - *Perubahan:* Migrasi `scanned_date` dan `scanned_hour` terindeks pada `phone_logs` dengan pengisian otomatis di mutator/hook model (zona waktu Asia/Jakarta, uji batas 23:59:59 dan 00:00:00). Menggantikan hidrasi model di `Dashboard/Index.php` dan `Validations/Index.php` dengan agregasi ANSI SQL `COUNT(*) GROUP BY` dan `Cache::remember` 30 detik.
+   - *Hasil Benchmark (100.000 log):*
+     - Metode lama: Fatal Error Memory Exhausted (> 128 MB).
+     - Metode baru: **276.73 ms** (< 500 ms) dengan 0.00 MB memori tambahan dan 100% akurat.
+   - *Pengujian:* `tests/Feature/DashboardPerformanceAndAggregationTest.php` (3 passed, 22 assertions).
+
+9. **[T-09] Halaman Galat Kustom Indonesia Berpita Biru Tua (404, 419, 500, 503):**
+   - *Komitmen:* `9271a5a`
+   - *Perubahan:* Berkas tampilan galat statis tanpa query database di `resources/views/errors/` untuk status 404, 419 (tombol muat ulang + penjelasan sesi berakhir), 500, 503, dan 403 berpita biru tua Lapas Cirebon.
+   - *Pengujian:* `tests/Feature/CustomErrorPagesTest.php` (5 passed, 17 assertions).
+
+10. **Layar Scan: Overlay Sesi Berakhir & SESSION_LIFETIME 720 Menit:**
+    - *Komitmen:* `868864a`
+    - *Perubahan:* Hook failure Livewire pada `scan/index.blade.php` memunculkan overlay layar penuh *"Sesi berakhir, silakan masuk kembali"* dengan tombol masuk. `SESSION_LIFETIME` dikonfigurasi ke 720 menit (12 jam shift) di `config/session.php` dan `.env.example`.
+    - *Pengujian:* `tests/Feature/ScanSessionOverlayTest.php` (2 passed, 6 assertions).
+
+11. **[T-10] Lokalisasi Bahasa Indonesia Lengkap (`pagination.php` & `validation.php`):**
+    - *Komitmen:* `92d9ef1`
+    - *Perubahan:* Berkas `lang/id/pagination.php` dan `lang/id/validation.php` lengkap tanpa dependensi eksternal, menerjemahkan seluruh aturan validasi Laravel ke Bahasa Indonesia formal.
+    - *Pengujian:* `tests/Feature/IndonesianLocalizationTest.php` (3 passed, 10 assertions).
+
+12. **[T-06] Penyamaran `qr_token` di `activity_log`:**
+    - *Komitmen:* `ea4ebba`
+    - *Perubahan:* Mengeluarkan `qr_token` dari `logOnly` di `app/Models/Phone.php` dan menyamarkan token pada deskripsi aktivitas menjadi 10 karakter pertama + `****`.
+    - *Pengujian:* `tests/Feature/MaskQrTokenActivityLogTest.php` (1 passed, 4 assertions).
+
+13. **[T-03] Investigasi Indeks Sekunder `database/database.sqlite` (Laporan Saja):**
+    - *Hasil Investigasi:* `.env` mengarahkan ke `database/database.sqlite` secara default. Database pengembangan lama kehilangan indeks sekunder akibat inisialisasi awal batch 1, namun migrasi baru dan migrasi pada instalasi fresh menghasilkan 29 indeks secara lengkap. Database pengembangan dipertahankan utuh.
+
+14. **Matriks Akses Rute Sesi Nyata:**
+    - *Komitmen:* `1e43b65`
+    - *Perubahan:* Pengujian otomatis matriks akses untuk seluruh rute (GET, POST, PUT, DELETE, unduhan) per peran menggunakan sesi autentikasi nyata (`POST /login`).
+    - *Pengujian:* `tests/Feature/RouteAccessMatrixTest.php` (6 passed, 108 assertions).
+
+15. **Laporan Akses Petugas P2U ke `/dashboard` dan `/logs` (Laporan Saja):**
+    - *Hasil Investigasi:* Rute `/dashboard` terbuka untuk semua role terautentikasi (`auth`), dan `/logs` secara eksplisit mencantumkan peran `petugas_p2u` pada gate `view-logs`. Siap untuk keputusan arahan PM.

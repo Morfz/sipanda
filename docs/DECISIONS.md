@@ -498,3 +498,58 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
      - Memverifikasi eksekusi `php artisan --version` dan respons endpoint health check `/up` (`Application up`) langsung pada direktori bundel aplikasi sebelum pembuatan paket Inno Setup.
   7. **Hasil Audit Keamanan:** Perintah `composer audit --format=json` (disimpan di `..\audit-laravel13.json`) menghasilkan 0 advisories (`{"advisories":[]}`).
 - **Alasan:** Menjamin keamanan jangka panjang aplikasi SPION di server lokal Lapas hingga Februari 2028, membuang kode dependensi mati, dan memastikan bundel instalasi produksi sepenuhnya bersih, teruji, dan bebas dari dependensi dev.
+
+---
+
+### D-027: Tindak Lanjut Peninjauan Keamanan, Optimasi Performa Dashboard, dan Pengerasan Sistem (Perbaikan R5)
+- **Tanggal:** 2026-11-01
+- **Status:** Disetujui PM & Diimplementasikan Penuh
+- **Sumber Brief:** LAPORAN-TEMUAN.md, Catatan & Arahan R5 PM (1 Nov 2026)
+- **Keputusan:**
+  1. **Otorisasi Publik Komponen Livewire & Middleware Rute (T-01):**
+     - Membangun satu sumber kebenaran otorisasi (*single source of truth*) pada `AppServiceProvider` melalui serangkaian Gate bernama: `manage-employees`, `manage-phones`, `perform-scan`, `validate-daily`, `view-logs`, `view-reports`, `manage-system`, `manage-system-settings`, `view-audit-log`, `trigger-backup`, dan `manage-users`.
+     - Seluruh middleware rute di `routes/web.php` beralih ke `can:<gate-name>`.
+     - Setiap aksi publik dan metode `mount()` pada seluruh komponen Livewire (`Employees`, `Phones`, `Scan`, `Validations`, `Reports`, `Logs`, `System/Status`, `System/Settings`, `System/AuditLog`, dan `UserController`) memanggil `Gate::authorize('<gate-name>')` di awal fungsi, menjamin penolakan 403 Forbidden terhadap role tak berhak, termasuk saat ditembak langsung via `POST /livewire/update` dengan sesi nyata.
+  2. **Penegakan Akun Nonaktif & Pengakhiran Sesi (T-02):**
+     - Mendaftarkan middleware grup web `EnsureUserIsActive` yang memvalidasi bahwa `Auth::user()->is_active === true` dan `!Auth::user()->trashed()`. Bila akun dinonaktifkan atau terarsip, sesi langsung diinvalidasi, pengguna di-logout, dan dialihkan ke `/login` dengan pesan status: *"Akun Anda dinonaktifkan."*.
+     - Setiap aksi nonaktifkan, hapus permanen, maupun pengarsipan pengguna di `UserController::toggleStatus` dan `destroy` secara otomatis menghapus rekaman sesi aktif milik pengguna di tabel `sessions`.
+  3. **Penegakan Penggantian Kata Sandi Sementara (T-05):**
+     - Mendaftarkan middleware `EnsurePasswordChanged` pada grup web. Pengguna dengan bendera `must_change_password === true` secara ketat dialihkan ke form `/profile` (rute ganti kata sandi) untuk semua permintaan selain `profile.*`, `password.*`, `logout`, `/up`, dan Livewire request.
+     - Bendera `must_change_password` otomatis dihapus (`false`) setelah pengguna berhasil memperbarui kata sandinya.
+  4. **Penyimpanan Foto Pegawai ke Disk Private (UU PDP):**
+     - Mengonfigurasi disk `'private'` pada `config/filesystems.php` mengarah ke `storage/app/private` dengan parameter `'serve' => false`.
+     - Seluruh foto pegawai baru disimpan ke disk private. Foto disajikan secara terotorisasi melalui rute `GET /employees/{employee}/photo` menggunakan `Storage::disk('private')->response()`.
+     - Membuat console command `spion:migrate-photos` (dengan opsi `--dry-run`) untuk memindahkan foto lama dari `storage/app/public/employees/photos` ke `storage/app/private/employees/photos` dan memperbarui basis data.
+     - Pemasang Inno Setup resmi tidak lagi membutuhkan perintah `storage:link`.
+  5. **Mitigasi Formula Injection Excel (T-04):**
+     - Mengimplementasikan `ExplicitStringValueBinder` pada seluruh kelas ekspor Maatwebsite Excel (`PhoneLogsExport`, `PhoneReportExport`, `EmployeeTemplateExport`) yang menerapkan `WithCustomValueBinder`.
+     - Seluruh sel teks secara eksplisit ditetapkan bertipe string murni (`DataType::TYPE_STRING`) tanpa menambahkan tanda kutip tunggal (`'`) yang tampak pada tampilan visual sel Excel.
+  6. **Pengamanan Header Layout Utama (T-06):**
+     - Mengubah berkas `resources/views/layouts/app.blade.php` untuk memvalidasi apakah `$header` merupakan instance `Htmlable`. Bila bukan (misalnya string judul biasa), Blade merendernya dengan escaping aman `{{ $header }}` untuk mencegah injeksi HTML/XSS.
+  7. **Header Keamanan Standar HTTP (T-08):**
+     - Mendaftarkan middleware `SecurityHeaders` pada grup web yang mengirimkan header: `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, dan `Referrer-Policy: same-origin`.
+     - Pemeriksaan terhadap `deploy/windows/conf/httpd.conf.template` membuktikan bahwa Apache tidak mengirimkan header tersebut, sehingga tidak timbul duplikasi header HTTP. Kebijakan CSP ketat tidak dipasang agar tidak merusak inline scripts Livewire/Chart.js.
+  8. **Optimasi Performa Dashboard & Validasi Harian (T-07, T-11):**
+     - Membuat migrasi `add_scanned_date_and_hour_to_phone_logs_table` yang menambahkan kolom turunan terindeks `scanned_date` (string `Y-m-d`) dan `scanned_hour` (unsigned tinyint `0-23`) pada tabel `phone_logs`, dengan indeks komposit `['scanned_date', 'direction']`, `['scanned_date', 'scanned_hour']`, dan `scanned_date`.
+     - Menambahkan mutator dan hook model `creating` pada `PhoneLog` yang secara otomatis mengisi kolom turunan dalam zona waktu `Asia/Jakarta` (WIB), memperhitungkan batas pergantian hari `23:59:59` dan `00:00:00`.
+     - Menggantikan hidrasi puluhan ribu model Eloquent pada `Dashboard/Index.php` dan `Validations/Index.php` dengan agregasi SQL ANSI standar `COUNT(*) GROUP BY` yang netral database.
+     - Membungkus seluruh perhitungan kartu metrik, tren 30 hari, jam tersibuk, dan distribusi unit ke dalam `Cache::remember` selama 30 detik.
+     - **Hasil Uji Benchmark (100.000 log):**
+       - Metode lama: Kehabisan memori PHP (Fatal Error: Out of Memory > 128 MB exhausted).
+       - Metode baru: Selesai hanya dalam **276.73 ms** (jauh di bawah target < 500 ms) dengan 0.00 MB memori tambahan dan keakuratan angka 100%. Pada cache hit berikutnya, respons berlangsung < 1 ms.
+  9. **Halaman Galat Kustom Indonesia Berpita Biru Tua (T-09):**
+     - Menyiapkan berkas tampilan galat statis murni tanpa query database pada `resources/views/errors/`: `404.blade.php`, `419.blade.php` (dilengkapi tombol "Muat Ulang Halaman" dan penjelasan sesi kedaluwarsa), `500.blade.php`, `503.blade.php`, serta memperbarui `403.blade.php`.
+     - Seluruh halaman galat mengusung identitas visual pita resmi biru tua Lapas Narkotika Kelas IIA Cirebon.
+  10. **Layar Scan: Overlay Sesi Berakhir & Masa Aktif Sesi 720 Menit:**
+      - Menambahkan pendengar hook kegagalan permintaan Livewire (`fail` callback untuk status 419, 401, 403) pada `resources/views/livewire/scan/index.blade.php` yang menampilkan modal overlay layar penuh *"Sesi berakhir, silakan masuk kembali"* dengan tautan langsung ke halaman login.
+      - Menetapkan `SESSION_LIFETIME = 720` menit (12 jam kerja, mencakup 1 shift penuh pos jaga P2U) pada `config/session.php`, `.env.example`, dan `.env`.
+  11. **Lokalisasi Lengkap Bahasa Indonesia (T-10):**
+      - Membuat berkas penerjemahan `lang/id/pagination.php` dan `lang/id/validation.php` secara lengkap tanpa dependensi pustaka luar, menerjemahkan seluruh aturan validasi Laravel ke dalam Bahasa Indonesia formal dengan substitusi atribut ramah pengguna Lapas.
+  12. **Penyamaran Token QR di Activity Log (T-06):**
+      - Mengeluarkan atribut `qr_token` dari daftar pelacakan `logOnly` pada `app/Models/Phone.php`.
+      - Menyamarkan nilai token pada deskripsi aktivitas menjadi 10 karakter pertama + `****` (contoh: `SPION-2026****`) demi menjaga kerahasiaan token fisik barcode barang bukti.
+  13. **Verifikasi Indeks Sekunder Database Pengembangan (T-03):**
+      - Terkonfirmasi bahwa `.env` mengarahkan database ke `database/database.sqlite` secara default. Ketiadaan indeks sekunder pada DB pengembangan lama disebabkan oleh eksekusi seeder awal batch 1, sedangkan pengujian bersih pada migrasi fresh dan lingkungan pengujian menghasilkan 29 indeks sekunder secara lengkap. Database pengembangan dipertahankan utuh sesuai instruksi PM.
+  14. **Matriks Akses Rute Sesi Nyata:**
+      - Membuat berkas pengujian otomatis `tests/Feature/RouteAccessMatrixTest.php` yang memverifikasi matriks otorisasi seluruh rute HTTP (GET, POST, PUT, DELETE, unduhan) untuk semua 6 peran pengguna menggunakan autentikasi sesi nyata (`POST /login`).
+- **Alasan:** Menutup seluruh celah keamanan dan temuan pengujian dari LAPORAN-TEMUAN.md secara komprehensif, mengoptimalkan kecepatan dashboard monitoring menjadi sub-detik, serta menjamin kehandalan sistem pada jaringan LAN Pos Jaga P2U Lapas Cirebon.

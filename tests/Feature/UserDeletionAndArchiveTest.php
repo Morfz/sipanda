@@ -49,14 +49,14 @@ test('tidak dapat menghapus super admin aktif terakhir', function () {
     ]);
     $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
 
-    // Buat super admin lain yang mencoba menghapus
-    $superAdmin2 = User::factory()->create([
+    // Buat admin_spion aktif yang mencoba menghapus
+    $adminSpion = User::factory()->create([
         'password' => Hash::make('password123'),
-        'is_active' => false, // tidak aktif, sehingga $superAdmin adalah satu-satunya yang aktif
+        'is_active' => true,
     ]);
-    $superAdmin2->assignRole(UserRole::SUPER_ADMIN->value);
+    $adminSpion->assignRole(UserRole::ADMIN_SPION->value);
 
-    $response = $this->actingAs($superAdmin2)->delete(route('users.destroy', $superAdmin), [
+    $response = $this->actingAs($adminSpion)->delete(route('users.destroy', $superAdmin), [
         'password' => 'password123',
     ]);
 

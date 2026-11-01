@@ -136,7 +136,7 @@ test('admin dapat mengunggah foto saat membuat pegawai baru', function () {
     $employee = Employee::where('nip', '199505052020011001')->first();
     expect($employee)->not->toBeNull();
     expect($employee->photo_path)->not->toBeNull();
-    Storage::disk('public')->assertExists($employee->photo_path);
+    Storage::disk('private')->assertExists($employee->photo_path);
 });
 
 test('admin dapat mengubah data pegawai yang ada', function () {

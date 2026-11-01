@@ -176,3 +176,30 @@ spion/
 5. **Relasi Log Aman Soft Delete:**
    - Seluruh relasi pemindai, validator, approver, dan handler wajib memakai `->withTrashed()`.
    - Tampilan nama petugas terarsip wajib diberi label aman `(diarsipkan)` tanpa memicu galat `null`.
+
+---
+
+## 9. Konvensi Keamanan, Performa Kueri, & Privasi Data (Perbaikan R5 & D-027)
+
+1. **Otorisasi Ganda & Sumber Kebenaran Tunggal (T-01):**
+   - Wewenang sistem didefinisikan sebagai Gates terpusat pada `AppServiceProvider` (`manage-employees`, `manage-phones`, `perform-scan`, `validate-daily`, `view-logs`, `view-reports`, `manage-system`, `manage-system-settings`, `view-audit-log`, `trigger-backup`, `manage-users`).
+   - Setiap rute wajib dilindungi middleware `can:<gate-name>`.
+   - Di DALAM komponen Livewire, setiap metode `mount()` dan awal setiap aksi publik yang memutasi data wajib memanggil `Gate::authorize('<gate-name>')`. Dilarang mengandalkan proteksi rute semata.
+2. **Penyimpanan Foto Pegawai Terisolasi (UU PDP):**
+   - Berkas foto pegawai dilarang keras disimpan pada direktori publik atau disk yang dapat diakses publik (`public`).
+   - Seluruh foto disimpan pada disk `'private'` (`storage/app/private`, dengan `'serve' => false`) dan disajikan secara terkontrol melalui rute terotorisasi `GET /employees/{employee}/photo` menggunakan `Storage::disk('private')->response()`.
+   - Pemasang Inno Setup tidak boleh lagi membuat symlink `storage:link`.
+3. **Pencegahan Injeksi Formula Excel (T-04):**
+   - Seluruh kelas ekspor spreadsheet (`Maatwebsite\Excel`) wajib mengimplementasikan `WithCustomValueBinder` menggunakan `ExplicitStringValueBinder`.
+   - Nilai sel teks bertipe string wajib diikat secara eksplisit sebagai `DataType::TYPE_STRING` tanpa menambahkan karakter visual tanda kutip tunggal (`'`).
+4. **Optimasi Performa Kueri & Agregasi SQL (T-07, T-11):**
+   - Tabel berskala besar (`phone_logs`) dilarang dihidrasi sebagai koleksi model Eloquent ke dalam memori PHP untuk kebutuhan analitik dashboard atau verifikasi rentang tanggal.
+   - Kolom turunan terindeks `scanned_date` (string `Y-m-d`) dan `scanned_hour` (integer `0-23`) wajib diisi otomatis saat insert dalam zona waktu `Asia/Jakarta`.
+   - Perhitungan metrik dan tren wajib menggunakan ANSI SQL murni (`COUNT(*) GROUP BY`) dengan indeks komposit.
+   - Metrik dan data grafik dashboard wajib dibungkus `Cache::remember` minimal 30 detik. Target respons dashboard wajib < 500 ms pada 100.000 rekaman log.
+5. **Penyamaran Data Barang Bukti pada Log Aktivitas (T-06):**
+   - Token fisik perangkat (`qr_token`) dilarang dicatat secara utuh pada `activity_log.properties` maupun deskripsi kejadian.
+   - Deskripsi log hanya boleh menampilkan 10 karakter pertama diikuti tanda bintang `****` (contoh: `SPION-2026****`).
+6. **Masa Aktif Sesi & Penanganan Kedaluwarsa di Pos P2U:**
+   - Masa aktif sesi (`SESSION_LIFETIME`) ditetapkan 720 menit (12 jam, setara 1 shift jaga).
+   - Antarmuka layar scan wajib memasang hook event Livewire untuk mendeteksi status 419/401/403 dan segera menampilkan overlay layar penuh *"Sesi berakhir, silakan masuk kembali"* dengan tautan login untuk mencegah pemindaian hampa tanpa rekaman.
