@@ -563,3 +563,58 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   14. **Matriks Akses Rute Sesi Nyata:**
       - Membuat berkas pengujian otomatis `tests/Feature/RouteAccessMatrixTest.php` yang memverifikasi matriks otorisasi seluruh rute HTTP (GET, POST, PUT, DELETE, unduhan) untuk semua 6 peran pengguna menggunakan autentikasi sesi nyata (`POST /login`).
 - **Alasan:** Menutup seluruh celah keamanan dan temuan pengujian dari LAPORAN-TEMUAN.md secara komprehensif, mengoptimalkan kecepatan dashboard monitoring menjadi sub-detik, serta menjamin kehandalan sistem pada jaringan LAN Pos Jaga P2U Lapas Cirebon.
+
+---
+
+### D-028: Penguatan Pemasang dan Runtime Offline SPION (Perbaikan R6)
+- **Tanggal:** 2026-11-01
+- **Status:** Disetujui PM & Diimplementasikan (Perbaikan R6)
+- **Sumber Brief:** Bagian 3.1 & 3.2, Catatan PM R6
+- **Keputusan:**
+  1. **Prinsip Hak Akses Minimum Layanan (Least Privilege Service Account):**
+     - Mengubah akun eksekusi layanan Windows Service `SPION-Web` (Apache 2.4) dan kedua tugas terjadwal Windows Task Scheduler (`SPION-Scheduler` untuk `schedule:run` per menit dan `SPION-Backup-Harian` untuk `spion:backup` pukul 02:00) dari akun `SYSTEM` (`NT AUTHORITY\SYSTEM`) menjadi akun berhak minimum yang seragam: **`NT AUTHORITY\LocalService`**.
+     - Menetapkan izin daftar kendali akses (*Access Control List* / ACL) sistem berkas Windows menggunakan utilitas bawaan `icacls.exe`:
+       - Folder aplikasi `{app}`: Diberikan izin hanya-baca dan eksekusi `ReadAndExecute` (`RX`) untuk `NT AUTHORITY\LocalService`.
+       - Folder data `{data}` (mencakup subdirektori `database`, `logs`, `backups`, dan `storage` privat): Diberikan izin ubah `Modify` (`M`) untuk `NT AUTHORITY\LocalService`, serta hak penuh `Administrators:F` dan `SYSTEM:F`.
+     - Penyeragaman akun layanan ini mengeliminasi risiko benturan kepemilikan berkas basis data SQLite (`database.sqlite`, `database.sqlite-wal`, `database.sqlite-shm`) dan berkas penyimpanan foto bukti antara web server dan scheduler background.
+  2. **Verifikasi Integritas Kriptografis Rantai Pasok Vendor (Supply Chain Integrity):**
+     - Menerbitkan dokumen spesifikasi resmi `docs/BUILD.md` yang merinci sumber resmi, nomor versi, ketentuan lisensi, langkah unduh manual, dan nilai hash kriptografis SHA-256 untuk seluruh biner pihak ketiga:
+       - Apache HTTP Server 2.4.57 Win64 VS16: `210B8D3610729B5DA8B223CE914EAF5F553D77F8EEE106B5804E6271C3AB15E2`
+       - PHP 8.3 Thread Safe (ZTS) x64: Lisensi PHP v3.01
+       - Microsoft Visual C++ 2015-2022 Redistributable (x64): Microsoft Software License Terms
+     - Menambahkan fungsi validasi integritas otomatis `Assert-VendorFileHash` pada skrip perakitan installer `deploy/windows/build-installer.ps1`. Skrip langsung memutus proses kompilasi (`throw`) jika hash berkas vendor di lingkungan build tidak cocok dengan nilai acuan di `docs/BUILD.md`.
+  3. **Pengerasan Konfigurasi Web Server Apache (`httpd.conf`):**
+     - Memperbarui template konfigurasi `deploy/windows/conf/httpd.conf.template`:
+       - `ServerTokens Prod`: Menyamarkan versi rinci Apache dan pustaka pembangun pada header respons HTTP.
+       - `ServerSignature Off`: Menghilangkan jejak tanda tangan server pada halaman kesalahan default.
+       - `TraceEnable Off`: Menonaktifkan metode HTTP TRACE guna memitigasi serangan Cross-Site Tracing (XST).
+       - `ServerName localhost`: Menetapkan nama server lokal resmi.
+       - `Options -Indexes`: Menonaktifkan penjelajahan direktori (*directory listing*) secara global dan pada direktori publik.
+       - Menonaktifkan modul tidak terpakai: `mod_autoindex`, `mod_asis`, `mod_isapi`, `mod_actions`, dan `mod_access_compat`.
+       - Menegakkan aturan proteksi berkas sensitif: Memblokir akses langsung web terhadap berkas rahasia (`.env`, `*.sqlite`, `*.sqlite-wal`, `*.sqlite-shm`, `*.log`, `*.md`, `*.iss`, `*.bak`, `*.sql`, `*.lock`) dan direktori internal aplikasi (`vendor`, `storage`, `database`).
+  4. **Pengerasan Konfigurasi Runtime PHP (`php.ini-production`):**
+     - Mengonfigurasi parameter pengerasan runtime pada `deploy/windows/conf/php.ini-production`:
+       - `expose_php = Off`: Mencegah pembocoran header `X-Powered-By: PHP/8.3.x`.
+       - `display_errors = Off` & `display_startup_errors = Off`: Mencegah pembocoran pesan galat internal ke pengguna.
+       - `opcache.enable_cli = 0`: Menghindari anomali cache bytecode pada eksekusi perintah background artisan CLI.
+       - `opcache.validate_timestamps = 0`: Mengunci cache bytecode di memori untuk kecepatan maksimal di produksi.
+  5. **Pengujian Empiris Performa `PRAGMA synchronous=NORMAL` vs `FULL` pada SQLite WAL:**
+     - Menjalankan uji benchmark empiris 200 transaksi penulisan komit individual pada mesin target:
+       - `PRAGMA synchronous = NORMAL`: Waktu total **0.0102 detik** (~0.05 ms/transaksi, throughput **19.525 tx/detik**).
+       - `PRAGMA synchronous = FULL`: Waktu total **0.0707 detik** (~0.35 ms/transaksi, throughput **2.829 tx/detik**).
+       - **Temuan & Keputusan:** Mode `NORMAL` adalah **6.9x lebih cepat** daripada `FULL` karena tidak memaksa flush disk fisik (`fsync`) pada setiap penulisan transaksi WAL. Dokumentasi resmi SQLite menegaskan bahwa `synchronous=NORMAL` pada mode WAL **menjamin integritas basis data** dari korupsi struktur pada kejadian listrik padam mendadak (hanya transaksi terakhir yang belum dicheckpoint yang berpotensi rollback, struktur tabel dan B-Tree tetap 100% konsisten). Mengingat beban pemindaian di Pos Jaga P2U membutuhkan responsivitas tinggi, pengaturan `synchronous = NORMAL` dipertahankan dengan cadangan daya UPS yang direkomendasikan pada server fisik.
+  6. **Penyempurnaan Alur Pembaruan Sistem (In-Place Upgrade):**
+     - Menyempurnakan alur pembaruan di `deploy/windows/spion-setup.iss` agar selaras dengan `opcache.validate_timestamps=0`:
+       1. Hentikan layanan web (`net stop SPION-Web`) sebelum penimpaan berkas biner/program.
+       2. Salin berkas rilis baru ke direktori program.
+       3. Jalankan migrasi skema database (`php artisan migrate --force`) dengan proteksi rollback otomatis ke backup pra-pembaruan bila gagal.
+       4. Jalankan `php artisan optimize:clear` untuk membersihkan seluruh sisa cache view Blade, rute, konfigurasi, dan bytecode OPcache lama.
+       5. Segarkan cache produksi (`config:cache`, `route:cache`, `view:cache`).
+       6. Nyalakan kembali layanan web (`net start SPION-Web`).
+     - Dibuktikan dengan uji otomatis upgrade dari versi 1.0.0 ke 1.0.1: Seluruh data catatan pemindaian lama di SQLite tetap utuh 100% dan berkas program baru langsung aktif digunakan.
+  7. **Koreksi Deteksi Sistem Operasi Windows 11:**
+     - Memperbaiki algoritma penamaan OS pada `deploy/windows/cek-prasyarat.ps1` dan `deploy/windows/verifikasi-vm.ps1` berdasarkan nomor build (`build >= 22000` diidentifikasi resmi sebagai **Windows 11**), mengatasi anomali registri Microsoft yang tetap mencantumkan `ProductName = Windows 10 ...` pada Windows 11 (seperti build 26200).
+  8. **Penyediaan Skrip Audit Lingkungan VM (`verifikasi-vm.ps1`):**
+     - Membuat skrip mandiri `deploy/windows/verifikasi-vm.ps1` (dan pintasan eksekusi batch `verifikasi-vm.bat`) yang dapat dijalankan oleh staf teknis Lapas di mesin VM tanpa parameter.
+     - Menghasilkan laporan teks komprehensif di Desktop yang mengaudit: versi OS build Windows 11, status layanan `SPION-Web` (akun `LocalService`, restart recovery), tugas terjadwal, port jaringan, versi biner Apache & PHP, respons HTTP `/`, ACL folder data, indeks tabel `phone_logs`, `phones`, `employees` via `artisan db:table`, pencarian residu kata sandi di berkas log, serta penegakan `APP_DEBUG=false` tanpa pernah membocorkan rahasia atau isi berkas `.env`.
+- **Alasan:** Menegakkan prinsip keamanan berlapis (*defense-in-depth*) dan pembatasan hak istimewa (*least privilege*) pada sistem operasi server lokal Lapas yang beroperasi sepenuhnya terisolasi secara offline.

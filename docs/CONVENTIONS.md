@@ -203,3 +203,32 @@ spion/
 6. **Masa Aktif Sesi & Penanganan Kedaluwarsa di Pos P2U:**
    - Masa aktif sesi (`SESSION_LIFETIME`) ditetapkan 720 menit (12 jam, setara 1 shift jaga).
    - Antarmuka layar scan wajib memasang hook event Livewire untuk mendeteksi status 419/401/403 dan segera menampilkan overlay layar penuh *"Sesi berakhir, silakan masuk kembali"* dengan tautan login untuk mencegah pemindaian hampa tanpa rekaman.
+
+---
+
+## 10. Standar Keamanan Runtime & Deployment Offline Windows (Perbaikan R6 & D-028)
+
+1. **Akun Layanan Berhak Minimum (Least Privilege Service Account):**
+   - Layanan Windows Service `SPION-Web` (Apache 2.4) dan tugas terjadwal Task Scheduler (`SPION-Scheduler` dan `SPION-Backup-Harian`) dilarang keras dijalankan di bawah akun `NT AUTHORITY\SYSTEM`.
+   - Seluruh proses latar belakang wajib menggunakan akun berhak minimum yang seragam: **`NT AUTHORITY\LocalService`**.
+   - Hak akses sistem berkas (ACL) ditegakkan via `icacls.exe`:
+     - Folder Aplikasi (`{app}`): Hanya diberikan izin `ReadAndExecute` (`RX`) untuk `LocalService`.
+     - Folder Data (`{data}`): Diberikan izin ubah `Modify` (`M`) untuk `LocalService`, serta hak penuh `Administrators:F` dan `SYSTEM:F`.
+   - Penyeragaman akun menjamin kepemilikan berkas basis data SQLite (`database.sqlite`, `-wal`, `-shm`) konsisten dan bebas benturan hak tulis antara Apache dan Task Scheduler.
+
+2. **Verifikasi Integritas Rantai Pasok Biner Vendor (Supply Chain Integrity):**
+   - Seluruh biner pihak ketiga yang dibundel ke installer offline (Apache Lounge HTTP Server, PHP Runtime ZTS, VC++ Redistributable) wajib didokumentasikan di `docs/BUILD.md` beserta nilai hash SHA-256 resmi.
+   - Skrip perakitan `build-installer.ps1` wajib memvalidasi hash SHA-256 biner vendor sebelum ekstraksi dan wajib memutus proses build (`throw`) seketika jika ditemukan perbedaan hash.
+
+3. **Pengerasan Konfigurasi Apache & PHP Produksi:**
+   - Berkas `httpd.conf.template` wajib mengonfigurasi `ServerTokens Prod`, `ServerSignature Off`, `TraceEnable Off`, `Options -Indexes`, `ServerName localhost`, serta menonaktifkan modul yang tidak diperlukan (`mod_autoindex`, `mod_asis`, dll).
+   - Berkas sensitif (`.env`, `*.sqlite`, `*.log`, `vendor`, `storage`, `database`) wajib diblokir aksesnya secara eksplisit dengan aturan `Require all denied`.
+   - Berkas `php.ini-production` wajib mengonfigurasi `expose_php = Off`, `display_errors = Off`, `opcache.enable_cli = 0`, dan `opcache.validate_timestamps = 0`.
+
+4. **Alur Pembaruan Sistem (In-Place Upgrade):**
+   - Pembaruan sistem wajib mengikuti urutan: (1) `net stop SPION-Web`, (2) penimpaan berkas program baru, (3) `php artisan migrate --force`, (4) `php artisan optimize:clear`, (5) `net start SPION-Web`.
+   - Urutan ini menjamin bytecode OPcache lawas dibersihkan dari memori dan seluruh data pengawasan SQLite tetap utuh 100%.
+
+5. **Sanitasi Kredensial & Audit Lingkungan VM:**
+   - Skrip diagnosa, pemeliharaan, dan audit mandiri (`verifikasi-vm.ps1`) dilarang mencetak kata sandi atau mencetak isi berkas `.env` secara utuh.
+   - Penentuan versi Windows wajib didasarkan pada nomor build sistem (`build >= 22000` adalah Windows 11).

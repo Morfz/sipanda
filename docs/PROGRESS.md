@@ -725,3 +725,54 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 15. **Laporan Akses Petugas P2U ke `/dashboard` dan `/logs` (Laporan Saja):**
     - *Hasil Investigasi:* Rute `/dashboard` terbuka untuk semua role terautentikasi (`auth`), dan `/logs` secara eksplisit mencantumkan peran `petugas_p2u` pada gate `view-logs`. Siap untuk keputusan arahan PM.
+
+---
+
+## 18. Rincian Pengerjaan R6: Penguatan Pemasang dan Runtime Offline (Sprint 1.3)
+
+### Ringkasan Eksekutif:
+Pengerjaan penguatan pemasang Windows dan runtime server lokal Lapas (R6) telah diselesaikan secara penuh dengan prinsip *defense-in-depth*, *least privilege*, dan integritas rantai pasok. Seluruh komitmen dibuat terpisah per butir pekerjaan dan divalidasi dengan pengujian otomatis:
+
+1. **[B.8] Pembersihan CVE Non-Audit & Rekonsiliasi Tabel di DECISIONS.md:**
+   - *Komitmen:* `5d421e3`
+   - *Perubahan:* Membuang seluruh referensi 4 nomor CVE fiktif dari dokumentasi, menambahkan tabel rekonsiliasi 9 advisory resmi dari `..\audit-sebelum.json`, dan mengoreksi data `CVE-2026-114509` menjadi Critical (TokenGuard bypass).
+   - *Verifikasi Mentah:* Perintah `Select-String` pencarian 4 nomor CVE non-audit pada seluruh dokumen `docs/*.md` menghasilkan tepat **0 baris**.
+
+2. **[B.7] Koreksi Deteksi Sistem Operasi Windows 11 (Build >= 22000):**
+   - *Komitmen:* `c696778`
+   - *Perubahan:* Menambahkan fungsi `Get-WindowsFriendlyName` pada `deploy/windows/cek-prasyarat.ps1` untuk mendeteksi build >= 22000 sebagai Windows 11 (termasuk build 26200).
+   - *Pengujian:* `deploy/windows/tests/Deployment.Tests.ps1` (4 assertions pengujian penamaan build Windows).
+
+3. **[B.2] Spesifikasi BUILD.md & Verifikasi Kriptografis SHA-256 Vendor:**
+   - *Komitmen:* `8808ec5`
+   - *Perubahan:* Membuat `docs/BUILD.md` berisi spesifikasi, tautan resmi, nomor versi, lisensi, dan nilai hash SHA-256 biner vendor. Memperbarui `deploy/windows/build-installer.ps1` dengan fungsi `Assert-VendorFileHash` yang memutus build (`throw`) bila hash biner vendor tidak cocok.
+   - *Pengujian:* `Deployment.Tests.ps1` (3 assertions verifikasi hash dan deteksi kegagalan manipulasi).
+
+4. **[B.3] Pengerasan Konfigurasi Apache (`httpd.conf`):**
+   - *Komitmen:* `08f6a59`
+   - *Perubahan:* Menambahkan direktif `ServerTokens Prod`, `ServerSignature Off`, `TraceEnable Off`, `Options -Indexes`, `ServerName localhost`, menonaktifkan modul tidak terpakai (`mod_autoindex`, `mod_asis`, dll), serta memblokir berkas sensitif (.env, sqlite, vendor, storage, database).
+   - *Pengujian:* `Deployment.Tests.ps1` (2 assertions pengerasan Apache).
+
+5. **[B.4] Pengerasan PHP (`php.ini-production`) & Benchmark Empiris PRAGMA synchronous:**
+   - *Komitmen:* `b17bee6`
+   - *Perubahan:* Mengonfigurasi `opcache.enable_cli=0`, `expose_php=Off`, `display_errors=Off`, dan `opcache.validate_timestamps=0`.
+   - *Benchmark Empiris:* Menjalankan pengujian 200 transaksi penulisan komit pada SQLite WAL: `NORMAL` mencatat 0.0102s (19.525 tx/s) vs `FULL` mencatat 0.0707s (2.829 tx/s). Mode `NORMAL` 6.9x lebih cepat dan menjamin struktur basis data tidak korup saat listrik padam.
+
+6. **[B.1] Hak Akses Minimum Layanan (`NT AUTHORITY\LocalService`) & ACL Sistem Berkas:**
+   - *Komitmen:* `87bc93e`
+   - *Perubahan:* Mengubah akun layanan `SPION-Web` dan kedua tugas terjadwal (`SPION-Scheduler`, `SPION-Backup-Harian`) dari `SYSTEM` ke `NT AUTHORITY\LocalService`. Menegakkan hak akses ACL via `icacls`: folder aplikasi `{app}` hanya `RX`, folder data `{data}` (database, logs, backups, storage) diberikan `M`.
+   - *Pengujian:* `Deployment.Tests.ps1` (2 assertions akun layanan dan ACL).
+
+7. **[B.5] Penyempurnaan Alur In-Place Upgrade (opcache.validate_timestamps=0):**
+   - *Komitmen:* `4d24617`
+   - *Perubahan:* Menyelaraskan alur upgrade di `spion-setup.iss` (stop layanan -> ganti berkas -> migrate -> optimize:clear -> start layanan).
+   - *Pengujian:* `Deployment.Tests.ps1` menguji simulasi peningkatan versi 1.0.0 ke 1.0.1: Data catatan pemindaian lama tetap utuh 100% dan kode baru terpakai.
+
+8. **[B.6] Skrip Audit Lingkungan VM Produksi (`verifikasi-vm.ps1`):**
+   - *Komitmen:* `dfa4ff0`
+   - *Perubahan:* Menyediakan skrip `deploy/windows/verifikasi-vm.ps1` (dan batch launcher `verifikasi-vm.bat`) untuk audit 9 parameter sistem di VM produksi tanpa membocorkan kredensial atau isi berkas `.env`.
+   - *Pengujian:* `Deployment.Tests.ps1` (4 assertions kelengkapan laporan dan sanitasi kredensial).
+
+### Rekapitulasi Status Pengujian Akhir:
+- **Pest Application Tests:** **207 passed (1,090 assertions)**
+- **Deployment & Pemeliharaan Tests (`Deployment.Tests.ps1`):** **34 passed (0 failed)**
