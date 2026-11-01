@@ -270,9 +270,11 @@
                             </svg>
                         </button>
                         @isset($header)
-                            <div>
+                            @if ($header instanceof \Illuminate\Contracts\Support\Htmlable)
                                 {!! $header !!}
-                            </div>
+                            @else
+                                <h1 class="text-xl font-bold text-slate-900 tracking-tight">{{ $header }}</h1>
+                            @endif
                         @else
                             <h1 class="text-xl font-bold text-slate-900 tracking-tight">SPION</h1>
                         @endisset
