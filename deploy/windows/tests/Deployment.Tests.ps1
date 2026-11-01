@@ -172,6 +172,19 @@ Assert-Test "Skrip spion-setup.iss mengonfigurasi layanan SPION-Web dan Task Sch
     ($issContent -match "SPION-Web") -and ($issContent -match "SPION-Scheduler") -and ($issContent -match "password-file")
 }
 
+Assert-Test "Hak Akses Minimum: spion-setup.iss mengonfigurasi SPION-Web dan Task Scheduler menggunakan NT AUTHORITY\LocalService (bukan SYSTEM)" {
+    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
+    ($issContent -match 'config SPION-Web obj=\s*"NT AUTHORITY\\LocalService"') -and
+    ($issContent -match 'schtasks\.exe.*\/RU\s*"NT AUTHORITY\\LocalService"') -and
+    (-not ($issContent -match 'schtasks\.exe.*\/RU\s*"NT AUTHORITY\\SYSTEM"'))
+}
+
+Assert-Test "Hak Akses Minimum: spion-setup.iss menetapkan izin Modify untuk folder data dan Read untuk folder aplikasi" {
+    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
+    ($issContent -match 'icacls\.exe.*LocalService.*RX.*AppDir') -and
+    ($issContent -match 'icacls\.exe.*LocalService.*M.*SelectedDataDir')
+}
+
 Assert-Test "Skrip spion-setup.iss mengimplementasikan mode In-Place Upgrade dan Rollback" {
     $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
     ($issContent -match "IsUpgradeMode") -and ($issContent -match "pre_upgrade_") -and ($issContent -match "TempRollbackDb")

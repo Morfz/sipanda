@@ -77,6 +77,13 @@ Source: "pulihkan-backup.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
 Name: "{code:GetDataDir}\database"; Permissions: admins-full system-full
 Name: "{code:GetDataDir}\logs"; Permissions: admins-full system-full
 Name: "{code:GetDataDir}\backups"; Permissions: admins-full system-full
+Name: "{code:GetDataDir}\storage"; Permissions: admins-full system-full
+Name: "{code:GetDataDir}\storage\app"; Permissions: admins-full system-full
+Name: "{code:GetDataDir}\storage\app\private"; Permissions: admins-full system-full
+Name: "{code:GetDataDir}\storage\framework"; Permissions: admins-full system-full
+Name: "{code:GetDataDir}\storage\framework\cache"; Permissions: admins-full system-full
+Name: "{code:GetDataDir}\storage\framework\sessions"; Permissions: admins-full system-full
+Name: "{code:GetDataDir}\storage\framework\views"; Permissions: admins-full system-full
 
 [Icons]
 Name: "{autodesktop}\Buka SPION"; Filename: "{code:GetAppUrl}"; IconFilename: "{app}\public\favicon.ico"
@@ -591,7 +598,14 @@ begin
       Exec(PhpExe, 'artisan view:cache', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
 
-    // 7. Daftarkan & Jalankan Windows Service Apache SPION-Web
+    // 6b. Penegakan Hak Akses Minimum (Least Privilege via icacls)
+    // Folder Aplikasi: Read & Execute untuk akun layanan LocalService
+    Exec('icacls.exe', Format('"%s" /grant "NT AUTHORITY\LocalService":(OI)(CI)RX /T /Q', [AppDir]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    // Folder Data (database, logs, backups, storage): Modify untuk LocalService, Full untuk Admins & SYSTEM
+    Exec('icacls.exe', Format('"%s" /grant "NT AUTHORITY\LocalService":(OI)(CI)M /T /Q', [SelectedDataDir]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('icacls.exe', Format('"%s" /grant "Administrators":(OI)(CI)F "SYSTEM":(OI)(CI)F /T /Q', [SelectedDataDir]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+    // 7. Daftarkan & Jalankan Windows Service Apache SPION-Web (Akun LocalService)
     if FileExists(HttpdExe) then
     begin
       // Hapus layanan lama jika ada
@@ -600,14 +614,15 @@ begin
 
       // Pasang layanan baru
       Exec(HttpdExe, '-k install -n SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec('sc.exe', 'config SPION-Web start= auto', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      // Konfigurasi akun layanan ke NT AUTHORITY\LocalService (Least Privilege)
+      Exec('sc.exe', 'config SPION-Web obj= "NT AUTHORITY\LocalService" password= "" start= auto', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Exec('sc.exe', 'failure SPION-Web reset= 86400 actions= restart/5000/restart/5000/restart/10000', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Exec('net.exe', 'start SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
 
-    // 8. Buat Task Scheduler (Akun SYSTEM)
-    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Scheduler" /TR "\"%s\" \"%s\artisan\" schedule:run" /SC MINUTE /MO 1 /RU "NT AUTHORITY\SYSTEM" /RL HIGHEST', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Backup-Harian" /TR "\"%s\" \"%s\artisan\" spion:backup" /SC DAILY /ST 02:00 /RU "NT AUTHORITY\SYSTEM" /RL HIGHEST', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    // 8. Buat Task Scheduler (Akun NT AUTHORITY\LocalService - Hak Akses Minimum)
+    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Scheduler" /TR "\"%s\" \"%s\artisan\" schedule:run" /SC MINUTE /MO 1 /RU "NT AUTHORITY\LocalService"', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Backup-Harian" /TR "\"%s\" \"%s\artisan\" spion:backup" /SC DAILY /ST 02:00 /RU "NT AUTHORITY\LocalService"', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
     // 9. Buat File ALAMAT-SPION.txt di Desktop
     DesktopPath := ExpandConstant('{autodesktop}');
