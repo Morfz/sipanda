@@ -272,9 +272,16 @@
                         @isset($header)
                             @if ($header instanceof \Illuminate\Contracts\Support\Htmlable)
                                 {!! $header !!}
+                            @elseif ($header instanceof \Illuminate\Contracts\Support\Renderable)
+                                {!! $header->render() !!}
                             @else
                                 <h1 class="text-xl font-bold text-slate-900 tracking-tight">{{ $header }}</h1>
                             @endif
+                        @elseif(isset($title) && isset($subtitle))
+                            <div>
+                                <h1 class="text-xl font-bold text-slate-900 tracking-tight">{{ $title }}</h1>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ $subtitle }}</p>
+                            </div>
                         @else
                             <h1 class="text-xl font-bold text-slate-900 tracking-tight">SPION</h1>
                         @endisset

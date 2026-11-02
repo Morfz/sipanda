@@ -151,10 +151,8 @@ class AuditLog extends Component
             'availableLogNames' => $availableLogNames,
             'availableEvents' => $availableEvents,
         ])->layout('layouts.app', [
-            'header' => view('components.header-simple', [
-                'title' => 'Audit Trail & Rekam Jejak Sistem (M9)',
-                'subtitle' => 'Pemantauan Seluruh Tindakan Pengguna, Perubahan Data Master, dan Otorisasi Keamanan',
-            ]),
+            'title' => 'Audit Trail & Rekam Jejak Sistem (M9)',
+            'subtitle' => 'Pemantauan Seluruh Tindakan Pengguna, Perubahan Data Master, dan Otorisasi Keamanan',
         ]);
     }
 }

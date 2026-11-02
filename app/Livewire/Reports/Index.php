@@ -94,10 +94,8 @@ class Index extends Component
             'employees' => $employees,
             'units' => $units,
         ])->layout('layouts.app', [
-            'header' => view('components.header-simple', [
-                'title' => 'Laporan Rekapitulasi Otomatis (M8)',
-                'subtitle' => 'Pusat Ekspor Laporan Pengawasan Handphone Resmi Format PDF & Excel dengan Kop Surat Lapas',
-            ]),
+            'title' => 'Laporan Rekapitulasi Otomatis (M8)',
+            'subtitle' => 'Pusat Ekspor Laporan Pengawasan Handphone Resmi Format PDF & Excel dengan Kop Surat Lapas',
         ]);
     }
 }

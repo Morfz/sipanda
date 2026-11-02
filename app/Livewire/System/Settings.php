@@ -91,10 +91,8 @@ class Settings extends Component
     {
         return view('livewire.system.settings')
             ->layout('layouts.app', [
-                'header' => view('components.header-simple', [
-                    'title' => 'Pengaturan Instansi & Sistem',
-                    'subtitle' => 'Konfigurasi Kop Surat Laporan Resmi, Batasan Handphone, dan Pejabat Penandatangan',
-                ]),
+                'title' => 'Pengaturan Instansi & Sistem',
+                'subtitle' => 'Konfigurasi Kop Surat Laporan Resmi, Batasan Handphone, dan Pejabat Penandatangan',
             ]);
     }
 }

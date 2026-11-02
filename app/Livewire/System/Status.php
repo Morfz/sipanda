@@ -123,10 +123,8 @@ class Status extends Component
     {
         return view('livewire.system.status')
             ->layout('layouts.app', [
-                'header' => view('components.header-simple', [
-                    'title' => 'Status Sistem & Diagnosa Mandiri (M10)',
-                    'subtitle' => 'Pemantauan Kesehatan Basis Data, Cadangan Otomatis, dan Ruang Penyimpanan Server',
-                ]),
+                'title' => 'Status Sistem & Diagnosa Mandiri (M10)',
+                'subtitle' => 'Pemantauan Kesehatan Basis Data, Cadangan Otomatis, dan Ruang Penyimpanan Server',
             ]);
     }
 }

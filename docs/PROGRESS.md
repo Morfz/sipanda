@@ -818,3 +818,46 @@ Pengerjaan penguatan pemasang Windows dan runtime server lokal Lapas (R6) telah 
 - **Pest Application Tests:** **214 passed (1,128 assertions)** (100% Lulus)
 - **Deployment & Pemeliharaan Tests (`Deployment.Tests.ps1`):** **34 passed (0 failed)** (100% Lulus)
 
+---
+
+## 20. Rincian Perbaikan Bug B2: Resolusi Teks HTML Mentah pada Header Halaman Laporan, Audit Log, Pengaturan, dan Status Sistem
+
+### Masalah & Akar Penyebab (Root Cause):
+- Pada commit `0ec6536` (R5 T-06), `resources/views/layouts/app.blade.php` diperketat untuk mencegah serangan XSS dengan memeriksa apakah `$header` merupakan instans `\Illuminate\Contracts\Support\Htmlable`. Bila bukan, variabel di-escape menggunakan `{{ $header }}` dan dibungkus tag `<h1 class="text-xl font-bold text-slate-900 tracking-tight">{{ $header }}</h1>`.
+- Komponen Livewire halaman penuh (`Reports\Index`, `System\AuditLog`, `System\Settings`, dan `System\Status`) mengonfigurasi layout dengan meneruskan view Blade: `'header' => view('components.header-simple', ['title' => '...', 'subtitle' => '...'])`.
+- Saat Livewire 3 dan Laravel me-render layout komponen melalui `Blade::render('@component(...)')`, objek `Renderable` (`View`) dalam data komponen dievaluasi dan dikonversi menjadi tipe data primitif `string`.
+- Karena tipe `string` bukan merupakan `Htmlable`, blok `@else` pada `layouts/app.blade.php` dieksekusi. Hal ini menyebabkan tag HTML `<div>`, `<h1>`, dan `<p>` dari `header-simple` ter-escape via `htmlspecialchars` (`&lt;div&gt;...`), sehingga antarmuka peramban menampilkan teks HTML mentah secara visual pada navbar atas.
+
+### Tindakan Perbaikan:
+1. **Penyempurnaan Penanganan Header di `resources/views/layouts/app.blade.php`:**
+   - Menambahkan dukungan instans `\Illuminate\Contracts\Support\Renderable` (`{!! $header->render() !!}`).
+   - Menambahkan blok `@elseif(isset($title) && isset($subtitle))` yang langsung me-render struktur judul dan subtitle secara bersih dan aman:
+     ```blade
+     @elseif(isset($title) && isset($subtitle))
+         <div>
+             <h1 class="text-xl font-bold text-slate-900 tracking-tight">{{ $title }}</h1>
+             <p class="text-xs text-slate-500 mt-0.5">{{ $subtitle }}</p>
+         </div>
+     ```
+   - Karakter dalam `$title` dan `$subtitle` tetap di-escape oleh `{{ }}` untuk menjamin proteksi XSS (100% immune terhadap injeksi skrip).
+2. **Refaktorisasi Komponen Livewire Menggunakan Konvensi Layout Standar:**
+   - Memperbarui 4 komponen Livewire:
+     - `app/Livewire/Reports/Index.php`
+     - `app/Livewire/System/AuditLog.php`
+     - `app/Livewire/System/Settings.php`
+     - `app/Livewire/System/Status.php`
+   - Mengubah pemanggilan `->layout('layouts.app', ['header' => view(...)])` menjadi parameter idiomatik Livewire 3: `->layout('layouts.app', ['title' => '...', 'subtitle' => '...'])`.
+   - Menyelaraskan `app/Livewire/Logs/Index.php` agar turut meneruskan `'title'` untuk konsistensi judul tab peramban (`<title>`).
+3. **Pengujian Regresi Otomatis (`tests/Feature/LayoutHeaderSecurityTest.php`):**
+   - Menambahkan pengujian menyeluruh (8 test, 31 assertions) yang memverifikasi bahwa:
+     - Header string tidak aman tetap ter-escape mencegah XSS (T-06).
+     - Header `Htmlable` terpercaya dirender tanpa double-escaping.
+     - Layout utama mendukung parameter `title` dan `subtitle` secara aman.
+     - Karakter berbahaya pada `title` dan `subtitle` di-escape otomatis.
+     - Keempat rute (`/reports`, `/system/audit`, `/system/settings`, `/system/status`) tidak memuat teks HTML mentah (`&lt;div&gt;`, `&lt;h1`, `&lt;p class=`) dan menampilkan judul dinas secara tepat.
+
+### Rekapitulasi Status Pengujian Akhir (B2):
+- **Pest Application Tests:** **220 passed (1,156 assertions)** (100% Lulus)
+- **Deployment & Pemeliharaan Tests (`Deployment.Tests.ps1`):** **34 passed (0 failed)** (100% Lulus)
+
+

@@ -168,6 +168,9 @@ class Index extends Component
             'units' => $units,
             'officers' => $officers,
             'anomalies' => $anomalies,
-        ])->layout('layouts.app', ['header' => 'Log Aktivitas & Deteksi Anomali Scan P2U']);
+        ])->layout('layouts.app', [
+            'title' => 'Log Aktivitas & Deteksi Anomali Scan P2U',
+            'header' => 'Log Aktivitas & Deteksi Anomali Scan P2U',
+        ]);
     }
 }
