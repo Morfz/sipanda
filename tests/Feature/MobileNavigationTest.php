@@ -154,6 +154,37 @@ test('bilah navigasi bawah memiliki target sentuh minimal 44x44 px dan tipografi
     $content = $response->getContent();
 
     expect($content)->toContain('min-w-[44px]');
-    expect($content)->toContain('min-h-[44px]');
+    expect($content)->toContain('min-h-[56px]');
     expect($content)->toContain('text-[11px]');
 });
+
+test('layout memuat kelas responsif yang benar untuk desktop dan mobile serta css terkompilasi', function () {
+    $response = $this->actingAs($this->superAdmin)->get(route('dashboard'));
+    $response->assertStatus(200);
+
+    $content = $response->getContent();
+
+    // 1. Sidebar tersembunyi di mobile dan tampil di desktop
+    expect($content)->toMatch('/<aside[^>]*class="[^"]*hidden[^"]*md:flex[^"]*md:w-72[^"]*"/');
+
+    // 2. Bilah bawah tampil di mobile (fixed inset-x-0 grid-cols-5) dan tersembunyi di desktop (md:hidden)
+    expect($content)->toMatch('/<nav[^>]*class="[^"]*fixed[^"]*inset-x-0[^"]*grid-cols-5[^"]*md:hidden[^"]*min-h-\[56px\][^"]*"/');
+
+    // 3. Padding konten utama di mobile dan desktop
+    expect($content)->toMatch('/<main[^>]*class="[^"]*pb-\[calc\(4\.5rem\+env\(safe-area-inset-bottom\)\)\][^"]*md:pb-0[^"]*"/');
+
+    // 4. Verifikasi berkas CSS hasil build memuat kelas responsif
+    $manifestPath = public_path('build/manifest.json');
+    expect(file_exists($manifestPath))->toBeTrue();
+
+    $manifest = json_decode(file_get_contents($manifestPath), true);
+    $cssFile = public_path('build/' . $manifest['resources/css/app.css']['file']);
+    expect(file_exists($cssFile))->toBeTrue();
+
+    $css = file_get_contents($cssFile);
+    expect($css)->toContain('.md\\:hidden');
+    expect($css)->toContain('.md\\:flex');
+    expect($css)->toContain('.grid-cols-5');
+    expect($css)->toContain('.inset-x-0');
+});
+

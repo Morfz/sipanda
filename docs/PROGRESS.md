@@ -864,7 +864,7 @@ Pengerjaan penguatan pemasang Windows dan runtime server lokal Lapas (R6) telah 
 
 ## 21. Implementasi Fitur M1-mobile: Navigasi Bawah untuk Tampilan Mobile
 
-- **Status:** M1-mobile: kode selesai, verifikasi visual menunggu user
+- **Status:** 🟢 Selesai (M1-mobile & M1-mobile-fix tervalidasi)
 - **Tanggal:** 2026-11-03
 
 ### Ringkasan Pekerjaan:
@@ -878,7 +878,7 @@ Pengerjaan penguatan pemasang Windows dan runtime server lokal Lapas (R6) telah 
      - `petugas_p2u`: Scan, Riwayat (logs), Profil (3 slot utama + 1 slot Lainnya)
      - `validator`: Dashboard, Validasi, Log, Laporan
      - `pimpinan`: Dashboard, Laporan, Log, Profil
-   - Target sentuh minimal 44x44 px (`min-h-[44px] min-w-[44px]`), font minimal 11px (`text-[11px] font-semibold`).
+   - Target sentuh minimal 44x44 px (`min-h-[56px] min-w-[44px]`), font minimal 11px (`text-[11px] font-semibold`).
    - Status aktif: Biru tua `#002060` dengan garis aksen atas emas `#F8A800`, atribut `aria-current="page"` dan `aria-label`.
 3. **Panel Slide-Up "Lainnya" (Bottom Sheet):**
    - Menggunakan Alpine.js bawaan Livewire (`x-data="{ moreOpen: false }"`).
@@ -889,8 +889,38 @@ Pengerjaan penguatan pemasang Windows dan runtime server lokal Lapas (R6) telah 
    - Padding bawah kontainer konten memperhitungkan tinggi bilah dan `env(safe-area-inset-bottom)` agar konten tidak tertutup.
 5. **Pengujian Otomatis Pest:**
    - `tests/Feature/NavigationServiceTest.php` (6 tests, 75 assertions).
-   - `tests/Feature/MobileNavigationTest.php` (7 tests, 64 assertions).
+   - `tests/Feature/MobileNavigationTest.php` (8 tests, 74 assertions).
    - Seluruh rangkaian Pest test suite lulus 100%.
+
+---
+
+## 22. Perbaikan M1-mobile-fix: Isolasi Bilah Bawah Khusus Mobile dan Pemulihan Sidebar Desktop
+
+- **Status:** 🟢 Selesai (CSS terkompilasi & 234 tes lulus)
+- **Tanggal:** 2026-11-03
+
+### Akar Masalah (Root Cause):
+Pada tangkapan layar Chrome desktop lebar ~1900px, sidebar kiri hilang dan bilah bawah muncul di pojok kiri bawah menimpa konten. Analisis biner menunjukkan:
+1. Berkas CSS sebelumnya (`app-Cei-Ds9b.css`) tertanggal 1 November 2026, dibangun sebelum kelas responsif M1-mobile (`md:hidden`, `md:flex`, `inset-x-0`, `grid-cols-5`) diperkenalkan.
+2. Pada CSS lawas tersebut, `.md\:hidden`, `.md\:flex`, `.inset-x-0`, dan `.grid-cols-5` bernilai `false` (tidak ada).
+3. Akibatnya, pada lebar desktop >= 768px, sidebar `<aside class="hidden md:flex...">` terdampak deklarasi `.hidden { display: none }` tanpa penimpaan `.md:flex`, dan bilah bawah `<nav class="... md:hidden">` tidak disembunyikan karena aturan `.md:hidden` tidak ada di CSS.
+
+### Solusi & Implementasi:
+1. **Konfigurasi Tailwind (`tailwind.config.js`):**
+   - Menambahkan `./app/Livewire/**/*.php` dan `./app/Services/**/*.php` ke dalam `content`.
+   - Menambahkan array `safelist` untuk kelas layout krusial (`md:hidden`, `md:flex`, `md:flex-col`, `md:w-72`, `md:static`, `md:translate-x-0`, `md:pb-0`, `md:pb-8`, `grid-cols-5`, `inset-x-0`).
+2. **Tata Letak Bersih (`resources/views/layouts/app.blade.php`):**
+   - Sidebar: `<aside class="hidden md:flex md:w-72 md:flex-col md:static md:translate-x-0 bg-slate-900 text-slate-200 border-r border-slate-800 shrink-0 min-h-screen">`.
+   - Bilah bawah: `<nav class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 md:hidden bg-white border-t border-slate-200 shadow-lg min-h-[56px]"` dengan `style="padding-bottom: env(safe-area-inset-bottom, 0px);"`.
+   - Padding konten utama: `<main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">`.
+   - Seluruh nama kelas Tailwind ditulis sebagai string literal utuh (tanpa interpolasi string dinamis).
+3. **Kompilasi Aset Produksi (`npm run build`):**
+   - Dihasilkan `public/build/assets/app-NCOJYuaj.css` (80.05 kB) dan `manifest.json`.
+   - Terverifikasi keberadaan aturan CSS `@media(min-width:768px){.md\:flex{display:flex}.md\:hidden{display:none}.md\:w-72{width:18rem}}` serta `.grid-cols-5` dan `.inset-x-0`.
+4. **Pengujian Otomatis Pest:**
+   - Ditambahkan pengujian layout responsif dan verifikasi biner CSS pada `tests/Feature/MobileNavigationTest.php`.
+   - Seluruh suite pengujian aplikasi lulus: **234 passed (1,305 assertions)**.
+
 
 
 

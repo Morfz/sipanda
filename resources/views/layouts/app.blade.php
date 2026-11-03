@@ -167,7 +167,7 @@
                 </header>
 
                 <!-- Page Content Slot (Padding bawah memperhitungkan bilah navigasi mobile + safe area) -->
-                <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+                <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
                     {{ $slot }}
                 </main>
             </div>
@@ -177,54 +177,52 @@
         <!-- ========================================================================= -->
         <!-- BILAH NAVIGASI BAWAH MOBILE (< 768px, FIXED BOTTOM)                     -->
         <!-- ========================================================================= -->
-        <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] md:hidden"
+        <nav class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 md:hidden bg-white border-t border-slate-200 shadow-lg min-h-[56px]"
              style="padding-bottom: env(safe-area-inset-bottom, 0px);"
              aria-label="Navigasi Bawah Mobile">
-            <div class="flex items-center justify-around px-1 h-16">
-                <!-- Slot 1-4: Menu Utama Berdasarkan Peran -->
-                @foreach ($nav['primary'] as $item)
-                    @php
-                        $isActive = request()->routeIs($item['route_is']);
-                    @endphp
-                    <a href="{{ route($item['route']) }}"
-                       class="relative flex-1 min-w-[44px] min-h-[48px] flex flex-col items-center justify-center py-1 px-1 transition-colors {{ $isActive ? 'text-[#002060] font-bold' : 'text-slate-500 hover:text-slate-700 font-medium' }}"
-                       aria-label="{{ $item['label'] }}"
-                       @if ($isActive) aria-current="page" @endif>
-                        @if ($isActive)
-                            <span class="absolute top-0 inset-x-2 h-0.5 bg-[#F8A800] rounded-full" aria-hidden="true"></span>
-                        @endif
-                        <div class="w-5 h-5 mb-0.5 shrink-0 {{ $isActive ? 'text-[#002060]' : 'text-slate-500' }}">
-                            {!! $item['icon'] !!}
-                        </div>
-                        <span class="text-[11px] leading-tight truncate max-w-full">
-                            {{ $item['short_label'] }}
-                        </span>
-                    </a>
-                @endforeach
-
-                <!-- Slot 5: Menu Lainnya (Slide-up Panel) -->
+            <!-- Slot 1-4: Menu Utama Berdasarkan Peran -->
+            @foreach ($nav['primary'] as $item)
                 @php
-                    $isMoreActive = collect($nav['secondary'])->contains(fn($sec) => request()->routeIs($sec['route_is']));
+                    $isActive = request()->routeIs($item['route_is']);
                 @endphp
-                <button type="button"
-                        @click="moreOpen = true"
-                        class="relative flex-1 min-w-[44px] min-h-[48px] flex flex-col items-center justify-center py-1 px-1 transition-colors {{ $isMoreActive ? 'text-[#002060] font-bold' : 'text-slate-500 hover:text-slate-700 font-medium' }}"
-                        aria-label="Menu Lainnya"
-                        :aria-expanded="moreOpen.toString()"
-                        @if ($isMoreActive) aria-current="page" @endif>
-                    @if ($isMoreActive)
+                <a href="{{ route($item['route']) }}"
+                   class="flex flex-col items-center justify-center min-w-[44px] min-h-[56px] py-1 px-1 text-center relative transition-colors {{ $isActive ? 'text-[#002060] font-bold' : 'text-slate-500 hover:text-slate-700 font-medium' }}"
+                   aria-label="{{ $item['label'] }}"
+                   @if ($isActive) aria-current="page" @endif>
+                    @if ($isActive)
                         <span class="absolute top-0 inset-x-2 h-0.5 bg-[#F8A800] rounded-full" aria-hidden="true"></span>
                     @endif
-                    <div class="w-5 h-5 mb-0.5 shrink-0 {{ $isMoreActive ? 'text-[#002060]' : 'text-slate-500' }}">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
+                    <div class="w-5 h-5 mb-0.5 shrink-0 {{ $isActive ? 'text-[#002060]' : 'text-slate-500' }}">
+                        {!! $item['icon'] !!}
                     </div>
                     <span class="text-[11px] leading-tight truncate max-w-full">
-                        Lainnya
+                        {{ $item['short_label'] }}
                     </span>
-                </button>
-            </div>
+                </a>
+            @endforeach
+
+            <!-- Slot 5: Menu Lainnya (Slide-up Panel) -->
+            @php
+                $isMoreActive = collect($nav['secondary'])->contains(fn($sec) => request()->routeIs($sec['route_is']));
+            @endphp
+            <button type="button"
+                    @click="moreOpen = true"
+                    class="flex flex-col items-center justify-center min-w-[44px] min-h-[56px] py-1 px-1 text-center relative transition-colors {{ $isMoreActive ? 'text-[#002060] font-bold' : 'text-slate-500 hover:text-slate-700 font-medium' }}"
+                    aria-label="Menu Lainnya"
+                    :aria-expanded="moreOpen.toString()"
+                    @if ($isMoreActive) aria-current="page" @endif>
+                @if ($isMoreActive)
+                    <span class="absolute top-0 inset-x-2 h-0.5 bg-[#F8A800] rounded-full" aria-hidden="true"></span>
+                @endif
+                <div class="w-5 h-5 mb-0.5 shrink-0 {{ $isMoreActive ? 'text-[#002060]' : 'text-slate-500' }}">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </div>
+                <span class="text-[11px] leading-tight truncate max-w-full">
+                    Lainnya
+                </span>
+            </button>
         </nav>
 
         <!-- ========================================================================= -->

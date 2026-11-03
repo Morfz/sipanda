@@ -283,5 +283,11 @@ spion/
 5. **Ruang Aman & Viewport:**
    - Meta viewport: `width=device-width, initial-scale=1, viewport-fit=cover`.
    - Padding bawah kontainer konten memperhitungkan tinggi bilah dan `env(safe-area-inset-bottom)` agar konten tidak tertutup.
+6. **Integritas Kompilasi Tailwind & Larangan Kelas Dinamis (M1-mobile-fix):**
+   - Dilarang keras menyusun nama kelas Tailwind secara dinamis lewat interpolasi atau pemotongan string (misal `class="bg-{{ $color }}"` atau `text-{{ $size }}`). Selalu tuliskan nama kelas literal secara utuh (misal `class="{{ $condition ? 'bg-blue-600' : 'bg-transparent' }}"`).
+   - Seluruh direktori yang memuat kelas CSS (termasuk `app/Livewire/**/*.php` dan `app/Services/**/*.php`) wajib terdaftar pada array `content` di `tailwind.config.js`.
+   - Kelas breakpoint responsif krusial (`md:hidden`, `md:flex`, `grid-cols-5`, `inset-x-0`, `min-h-[56px]`, `pb-[calc(4.5rem+env(safe-area-inset-bottom))]`, `md:pb-0`) dimasukkan ke daftar `safelist` pada `tailwind.config.js` untuk menjamin ketersediaannya pada hasil build Vite.
+   - Setiap perubahan antarmuka atau penambahan kelas utilitas Tailwind wajib diikuti kompilasi aset produksi (`npm run build`) dan diverifikasi keberadaan kelasnya pada berkas CSS terkompilasi (`public/build/assets/*.css`).
+
 
 
