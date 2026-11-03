@@ -18,8 +18,9 @@
         <div class="flex items-center gap-3 shrink-0">
             <!-- Tombol Pause / Resume Polling -->
             <button wire:click="togglePolling" 
+                    wire:loading.attr="disabled"
                     type="button"
-                    class="inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition shadow-sm">
+                    class="inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition shadow-sm disabled:opacity-50">
                 @if($isPollingActive)
                     <svg class="w-4 h-4 me-1.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -199,8 +200,9 @@
 
     </div>
 
-    <!-- Bagian Grafik (Chart.js) dengan Kontrol Alpine.js -->
-    <div x-data="spionDashboardCharts({
+    <!-- Bagian Grafik (Chart.js) dengan Kontrol Alpine.js & Perlindungan wire:ignore -->
+    <div wire:ignore
+         x-data="spionDashboardCharts({
             dailyTrend: {{ Js::from($dailyTrend) }},
             unitDistribution: {{ Js::from($unitDistribution) }},
             busiestHours: {{ Js::from($busiestHours) }}
@@ -226,7 +228,7 @@
                     </div>
                 </div>
 
-                <div class="h-64 relative">
+                <div wire:ignore class="h-64 relative">
                     <canvas x-ref="dailyTrendCanvas"></canvas>
                 </div>
             </div>
@@ -238,7 +240,7 @@
                     <p class="text-xs text-slate-500 mt-0.5">Jumlah handphone berstiker izin berdasarkan unit kerja</p>
                 </div>
 
-                <div class="h-64 relative mt-4">
+                <div wire:ignore class="h-64 relative mt-4">
                     <canvas x-ref="unitDistCanvas"></canvas>
                 </div>
             </div>
@@ -257,7 +259,7 @@
                 </span>
             </div>
 
-            <div class="h-56 relative">
+            <div wire:ignore class="h-56 relative">
                 <canvas x-ref="busiestHoursCanvas"></canvas>
             </div>
         </div>

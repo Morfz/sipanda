@@ -314,6 +314,13 @@ class Index extends Component
         // Peringatan otomatis sistem & cadangan data (M10)
         $systemWarnings = app(SystemHealthService::class)->hasCriticalWarnings();
 
+        // Kirim event pembaruan data ke browser untuk memperbarui data grafik di sisi klien secara in-place
+        $this->dispatch('dashboard-charts-updated', [
+            'dailyTrend' => $dailyTrend,
+            'unitDistribution' => $unitDistribution,
+            'busiestHours' => $busiestHours,
+        ]);
+
         return view('livewire.dashboard.index', [
             'metrics' => $metrics,
             'dailyTrend' => $dailyTrend,

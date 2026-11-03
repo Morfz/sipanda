@@ -11,6 +11,7 @@ const registerSpionComponents = () => {
             trendChart: null,
             unitChart: null,
             hoursChart: null,
+            _cleanupListener: null,
 
             init() {
                 this.$nextTick(() => {
@@ -18,6 +19,81 @@ const registerSpionComponents = () => {
                     this.initUnitChart(config.unitDistribution);
                     this.initBusiestHoursChart(config.busiestHours);
                 });
+
+                // Tangani pembaruan data real-time via event Livewire tanpa merusak DOM / canvas
+                const handleUpdate = (event) => {
+                    this.updateCharts(event.detail);
+                };
+                window.addEventListener('dashboard-charts-updated', handleUpdate);
+                this._cleanupListener = () => {
+                    window.removeEventListener('dashboard-charts-updated', handleUpdate);
+                };
+            },
+
+            destroy() {
+                if (this._cleanupListener) {
+                    this._cleanupListener();
+                    this._cleanupListener = null;
+                }
+                if (this.trendChart) {
+                    this.trendChart.destroy();
+                    this.trendChart = null;
+                }
+                if (this.unitChart) {
+                    this.unitChart.destroy();
+                    this.unitChart = null;
+                }
+                if (this.hoursChart) {
+                    this.hoursChart.destroy();
+                    this.hoursChart = null;
+                }
+            },
+
+            updateCharts(detail) {
+                if (!detail) return;
+                const payload = Array.isArray(detail) ? detail[0] : detail;
+
+                // 1. Perbarui Tren Harian (IN / OUT)
+                if (payload.dailyTrend) {
+                    if (this.trendChart) {
+                        this.trendChart.data.labels = payload.dailyTrend.labels || [];
+                        if (this.trendChart.data.datasets[0]) {
+                            this.trendChart.data.datasets[0].data = payload.dailyTrend.in || [];
+                        }
+                        if (this.trendChart.data.datasets[1]) {
+                            this.trendChart.data.datasets[1].data = payload.dailyTrend.out || [];
+                        }
+                        this.trendChart.update();
+                    } else if (this.$refs.dailyTrendCanvas) {
+                        this.initDailyTrendChart(payload.dailyTrend);
+                    }
+                }
+
+                // 2. Perbarui Distribusi HP per Unit
+                if (payload.unitDistribution) {
+                    if (this.unitChart) {
+                        this.unitChart.data.labels = payload.unitDistribution.labels || [];
+                        if (this.unitChart.data.datasets[0]) {
+                            this.unitChart.data.datasets[0].data = payload.unitDistribution.data || [];
+                        }
+                        this.unitChart.update();
+                    } else if (this.$refs.unitDistCanvas) {
+                        this.initUnitChart(payload.unitDistribution);
+                    }
+                }
+
+                // 3. Perbarui Jam Tersibuk Pos P2U
+                if (payload.busiestHours) {
+                    if (this.hoursChart) {
+                        this.hoursChart.data.labels = payload.busiestHours.labels || [];
+                        if (this.hoursChart.data.datasets[0]) {
+                            this.hoursChart.data.datasets[0].data = payload.busiestHours.data || [];
+                        }
+                        this.hoursChart.update();
+                    } else if (this.$refs.busiestHoursCanvas) {
+                        this.initBusiestHoursChart(payload.busiestHours);
+                    }
+                }
             },
 
             initDailyTrendChart(trendData) {

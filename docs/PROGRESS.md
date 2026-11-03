@@ -921,6 +921,38 @@ Pada tangkapan layar Chrome desktop lebar ~1900px, sidebar kiri hilang dan bilah
    - Ditambahkan pengujian layout responsif dan verifikasi biner CSS pada `tests/Feature/MobileNavigationTest.php`.
    - Seluruh suite pengujian aplikasi lulus: **234 passed (1,305 assertions)**.
 
+---
+
+## 23. Perbaikan Bug B3: Preservasi Grafik Dashboard (Chart.js) pada Polling & Interaksi Livewire
+
+- **Status:** 🟢 Selesai (wire:ignore + in-place event update + 235 tes lulus)
+- **Tanggal:** 2026-11-03
+
+### Akar Masalah (Root Cause):
+1. **Livewire Morphdom vs Canvas Context:** Pada saat polling pertama (10 detik) atau tombol "Jeda Pembaruan" diklik, Livewire mengirimkan respons HTML komponen baru. Algoritma morphdom Livewire merekonsiliasi DOM pohon dokumen. Karena elemen wadah grafik dan kanvas tidak dilindungi oleh `wire:ignore`, morphdom mendeteksi perbedaan atribut pada `<canvas>` (yang telah dimutasi oleh Chart.js) dan menggantikannya dengan elemen `<canvas>` kosong baru.
+2. **Alpine.js Lifecycle:** Metode `init()` pada komponen Alpine `spionDashboardCharts` hanya dieksekusi sekali saat elemen pertama kali dimuat di DOM. Pada rekonsiliasi Livewire berikutnya, `init()` tidak dijalankan ulang. Akibatnya kanvas menjadi kosong dan grafik lenyap secara permanen.
+3. **Ketiadaan Saluran Pembaruan Dinamis:** Komponen grafik hanya membaca konfigurasi awal saat Blade dirender pertama kali, tanpa saluran komunikasi (*event*) untuk memperbarui data saat polling server berlangsung.
+
+### Solusi & Implementasi:
+1. **Perlindungan Node DOM (`wire:ignore`):**
+   - Menambahkan atribut `wire:ignore` pada pembungkus utama komponen grafik dan ketiga kontainer `<canvas>` di `resources/views/livewire/dashboard/index.blade.php`.
+   - Memastikan Livewire morphdom sama sekali tidak menyentuh elemen grafik saat polling 10 detik, klik jeda/lanjut, maupun saat modal penanganan anomali dibuka/ditutup.
+2. **Sinkronisasi Data Real-Time In-Place (`resources/js/app.js`):**
+   - Menambahkan metode `updateCharts(detail)` pada komponen `spionDashboardCharts`.
+   - Mendaftarkan listener `window.addEventListener('dashboard-charts-updated', ...)` di `init()` dan pembersihan di `destroy()`.
+   - Pembaruan grafik dilakukan secara in-place melalui `chart.data.labels = ...; chart.data.datasets[...].data = ...; chart.update()`, tanpa membuat ulang canvas atau menghancurkan objek Chart.
+3. **Penyiaran Event dari Server (`app/Livewire/Dashboard/Index.php`):**
+   - Menambahkan `$this->dispatch('dashboard-charts-updated', ...)` pada metode `render()`.
+4. **Proteksi Aksi Tombol Polling:**
+   - Menambahkan `wire:loading.attr="disabled"` pada tombol Jeda/Lanjut untuk mencegah spamming klik.
+5. **Audit Seluruh Halaman Livewire:**
+   - Telah diaudit 10 tampilan komponen Livewire. Komponen lain menggunakan modal berbasis Blade murni dan tidak memanipulasi kanvas pihak ketiga. Hanya dashboard yang memerlukan preservasi `wire:ignore` untuk kanvas Chart.js.
+6. **Kompilasi Aset & Pengujian:**
+   - Kompilasi `npm run build` berhasil memuat event `dashboard-charts-updated` dan fungsi `updateCharts`.
+   - Ditambahkan pengujian regresi di `tests/Feature/DashboardTest.php`.
+   - Seluruh rangkaian tes aplikasi lulus: **235 passed (1,321 assertions)**.
+
+
 
 
 

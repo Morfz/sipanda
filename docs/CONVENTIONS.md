@@ -289,5 +289,22 @@ spion/
    - Kelas breakpoint responsif krusial (`md:hidden`, `md:flex`, `grid-cols-5`, `inset-x-0`, `min-h-[56px]`, `pb-[calc(4.5rem+env(safe-area-inset-bottom))]`, `md:pb-0`) dimasukkan ke daftar `safelist` pada `tailwind.config.js` untuk menjamin ketersediaannya pada hasil build Vite.
    - Setiap perubahan antarmuka atau penambahan kelas utilitas Tailwind wajib diikuti kompilasi aset produksi (`npm run build`) dan diverifikasi keberadaan kelasnya pada berkas CSS terkompilasi (`public/build/assets/*.css`).
 
+---
+
+## 13. Integrasi Pustaka JavaScript Pihak Ketiga (Chart.js) dengan Livewire Morphdom
+
+1. **Perlindungan Node DOM (`wire:ignore`):**
+   - Elemen antarmuka yang mengelola state visual atau kanvas pihak ketiga (seperti `<canvas>` Chart.js) wajib dibungkus dengan atribut `wire:ignore`.
+   - `wire:ignore` mencegah algoritma morphdom Livewire mengganti elemen `<canvas>` yang telah dimutasi oleh konteks grafis 2D dengan elemen kanvas kosong dari respon server.
+2. **Sinkronisasi Data Dinamis Berbasis Event:**
+   - Karena `wire:ignore` mengabaikan pembaruan atribut inner DOM pada render berikutnya, data grafik dinamis dilarang hanya mengandalkan inisialisasi awal `x-data`.
+   - Komponen Livewire wajib menyiarkan event browser (contoh: `dashboard-charts-updated`) saat polling atau pembaruan terjadi.
+   - Komponen Alpine.js mendengarkan event tersebut dan memperbarui dataset objek Chart yang sudah ada secara in-place melalui `chart.update()`, tanpa menghancurkan (*destroy*) atau menggambar ulang kanvas dari nol.
+3. **Pembersihan Siklus Hidup (*Lifecycle Cleanup*):**
+   - Komponen Alpine.js wajib menyediakan metode `destroy()` untuk menghancurkan instance Chart.js dan melepaskan listener `window.removeEventListener(...)` guna mencegah kebocoran memori (*memory leak*) saat navigasi antar halaman.
+4. **Proteksi Aksi Tombol Server:**
+   - Tombol pemicu aksi server (seperti Jeda/Lanjut Polling) wajib memasang `wire:loading.attr="disabled"` untuk mencegah pengiriman permintaan berulang secara simultan (*click spamming*).
+
+
 
 

@@ -299,3 +299,45 @@ test('pengguna dapat mengalihkan status polling auto-refresh', function () {
         ->call('togglePolling')
         ->assertSet('isPollingActive', true);
 });
+
+test('komponen dashboard melindungi canvas grafik dengan wire:ignore dan menyiarkan event pembaruan data', function () {
+    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $this->actingAs($admin);
+
+    $test = Livewire::test(DashboardIndex::class)
+        ->assertDispatched('dashboard-charts-updated');
+
+    $html = $test->html();
+
+    // 1. Wadah grafik dilindungi wire:ignore
+    expect($html)->toContain('wire:ignore');
+    expect($html)->toContain('spionDashboardCharts');
+
+    // 2. Ketiga canvas grafik terpasang di dalam wadah
+    expect($html)->toContain('x-ref="dailyTrendCanvas"');
+    expect($html)->toContain('x-ref="unitDistCanvas"');
+    expect($html)->toContain('x-ref="busiestHoursCanvas"');
+
+    // 3. Tombol jeda/lanjut memiliki wire:loading.attr="disabled" untuk proteksi spam klik
+    expect($html)->toContain('wire:click="togglePolling"');
+    expect($html)->toContain('wire:loading.attr="disabled"');
+
+    // 4. Setelah memanggil togglePolling, event tetap terkirim dan wire:ignore tetap ada
+    $test->call('togglePolling')
+        ->assertSet('isPollingActive', false)
+        ->assertDispatched('dashboard-charts-updated');
+
+    $htmlAfterPause = $test->html();
+    expect($htmlAfterPause)->toContain('wire:ignore');
+    expect($htmlAfterPause)->toContain('x-ref="dailyTrendCanvas"');
+
+    // 5. Verifikasi bundle javascript memuat fungsi updateCharts
+    $manifestPath = public_path('build/manifest.json');
+    expect(file_exists($manifestPath))->toBeTrue();
+    $manifest = json_decode(file_get_contents($manifestPath), true);
+    $jsFile = public_path('build/' . $manifest['resources/js/app.js']['file']);
+    expect(file_exists($jsFile))->toBeTrue();
+    $jsContent = file_get_contents($jsFile);
+    expect($jsContent)->toContain('dashboard-charts-updated');
+    expect($jsContent)->toContain('updateCharts');
+});
