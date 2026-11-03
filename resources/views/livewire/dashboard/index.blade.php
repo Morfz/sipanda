@@ -200,16 +200,34 @@
 
     </div>
 
-    <!-- Bagian Grafik (Chart.js) dengan Kontrol Alpine.js & Perlindungan wire:ignore -->
+    <!-- Bagian Grafik (Pulau JS Terisolasi / Non-Livewire, Data dari GET /dashboard/charts-data) -->
     <div wire:ignore
-         x-data="spionDashboardCharts({
-            dailyTrend: {{ Js::from($dailyTrend) }},
-            unitDistribution: {{ Js::from($unitDistribution) }},
-            busiestHours: {{ Js::from($busiestHours) }}
-         })" 
+         wire:key="spion-dashboard-charts-island"
+         x-data="spionDashboardCharts()"
          class="space-y-6">
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Indikator Galat Global dengan Tombol Coba Lagi -->
+        <div x-show="error" 
+             x-cloak 
+             class="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-3 shadow-sm">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <div class="text-sm font-bold text-rose-900" x-text="errorMessage || 'Data grafik gagal dimuat. Coba lagi.'">Data grafik gagal dimuat. Coba lagi.</div>
+            <p class="text-xs text-rose-700">Terjadi kegagalan komunikasi saat mengambil data analitik dari server.</p>
+            <button type="button" 
+                    @click="fetchData(false)" 
+                    class="inline-flex items-center px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition shadow-sm">
+                <svg class="w-4 h-4 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Coba Lagi
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" x-show="!error">
 
             <!-- Grafik 1: Tren Harian 30 Hari (2 Kolom di Desktop) -->
             <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
@@ -218,7 +236,7 @@
                         <h2 class="text-base font-bold text-slate-900 tracking-tight">Tren Keluar-Masuk 30 Hari Terakhir</h2>
                         <p class="text-xs text-slate-500 mt-0.5">Perbandingan frekuensi scan Masuk (IN) dan Keluar (OUT) per hari</p>
                     </div>
-                    <div class="flex items-center gap-4 text-xs font-semibold">
+                    <div class="flex items-center gap-4 text-xs font-semibold" x-show="!loading && !emptyTrend">
                         <span class="inline-flex items-center gap-1.5 text-emerald-700">
                             <span class="w-3 h-3 rounded-full bg-emerald-500"></span> Masuk
                         </span>
@@ -228,7 +246,25 @@
                     </div>
                 </div>
 
-                <div wire:ignore class="h-64 relative">
+                <!-- Keadaan 1: Memuat (Kerangka / Skeleton) -->
+                <div x-show="loading" class="h-64 flex flex-col justify-center items-center gap-3 bg-slate-50/70 rounded-xl animate-pulse">
+                    <div class="w-8 h-8 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin"></div>
+                    <span class="text-xs font-medium text-slate-400">Memuat data tren...</span>
+                </div>
+
+                <!-- Keadaan 2: Data Kosong -->
+                <div x-show="!loading && emptyTrend" x-cloak class="h-64 flex flex-col justify-center items-center text-center p-6 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
+                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                    <span class="text-xs font-bold text-slate-700">Belum ada data untuk periode ini</span>
+                    <span class="text-[11px] text-slate-400 mt-0.5">Tidak ditemukan catatan pemindaian keluar-masuk dalam 30 hari terakhir.</span>
+                </div>
+
+                <!-- Keadaan 3: Canvas Aktif -->
+                <div x-show="!loading && !emptyTrend" class="h-64 relative">
                     <canvas x-ref="dailyTrendCanvas"></canvas>
                 </div>
             </div>
@@ -240,7 +276,25 @@
                     <p class="text-xs text-slate-500 mt-0.5">Jumlah handphone berstiker izin berdasarkan unit kerja</p>
                 </div>
 
-                <div wire:ignore class="h-64 relative mt-4">
+                <!-- Keadaan 1: Memuat (Kerangka / Skeleton) -->
+                <div x-show="loading" class="h-64 flex flex-col justify-center items-center gap-3 bg-slate-50/70 rounded-xl animate-pulse mt-4">
+                    <div class="w-8 h-8 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin"></div>
+                    <span class="text-xs font-medium text-slate-400">Memuat data unit...</span>
+                </div>
+
+                <!-- Keadaan 2: Data Kosong -->
+                <div x-show="!loading && emptyUnits" x-cloak class="h-64 flex flex-col justify-center items-center text-center p-6 bg-slate-50/50 rounded-xl border border-dashed border-slate-200 mt-4">
+                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <span class="text-xs font-bold text-slate-700">Belum ada data untuk periode ini</span>
+                    <span class="text-[11px] text-slate-400 mt-0.5">Belum ada handphone berstiker yang disetujui pada unit kerja pegawai.</span>
+                </div>
+
+                <!-- Keadaan 3: Canvas Aktif -->
+                <div x-show="!loading && !emptyUnits" class="h-64 relative mt-4">
                     <canvas x-ref="unitDistCanvas"></canvas>
                 </div>
             </div>
@@ -248,7 +302,7 @@
         </div>
 
         <!-- Grafik 3: Jam Tersibuk (Full Width) -->
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm" x-show="!error">
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h2 class="text-base font-bold text-slate-900 tracking-tight">Distribusi Jam Tersibuk di Pos P2U</h2>
@@ -259,7 +313,25 @@
                 </span>
             </div>
 
-            <div wire:ignore class="h-56 relative">
+            <!-- Keadaan 1: Memuat (Kerangka / Skeleton) -->
+            <div x-show="loading" class="h-56 flex flex-col justify-center items-center gap-3 bg-slate-50/70 rounded-xl animate-pulse">
+                <div class="w-8 h-8 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin"></div>
+                <span class="text-xs font-medium text-slate-400">Memuat data jam sibuk...</span>
+            </div>
+
+            <!-- Keadaan 2: Data Kosong -->
+            <div x-show="!loading && emptyHours" x-cloak class="h-56 flex flex-col justify-center items-center text-center p-6 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
+                <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <span class="text-xs font-bold text-slate-700">Belum ada data untuk periode ini</span>
+                <span class="text-[11px] text-slate-400 mt-0.5">Belum ada pemindaian tercatat pada jam operasional.</span>
+            </div>
+
+            <!-- Keadaan 3: Canvas Aktif -->
+            <div x-show="!loading && !emptyHours" class="h-56 relative">
                 <canvas x-ref="busiestHoursCanvas"></canvas>
             </div>
         </div>

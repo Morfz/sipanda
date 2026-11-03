@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardChartController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\ProfileController;
@@ -31,6 +32,7 @@ Route::get('/', function () {
 
 // Dashboard Utama (Semua Role Terautentikasi)
 Route::get('/dashboard', DashboardIndex::class)->middleware('auth')->name('dashboard');
+Route::get('/dashboard/charts-data', [DashboardChartController::class, 'data'])->middleware('auth')->name('dashboard.charts.data');
 
 // Sajian Foto Pegawai Terotorisasi dari Disk Private (Semua Role Berwenang SPION)
 Route::get('/employees/{employee}/photo', [EmployeeController::class, 'showPhoto'])

@@ -291,19 +291,29 @@ spion/
 
 ---
 
-## 13. Integrasi Pustaka JavaScript Pihak Ketiga (Chart.js) dengan Livewire Morphdom
+## 13. Arsitektur Grafik Dashboard: Pulau JavaScript Terisolasi (Decoupled JS Islands) & Non-Reaktif
 
-1. **Perlindungan Node DOM (`wire:ignore`):**
-   - Elemen antarmuka yang mengelola state visual atau kanvas pihak ketiga (seperti `<canvas>` Chart.js) wajib dibungkus dengan atribut `wire:ignore`.
-   - `wire:ignore` mencegah algoritma morphdom Livewire mengganti elemen `<canvas>` yang telah dimutasi oleh konteks grafis 2D dengan elemen kanvas kosong dari respon server.
-2. **Sinkronisasi Data Dinamis Berbasis Event:**
-   - Karena `wire:ignore` mengabaikan pembaruan atribut inner DOM pada render berikutnya, data grafik dinamis dilarang hanya mengandalkan inisialisasi awal `x-data`.
-   - Komponen Livewire wajib menyiarkan event browser (contoh: `dashboard-charts-updated`) saat polling atau pembaruan terjadi.
-   - Komponen Alpine.js mendengarkan event tersebut dan memperbarui dataset objek Chart yang sudah ada secara in-place melalui `chart.update()`, tanpa menghancurkan (*destroy*) atau menggambar ulang kanvas dari nol.
-3. **Pembersihan Siklus Hidup (*Lifecycle Cleanup*):**
-   - Komponen Alpine.js wajib menyediakan metode `destroy()` untuk menghancurkan instance Chart.js dan melepaskan listener `window.removeEventListener(...)` guna mencegah kebocoran memori (*memory leak*) saat navigasi antar halaman.
-4. **Proteksi Aksi Tombol Server:**
-   - Tombol pemicu aksi server (seperti Jeda/Lanjut Polling) wajib memasang `wire:loading.attr="disabled"` untuk mencegah pengiriman permintaan berulang secara simultan (*click spamming*).
+1. **Grafik sebagai Pulau JS Mandiri (Decoupled JavaScript Island):**
+   - Komponen grafik Chart.js diisolasi sepenuhnya dari siklus hidup Livewire.
+   - Wadah grafik dibungkus `wire:ignore` dengan `wire:key` tetap (contoh: `wire:key="spion-dashboard-charts-island"`).
+   - Tag `x-data` wajib bersifat statis murni tanpa penyisipan dataset besar di atribut (hanya `x-data="spionDashboardCharts()"`).
+2. **Penyajian Data lewat Rute JSON Berotorisasi:**
+   - Seluruh data grafik dikirimkan melalui rute JSON terdedikasi `GET /dashboard/charts-data` (nama `dashboard.charts.data`), dilindungi middleware `auth` dan otorisasi peran dashboard yang sama (menolak role pegawai 403, tamu 302).
+   - Menggunakan agregasi SQL teroptimasi (ANSI GROUP BY) dengan waktu cache 30 detik (`Cache::remember('dashboard.charts_data', 30, ...)`).
+   - Struktur respons standar: `{trend: {labels, masuk, keluar}, units: {labels, values}, hours: {labels, values}, generated_at}` dalam zona waktu `Asia/Jakarta`.
+3. **Instance Chart.js Non-Reaktif (Anti-Proxy Pattern):**
+   - Instance objek Chart.js **dilarang keras disimpan pada `this` di dalam objek Alpine** karena sistem reaktivitas Alpine akan membungkus Chart.js dengan ES6 Proxy, merusak method internal, perhitungan busur doughnut, dan loop animasi Chart.js.
+   - Instance Chart.js wajib disimpan dalam variabel closure tingkat fungsi pabrik (non-reaktif) atau dibungkus `Alpine.raw()`.
+   - Sebelum instansiasi baru, panggil `Chart.getChart(canvas)?.destroy()` secara defensif.
+   - Pembaruan berkala tiap 30 detik memanggil `fetch('/dashboard/charts-data')`, lalu memperbarui `chart.data` secara in-place via `chart.update('none')`.
+   - Seluruh timer interval dan instance grafik wajib dibersihkan pada metode `destroy()`.
+4. **Penanganan 3 Keadaan Layar (UI States):**
+   - **Memuat (*Loading*):** Kerangka visual (*skeleton loader*) dengan animasi pulse.
+   - **Data Kosong (*Empty State*):** Ditampilkan teks jelas `"Belum ada data untuk periode ini"`. Kanvas kosong tanpa pesan dilarang keras.
+   - **Gagal Memuat (*Error State*):** Ditampilkan pesan `"Data grafik gagal dimuat. Coba lagi."` disertai tombol coba lagi.
+5. **Independensi Tombol Kontrol:**
+   - Tombol Jeda/Lanjut Polling dan siklus polling Livewire hanya memengaruhi kartu metrik KPI dan tabel aktivitas; pulau grafik berjalan mandiri tanpa terpengaruh.
+
 
 
 

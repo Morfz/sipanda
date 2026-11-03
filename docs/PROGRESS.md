@@ -952,6 +952,43 @@ Pada tangkapan layar Chrome desktop lebar ~1900px, sidebar kiri hilang dan bilah
    - Ditambahkan pengujian regresi di `tests/Feature/DashboardTest.php`.
    - Seluruh rangkaian tes aplikasi lulus: **235 passed (1,321 assertions)**.
 
+---
+
+## 24. Implementasi Bug B2 v2: Pemisahan Grafik Dashboard sebagai Pulau JS Mandiri (Decoupled JS Island)
+
+- **Status:** 🟢 Selesai (Rute JSON + Pulau JS Mandiri + Instance Non-Reaktif + 238 tes lulus)
+- **Tanggal:** 2026-11-03
+
+### Akar Masalah & Keputusan PM:
+1. **Penyebab Grafik Kosong:**
+   - Menyimpan instance Chart.js pada properti `this` di dalam Alpine menyebabkan Alpine membungkus instance Chart dengan ES6 Reactive Proxy. Mutasi reaktif memicu kegagalan internal perhitungan busur (*arcs*) pada grafik donat dan penarikan kurva (*bezier*) pada grafik garis, menghasilkan kanvas yang kosong atau tanpa garis data.
+   - Pengecekan data membuktikan seluruh role berhak (`super_admin`, `admin_spion`, `petugas_p2u`, `validator`, `pimpinan`) menghasilkan data agregasi yang identik di sisi server.
+2. **Pemisahan Total dari Livewire:**
+   - Keputusan PM: Grafik dipisahkan dari rendering Livewire menjadi *JavaScript Island* mandiri yang mengambil data dari rute JSON berotorisasi.
+
+### Solusi & Implementasi:
+1. **Rute JSON Berotorisasi (`GET /dashboard/charts-data`):**
+   - Dibuat `App\Http\Controllers\DashboardChartController` dengan nama rute `dashboard.charts.data` dan middleware `auth`.
+   - Hak akses diselaraskan: semua role yang boleh membuka dashboard dapat membaca data ini; role pegawai ditolak 403; tamu dialihkan 302 ke login.
+   - Mengembalikan JSON: `{trend: {labels, masuk, keluar}, units: {labels, values}, hours: {labels, values}, generated_at}` dalam zona waktu `Asia/Jakarta`.
+   - Diberi cache 30 detik (`Cache::remember('dashboard.charts_data', 30, ...)`).
+2. **Pulau JS Mandiri dengan Instance Non-Reaktif (`resources/js/app.js`):**
+   - Komponen Alpine `spionDashboardCharts()` menyimpan `trendChartInstance`, `unitChartInstance`, dan `hoursChartInstance` di variabel tingkat *closure* (bukan pada `this`), sehingga 100% bebas dari ES6 Reactive Proxy.
+   - Sebelum inisialisasi, secara defensif memanggil `Chart.getChart(canvas)?.destroy()`.
+   - Memperbarui data berkala tiap 30 detik lewat `fetch('/dashboard/charts-data')` dan `chart.update('none')`.
+   - Membersihkan timer interval dan instance Chart pada `destroy()`.
+3. **Penanganan 3 Keadaan Layar di Blade (`resources/views/livewire/dashboard/index.blade.php`):**
+   - Wadah grafik dibungkus `wire:ignore` dengan `wire:key="spion-dashboard-charts-island"`.
+   - Tag `x-data="spionDashboardCharts()"` murni tanpa penyisipan dataset besar pada atribut HTML.
+   - Keadaan memuat (*loading*): Kerangka (*skeleton loader*) dengan animasi pulse.
+   - Keadaan data kosong (*empty*): Menampilkan pesan `"Belum ada data untuk periode ini"`. Kanvas kosong tanpa pesan tidak pernah terjadi.
+   - Keadaan gagal (*error*): Menampilkan pesan `"Data grafik gagal dimuat. Coba lagi."` disertai tombol coba lagi.
+4. **Pengujian Otomatis Pest:**
+   - Ditambahkan 3 pengujian rute JSON (status 200 seluruh role, 403 pegawai, 302 tamu, respons saat DB kosong).
+   - Ditambahkan pengujian markup Blade (keberadaan `wire:ignore`, `wire:key`, ketiadaan dataset di `x-data`, keberadaan pesan 3 keadaan layar).
+   - Seluruh rangkaian tes aplikasi lulus: **238 passed (1,442 assertions)**.
+
+
 
 
 

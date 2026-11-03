@@ -3,230 +3,288 @@ import Chart from 'chart.js/auto';
 
 window.Chart = Chart;
 
-// Daftarkan komponen Alpine untuk grafik dashboard SPION
+// Daftarkan komponen Alpine untuk grafik dashboard SPION (Pulau JS Terisolasi / Non-Livewire)
 const registerSpionComponents = () => {
     if (typeof window.Alpine !== 'undefined' && !window.spionChartsRegistered) {
         window.spionChartsRegistered = true;
-        window.Alpine.data('spionDashboardCharts', (config) => ({
-            trendChart: null,
-            unitChart: null,
-            hoursChart: null,
-            _cleanupListener: null,
 
-            init() {
-                this.$nextTick(() => {
-                    this.initDailyTrendChart(config.dailyTrend);
-                    this.initUnitChart(config.unitDistribution);
-                    this.initBusiestHoursChart(config.busiestHours);
-                });
+        window.Alpine.data('spionDashboardCharts', () => {
+            // Variabel Chart.js disimpan di tingkat closure (NON-REAKTIF),
+            // TIDAK pernah disimpan di 'this' agar tidak dibungkus oleh ES6 Reactive Proxy Alpine.js!
+            let trendChartInstance = null;
+            let unitChartInstance = null;
+            let hoursChartInstance = null;
+            let pollTimer = null;
 
-                // Tangani pembaruan data real-time via event Livewire tanpa merusak DOM / canvas
-                const handleUpdate = (event) => {
-                    this.updateCharts(event.detail);
-                };
-                window.addEventListener('dashboard-charts-updated', handleUpdate);
-                this._cleanupListener = () => {
-                    window.removeEventListener('dashboard-charts-updated', handleUpdate);
-                };
-            },
+            return {
+                loading: true,
+                error: false,
+                errorMessage: '',
+                emptyTrend: false,
+                emptyUnits: false,
+                emptyHours: false,
 
-            destroy() {
-                if (this._cleanupListener) {
-                    this._cleanupListener();
-                    this._cleanupListener = null;
-                }
-                if (this.trendChart) {
-                    this.trendChart.destroy();
-                    this.trendChart = null;
-                }
-                if (this.unitChart) {
-                    this.unitChart.destroy();
-                    this.unitChart = null;
-                }
-                if (this.hoursChart) {
-                    this.hoursChart.destroy();
-                    this.hoursChart = null;
-                }
-            },
+                init() {
+                    this.fetchData();
 
-            updateCharts(detail) {
-                if (!detail) return;
-                const payload = Array.isArray(detail) ? detail[0] : detail;
+                    // Polling data tiap 30 detik secara mandiri dari rute JSON
+                    pollTimer = setInterval(() => {
+                        this.fetchData(true);
+                    }, 30000);
+                },
 
-                // 1. Perbarui Tren Harian (IN / OUT)
-                if (payload.dailyTrend) {
-                    if (this.trendChart) {
-                        this.trendChart.data.labels = payload.dailyTrend.labels || [];
-                        if (this.trendChart.data.datasets[0]) {
-                            this.trendChart.data.datasets[0].data = payload.dailyTrend.in || [];
-                        }
-                        if (this.trendChart.data.datasets[1]) {
-                            this.trendChart.data.datasets[1].data = payload.dailyTrend.out || [];
-                        }
-                        this.trendChart.update();
-                    } else if (this.$refs.dailyTrendCanvas) {
-                        this.initDailyTrendChart(payload.dailyTrend);
+                destroy() {
+                    if (pollTimer) {
+                        clearInterval(pollTimer);
+                        pollTimer = null;
                     }
-                }
-
-                // 2. Perbarui Distribusi HP per Unit
-                if (payload.unitDistribution) {
-                    if (this.unitChart) {
-                        this.unitChart.data.labels = payload.unitDistribution.labels || [];
-                        if (this.unitChart.data.datasets[0]) {
-                            this.unitChart.data.datasets[0].data = payload.unitDistribution.data || [];
-                        }
-                        this.unitChart.update();
-                    } else if (this.$refs.unitDistCanvas) {
-                        this.initUnitChart(payload.unitDistribution);
+                    if (trendChartInstance) {
+                        trendChartInstance.destroy();
+                        trendChartInstance = null;
                     }
-                }
-
-                // 3. Perbarui Jam Tersibuk Pos P2U
-                if (payload.busiestHours) {
-                    if (this.hoursChart) {
-                        this.hoursChart.data.labels = payload.busiestHours.labels || [];
-                        if (this.hoursChart.data.datasets[0]) {
-                            this.hoursChart.data.datasets[0].data = payload.busiestHours.data || [];
-                        }
-                        this.hoursChart.update();
-                    } else if (this.$refs.busiestHoursCanvas) {
-                        this.initBusiestHoursChart(payload.busiestHours);
+                    if (unitChartInstance) {
+                        unitChartInstance.destroy();
+                        unitChartInstance = null;
                     }
-                }
-            },
+                    if (hoursChartInstance) {
+                        hoursChartInstance.destroy();
+                        hoursChartInstance = null;
+                    }
+                },
 
-            initDailyTrendChart(trendData) {
-                if (!window.Chart || !this.$refs.dailyTrendCanvas) return;
-                
-                const ctx = this.$refs.dailyTrendCanvas.getContext('2d');
-                if (this.trendChart) this.trendChart.destroy();
+                async fetchData(isSilent = false) {
+                    if (!isSilent) {
+                        this.loading = true;
+                        this.error = false;
+                        this.errorMessage = '';
+                    }
 
-                this.trendChart = new window.Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: trendData.labels,
-                        datasets: [
-                            {
-                                label: 'Scan Masuk (IN)',
-                                data: trendData.in,
-                                borderColor: '#10b981',
-                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                                fill: true,
-                                tension: 0.35,
-                                borderWidth: 2,
-                                pointRadius: 2,
-                                pointHoverRadius: 5
-                            },
-                            {
-                                label: 'Scan Keluar (OUT)',
-                                data: trendData.out,
-                                borderColor: '#6366f1',
-                                backgroundColor: 'rgba(99, 102, 241, 0.05)',
-                                fill: true,
-                                tension: 0.35,
-                                borderWidth: 2,
-                                pointRadius: 2,
-                                pointHoverRadius: 5
+                    try {
+                        const response = await fetch('/dashboard/charts-data', {
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
                             }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('HTTP ' + response.status);
+                        }
+
+                        const data = await response.json();
+                        this.renderOrUpdate(data);
+                        this.loading = false;
+                        this.error = false;
+                    } catch (err) {
+                        console.error('Gagal mengambil data grafik dashboard:', err);
+                        if (!isSilent) {
+                            this.loading = false;
+                            this.error = true;
+                            this.errorMessage = 'Data grafik gagal dimuat. Coba lagi.';
+                        }
+                    }
+                },
+
+                renderOrUpdate(data) {
+                    const trend = data.trend || { labels: [], masuk: [], keluar: [] };
+                    const units = data.units || { labels: [], values: [] };
+                    const hours = data.hours || { labels: [], values: [] };
+
+                    // Evaluasi apakah data benar-benar ada atau kosong (semua 0)
+                    const hasTrendData = (trend.masuk && trend.masuk.some(v => v > 0)) ||
+                                         (trend.keluar && trend.keluar.some(v => v > 0));
+                    const hasUnitsData = units.values && units.values.some(v => v > 0);
+                    const hasHoursData = hours.values && hours.values.some(v => v > 0);
+
+                    this.emptyTrend = !hasTrendData;
+                    this.emptyUnits = !hasUnitsData;
+                    this.emptyHours = !hasHoursData;
+
+                    this.$nextTick(() => {
+                        if (hasTrendData) {
+                            this.renderTrend(trend);
+                        } else if (trendChartInstance) {
+                            trendChartInstance.destroy();
+                            trendChartInstance = null;
+                        }
+
+                        if (hasUnitsData) {
+                            this.renderUnits(units);
+                        } else if (unitChartInstance) {
+                            unitChartInstance.destroy();
+                            unitChartInstance = null;
+                        }
+
+                        if (hasHoursData) {
+                            this.renderHours(hours);
+                        } else if (hoursChartInstance) {
+                            hoursChartInstance.destroy();
+                            hoursChartInstance = null;
+                        }
+                    });
+                },
+
+                renderTrend(trend) {
+                    const canvas = this.$refs.dailyTrendCanvas;
+                    if (!canvas || !window.Chart) return;
+
+                    if (trendChartInstance) {
+                        trendChartInstance.data.labels = trend.labels || [];
+                        if (trendChartInstance.data.datasets[0]) {
+                            trendChartInstance.data.datasets[0].data = trend.masuk || [];
+                        }
+                        if (trendChartInstance.data.datasets[1]) {
+                            trendChartInstance.data.datasets[1].data = trend.keluar || [];
+                        }
+                        trendChartInstance.update('none');
+                        return;
+                    }
+
+                    // Hancurkan instance lama jika ada pada canvas sebelum membuat baru
+                    window.Chart.getChart(canvas)?.destroy();
+
+                    const ctx = canvas.getContext('2d');
+                    trendChartInstance = new window.Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: trend.labels,
+                            datasets: [
+                                {
+                                    label: 'Scan Masuk (IN)',
+                                    data: trend.masuk,
+                                    borderColor: '#10b981',
+                                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                    fill: true,
+                                    tension: 0.35,
+                                    borderWidth: 2,
+                                    pointRadius: 2,
+                                    pointHoverRadius: 5
+                                },
+                                {
+                                    label: 'Scan Keluar (OUT)',
+                                    data: trend.keluar,
+                                    borderColor: '#6366f1',
+                                    backgroundColor: 'rgba(99, 102, 241, 0.05)',
+                                    fill: true,
+                                    tension: 0.35,
+                                    borderWidth: 2,
+                                    pointRadius: 2,
+                                    pointHoverRadius: 5
+                                }
+                            ]
                         },
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                ticks: { precision: 0 }
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false }
                             },
-                            x: {
-                                grid: { display: false }
-                            }
-                        }
-                    }
-                });
-            },
-
-            initUnitChart(unitData) {
-                if (!window.Chart || !this.$refs.unitDistCanvas) return;
-                
-                const ctx = this.$refs.unitDistCanvas.getContext('2d');
-                if (this.unitChart) this.unitChart.destroy();
-
-                this.unitChart = new window.Chart(ctx, {
-                    type: 'doughnut',
-                    data: {
-                        labels: unitData.labels,
-                        datasets: [{
-                            data: unitData.data,
-                            backgroundColor: [
-                                '#6366f1', // Indigo
-                                '#10b981', // Emerald
-                                '#f59e0b', // Amber
-                                '#ec4899', // Pink
-                                '#3b82f6', // Blue
-                                '#8b5cf6'  // Purple
-                            ],
-                            borderWidth: 2,
-                            borderColor: '#ffffff'
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                position: 'bottom',
-                                labels: {
-                                    boxWidth: 12,
-                                    font: { size: 10 }
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: { precision: 0 }
+                                },
+                                x: {
+                                    grid: { display: false }
                                 }
                             }
-                        },
-                        cutout: '65%'
+                        }
+                    });
+                },
+
+                renderUnits(units) {
+                    const canvas = this.$refs.unitDistCanvas;
+                    if (!canvas || !window.Chart) return;
+
+                    if (unitChartInstance) {
+                        unitChartInstance.data.labels = units.labels || [];
+                        if (unitChartInstance.data.datasets[0]) {
+                            unitChartInstance.data.datasets[0].data = units.values || [];
+                        }
+                        unitChartInstance.update('none');
+                        return;
                     }
-                });
-            },
 
-            initBusiestHoursChart(hoursData) {
-                if (!window.Chart || !this.$refs.busiestHoursCanvas) return;
-                
-                const ctx = this.$refs.busiestHoursCanvas.getContext('2d');
-                if (this.hoursChart) this.hoursChart.destroy();
+                    window.Chart.getChart(canvas)?.destroy();
 
-                this.hoursChart = new window.Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: hoursData.labels,
-                        datasets: [{
-                            label: 'Volume Scan',
-                            data: hoursData.data,
-                            backgroundColor: '#4f46e5',
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
+                    const ctx = canvas.getContext('2d');
+                    unitChartInstance = new window.Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: units.labels,
+                            datasets: [{
+                                data: units.values,
+                                backgroundColor: [
+                                    '#6366f1', '#10b981', '#f59e0b', '#ec4899', '#3b82f6', '#8b5cf6', '#14b8a6'
+                                ],
+                                borderWidth: 2,
+                                borderColor: '#ffffff'
+                            }]
                         },
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                ticks: { precision: 0 }
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        boxWidth: 12,
+                                        font: { size: 10 }
+                                    }
+                                }
                             },
-                            x: {
-                                grid: { display: false }
+                            cutout: '65%'
+                        }
+                    });
+                },
+
+                renderHours(hours) {
+                    const canvas = this.$refs.busiestHoursCanvas;
+                    if (!canvas || !window.Chart) return;
+
+                    if (hoursChartInstance) {
+                        hoursChartInstance.data.labels = hours.labels || [];
+                        if (hoursChartInstance.data.datasets[0]) {
+                            hoursChartInstance.data.datasets[0].data = hours.values || [];
+                        }
+                        hoursChartInstance.update('none');
+                        return;
+                    }
+
+                    window.Chart.getChart(canvas)?.destroy();
+
+                    const ctx = canvas.getContext('2d');
+                    hoursChartInstance = new window.Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: hours.labels,
+                            datasets: [{
+                                label: 'Volume Scan',
+                                data: hours.values,
+                                backgroundColor: '#4f46e5',
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: { precision: 0 }
+                                },
+                                x: {
+                                    grid: { display: false }
+                                }
                             }
                         }
-                    }
-                });
-            }
-        }));
+                    });
+                }
+            };
+        });
     }
 };
 

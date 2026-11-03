@@ -300,44 +300,113 @@ test('pengguna dapat mengalihkan status polling auto-refresh', function () {
         ->assertSet('isPollingActive', true);
 });
 
-test('komponen dashboard melindungi canvas grafik dengan wire:ignore dan menyiarkan event pembaruan data', function () {
+test('rute json charts-data mengembalikan 200 dan struktur data lengkap untuk seluruh role yang berhak', function () {
+    $roles = [
+        UserRole::SUPER_ADMIN->value,
+        UserRole::ADMIN_SPION->value,
+        UserRole::PETUGAS_P2U->value,
+        UserRole::VALIDATOR->value,
+        UserRole::PIMPINAN->value,
+    ];
+
+    foreach ($roles as $roleName) {
+        $user = User::role($roleName)->first();
+        $response = $this->actingAs($user)->getJson(route('dashboard.charts.data'));
+
+        $response->assertOk()
+            ->assertJsonStructure([
+                'trend' => ['labels', 'masuk', 'keluar'],
+                'units' => ['labels', 'values'],
+                'hours' => ['labels', 'values'],
+                'generated_at',
+            ]);
+
+        $data = $response->json();
+        expect($data['trend']['labels'])->toBeArray();
+        expect($data['trend']['masuk'])->toBeArray();
+        expect($data['trend']['keluar'])->toBeArray();
+        expect($data['units']['labels'])->toBeArray();
+        expect($data['units']['values'])->toBeArray();
+        expect($data['hours']['labels'])->toBeArray();
+        expect($data['hours']['values'])->toBeArray();
+        expect($data['generated_at'])->toBeString();
+    }
+});
+
+test('rute json charts-data menolak tamu 302 dan menolak peran pegawai 403', function () {
+    // 1. Tamu dialihkan ke login
+    $guestResponse = $this->get(route('dashboard.charts.data'));
+    $guestResponse->assertRedirect('/login');
+
+    // 2. Peran Pegawai ditolak 403
+    $pegawai = User::factory()->create();
+    $pegawai->assignRole(UserRole::PEGAWAI->value);
+    $response = $this->actingAs($pegawai)->get(route('dashboard.charts.data'));
+    $response->assertForbidden();
+});
+
+test('rute json charts-data mengembalikan struktur valid saat basis data kosong', function () {
+    // Bersihkan data log dan phone
+    PhoneLog::query()->delete();
+    Phone::query()->delete();
+    Cache::flush();
+
+    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $response = $this->actingAs($admin)->getJson(route('dashboard.charts.data'));
+
+    $response->assertOk()
+        ->assertJsonStructure([
+            'trend' => ['labels', 'masuk', 'keluar'],
+            'units' => ['labels', 'values'],
+            'hours' => ['labels', 'values'],
+            'generated_at',
+        ]);
+
+    $data = $response->json();
+    expect(array_sum($data['trend']['masuk']))->toBe(0);
+    expect(array_sum($data['trend']['keluar']))->toBe(0);
+    expect(array_sum($data['units']['values']))->toBe(0);
+    expect(array_sum($data['hours']['values']))->toBe(0);
+});
+
+test('markup dashboard mengisolasi grafik sebagai pulau js mandiri dengan wire:ignore dan penanganan 3 keadaan layar', function () {
     $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
     $this->actingAs($admin);
 
-    $test = Livewire::test(DashboardIndex::class)
-        ->assertDispatched('dashboard-charts-updated');
-
+    $test = Livewire::test(DashboardIndex::class);
     $html = $test->html();
 
-    // 1. Wadah grafik dilindungi wire:ignore
+    // 1. Wadah grafik dilindungi wire:ignore dan memiliki wire:key tetap
     expect($html)->toContain('wire:ignore');
-    expect($html)->toContain('spionDashboardCharts');
+    expect($html)->toContain('wire:key="spion-dashboard-charts-island"');
 
-    // 2. Ketiga canvas grafik terpasang di dalam wadah
+    // 2. TIDAK ada dataset yang diserialisasikan di dalam atribut x-data
+    expect($html)->toContain('x-data="spionDashboardCharts()"');
+    expect($html)->not->toContain('dailyTrend:');
+    expect($html)->not->toContain('unitDistribution:');
+
+    // 3. Ketiga canvas terpasang dengan atribut ref yang tepat
     expect($html)->toContain('x-ref="dailyTrendCanvas"');
     expect($html)->toContain('x-ref="unitDistCanvas"');
     expect($html)->toContain('x-ref="busiestHoursCanvas"');
 
-    // 3. Tombol jeda/lanjut memiliki wire:loading.attr="disabled" untuk proteksi spam klik
+    // 4. Memuat keadaan layar: memuat (skeleton), data kosong, dan gagal memuat (error retry)
+    expect($html)->toContain('Memuat data tren...');
+    expect($html)->toContain('Belum ada data untuk periode ini');
+    expect($html)->toContain('Data grafik gagal dimuat. Coba lagi.');
+    expect($html)->toContain('Coba Lagi');
+
+    // 5. Tombol jeda/lanjut memiliki wire:loading.attr="disabled" untuk proteksi spam klik
     expect($html)->toContain('wire:click="togglePolling"');
     expect($html)->toContain('wire:loading.attr="disabled"');
 
-    // 4. Setelah memanggil togglePolling, event tetap terkirim dan wire:ignore tetap ada
-    $test->call('togglePolling')
-        ->assertSet('isPollingActive', false)
-        ->assertDispatched('dashboard-charts-updated');
-
-    $htmlAfterPause = $test->html();
-    expect($htmlAfterPause)->toContain('wire:ignore');
-    expect($htmlAfterPause)->toContain('x-ref="dailyTrendCanvas"');
-
-    // 5. Verifikasi bundle javascript memuat fungsi updateCharts
+    // 6. Verifikasi bundle javascript memuat rute JSON dan fungsi siklus hidup mandiri
     $manifestPath = public_path('build/manifest.json');
     expect(file_exists($manifestPath))->toBeTrue();
     $manifest = json_decode(file_get_contents($manifestPath), true);
     $jsFile = public_path('build/' . $manifest['resources/js/app.js']['file']);
     expect(file_exists($jsFile))->toBeTrue();
     $jsContent = file_get_contents($jsFile);
-    expect($jsContent)->toContain('dashboard-charts-updated');
-    expect($jsContent)->toContain('updateCharts');
+    expect($jsContent)->toContain('/dashboard/charts-data');
+    expect($jsContent)->toContain('renderOrUpdate');
 });
