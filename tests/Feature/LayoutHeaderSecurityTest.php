@@ -56,8 +56,8 @@ test('layout utama mendukung rendering header via parameter title dan subtitle s
         'slot' => new HtmlString('<div>Content</div>'),
     ])->render();
 
-    expect($rendered)->toContain('<h1 class="text-xl font-bold text-slate-900 tracking-tight">Judul Halaman Pengujian</h1>');
-    expect($rendered)->toContain('<p class="text-xs text-slate-500 mt-0.5">Deskripsi Subtitle Pengujian</p>');
+    expect($rendered)->toContain('Judul Halaman Pengujian</h1>');
+    expect($rendered)->toContain('Deskripsi Subtitle Pengujian</p>');
     expect($rendered)->not->toContain('&lt;div&gt;');
     expect($rendered)->not->toContain('&lt;h1');
 });

@@ -256,3 +256,32 @@ spion/
    - Pos Pintu Utama (P2U) Lapas beroperasi 24/7 sepanjang tahun.
    - Dilarang menambahkan aturan pemblokiran hari libur atau akhir pekan (`isSunday`, `isWeekend`, `dayOfWeek`, `holiday`, `libur`) pada logika pemindaian. Pemindaian pada hari Minggu tetap sah dan berjalan normal.
 
+---
+
+## 12. Konvensi Antarmuka Mobile & Bilah Navigasi Bawah (M1-mobile)
+
+1. **Sumber Tunggal Definisi Menu (`App\Services\NavigationService`):**
+   - Seluruh item navigasi, hak akses Gate/Policy, label, dan ikon didefinisikan terpusat pada satu sumber kebenaran tunggal (`NavigationService::allMenuItems()`).
+   - Dilarang menduplikasi daftar role atau pengondisian `@hasanyrole` yang terpisah antara sidebar desktop dan bilah bawah mobile.
+2. **Breakpoint Responsif:**
+   - Di bawah `md` (< 768px): Sidebar kiri disembunyikan sepenuhnya (`hidden md:flex`), antarmuka beralih ke bilah navigasi bawah tetap (*fixed bottom navigation bar*).
+   - Mulai `md` (>= 768px): Bilah navigasi bawah disembunyikan (`md:hidden`), sidebar desktop tampil penuh seperti biasa (`md:flex md:w-72`).
+3. **Spesifikasi Bilah Bawah & Palet Warna:**
+   - Maksimal 5 slot pada bilah bawah: 4 slot menu utama sesuai peran fungsional pengguna + 1 slot tombol "Lainnya".
+   - Susunan slot utama per role:
+     - `super_admin`: Dashboard, Scan, Pengguna, Status Sistem
+     - `admin_spion`: Dashboard, Scan, Pegawai, Registrasi HP
+     - `petugas_p2u`: Scan, Riwayat, Profil (3 slot utama + 1 slot Lainnya)
+     - `validator`: Dashboard, Validasi, Log, Laporan
+     - `pimpinan`: Dashboard, Laporan, Log, Profil
+   - Target sentuh minimal: `44x44 px` (`min-h-[44px] min-w-[44px]`), teks minimal `11px` (`text-[11px] font-semibold`).
+   - Status aktif: Teks & ikon Biru Tua `#002060` (`text-[#002060]`), garis aksen atas Emas `#F8A800` (`bg-[#F8A800]`), atribut `aria-current="page"`.
+   - Status inaktif: Teks `text-slate-500`.
+4. **Panel Slide-Up "Lainnya":**
+   - Menggunakan Alpine.js bawaan Livewire (`x-data="{ moreOpen: false }"`), ditutup dengan klik di luar panel (backdrop) atau tombol Tutup.
+   - Memuat sisa menu terotorisasi, Profil Saya, dan tombol Keluar (Logout).
+5. **Ruang Aman & Viewport:**
+   - Meta viewport: `width=device-width, initial-scale=1, viewport-fit=cover`.
+   - Padding bawah kontainer konten memperhitungkan tinggi bilah dan `env(safe-area-inset-bottom)` agar konten tidak tertutup.
+
+

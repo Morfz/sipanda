@@ -21,6 +21,7 @@
 8. **Aplikasi ini akan dipasang sendiri oleh pegawai Lapas yang non-teknis, bukan oleh developer.** Semua yang kamu buat harus bisa dipasang, dijalankan, dicadangkan, dan diperbarui lewat **skrip dan panduan tertulis** (lihat Bagian 9A). Jangan menaruh path, URL, atau kredensial yang di-hardcode.
 9. **Selama pengembangan, hanya gunakan data dummy.** Jangan meminta atau memakai data pegawai asli.
 10. **Pengembang tidak dapat hadir di lokasi, dan akses jarak jauh ke PC klien tidak diizinkan.** Maka aplikasi harus **memasang diri sendiri, memulihkan diri sendiri, dan mendiagnosis diri sendiri** (Bagian 9A). Kamu menulis kode, skrip, dan pemasangnya; **proses build dan uji di Windows bersih dijalankan oleh user**, jadi sertakan perintah build yang jelas dan checklist uji.
+11. **Dilarang menjalankan tugas latar belakang, peramban headless, atau server yang tidak dihentikan** untuk verifikasi, kecuali diminta PM. Semua perintah berjalan di latar depan dengan batas waktu (timeout), dan proses yang kamu mulai harus dihentikan di blok `finally`. Bila verifikasi otomatis tidak selesai dalam 15 menit, **berhenti** dan laporkan apa yang terbukti, apa yang tidak, dan checklist uji manual untuk user. Jangan mencoba ulang dengan skrip baru.
 
 ---
 
@@ -202,6 +203,8 @@ Pengelompokan di infografis SOP: **Registrasi → Pemeriksaan HP → Monitoring 
 ### 2.2 Fase 2 (JANGAN dikerjakan sekarang)
 
 Portal pegawai (self-service), notifikasi WhatsApp/Telegram, aplikasi mobile, integrasi sistem pemasyarakatan lain, analitik lanjutan, multi-lokasi/multi-UPT.
+
+> **Catatan PM tentang WhatsApp (CR-01, keputusan klien 1 Nov 2026):** klien meminta pengiriman **otomatis**: **laporan harian ke Kalapas** setelah jam kerja, **peringatan ke Ka.KPLP** selama jam kerja, dan laporan akhir hari ke Ka.KPLP. PC server **boleh** terhubung ke internet, dan klien menyatakan penerima yang berkepentingan boleh menerima pesan. Rencana: **WhatsApp Business Platform (Cloud API) langsung tanpa BSP**; bila pembayaran kartu tidak memungkinkan, pakai BSP lokal berfaktur rupiah. Server hanya **keluar** (HTTPS ke Meta), **tanpa koneksi masuk dan tanpa webhook**. Pengiriman lewat **outbox** asinkron (scan tidak boleh menunggu WhatsApp) dengan percobaan ulang dan status di Status Sistem. **Kanal berbasis driver** (`log`, `telegram`, `whatsapp_cloud`, `whatsapp_bsp`) di balik satu antarmuka, sehingga kanal dapat diganti lewat Pengaturan tanpa mengubah pemicu, outbox, atau isi laporan; pengembangan dan uji memakai driver `log`. Isi pesan **minimal** (angka ringkasan), tanpa nama, NIP, IMEI, atau nomor HP pegawai, kecuali ada persetujuan tertulis dan pengaturan dinaikkan. **Dilarang:** gateway WhatsApp tidak resmi. Akun Meta atas nama instansi. Dikerjakan **setelah v1.0 (inti) stabil**, sebagai permintaan perubahan berbiaya.
 
 ### 2.3 Non-goals
 
@@ -395,6 +398,7 @@ Saat QR dipindai di layar scan:
 - **Kompatibilitas:** Windows 10/11 64-bit **[ASUMSI; verifikasi versi Windows minimum yang didukung build PHP pilihan]**; browser Chrome/Edge versi terbaru.
 - **Ketersediaan:** bila internet putus, sistem **tetap jalan** di LAN.
 - **Kegunaan:** semua layar utama dapat dipakai tanpa pelatihan > 15 menit; kontras tinggi; tombol besar di layar scan.
+- **Tampilan mobile (M1-mobile):** di layar < 768 px sidebar diganti **bilah navigasi bawah** (maksimal 5 slot: 4 menu utama menurut role + "Lainnya" berupa panel dari bawah). Daftar menu dan hak aksesnya berasal dari **satu sumber** yang dipakai sidebar dan bilah bawah. Target sentuh ≥ 44 px, memperhitungkan safe-area, tabel dapat digulir atau berbentuk kartu. Layar scan tetap diutamakan untuk desktop dengan scanner USB; kamera ponsel tidak dipakai (HTTP di LAN bukan konteks aman). Wajib diverifikasi di peramban nyata pada viewport 360×640, 390×844, 768×1024, dan 1366×768.
 - **Keamanan & privasi:** Bagian 3.4 dan guardrail Bagian 1.2.
 - **Kemudahan perawatan:** struktur kode rapi, ada README, `.env.example`, seeder demo, dan komentar pada logika bisnis penting.
 - **Skala:** ±100–300 pegawai, ±500 HP, ratusan scan per hari.

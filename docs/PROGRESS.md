@@ -860,4 +860,37 @@ Pengerjaan penguatan pemasang Windows dan runtime server lokal Lapas (R6) telah 
 - **Pest Application Tests:** **220 passed (1,156 assertions)** (100% Lulus)
 - **Deployment & Pemeliharaan Tests (`Deployment.Tests.ps1`):** **34 passed (0 failed)** (100% Lulus)
 
+---
+
+## 21. Implementasi Fitur M1-mobile: Navigasi Bawah untuk Tampilan Mobile
+
+- **Status:** M1-mobile: kode selesai, verifikasi visual menunggu user
+- **Tanggal:** 2026-11-03
+
+### Ringkasan Pekerjaan:
+1. **Sumber Tunggal Definisi Menu (`App\Services\NavigationService`):**
+   - Mendefinisikan seluruh menu sistem SPION, hak akses Gate/Policy (`perform-scan`, `manage-users`, `manage-employees`, `manage-phones`, `validate-daily`, `view-logs`, `view-reports`, `manage-system`, `view-audit-log`, `manage-system-settings`), rute, label, dan ikon SVG pada kelas tunggal.
+   - Digunakan bersama secara konsisten oleh sidebar desktop (`getSidebarGroups`) dan bilah bawah mobile (`getMobileNavigation`).
+2. **Bilah Navigasi Bawah Tetap (Fixed Bottom Navigation Bar) di Layar < 768px (`md`):**
+   - Maksimal 5 slot: 4 slot menu utama sesuai peran fungsional pengguna + 1 slot tombol "Lainnya":
+     - `super_admin`: Dashboard, Scan, Pengguna, Status Sistem
+     - `admin_spion`: Dashboard, Scan, Pegawai, Registrasi HP
+     - `petugas_p2u`: Scan, Riwayat (logs), Profil (3 slot utama + 1 slot Lainnya)
+     - `validator`: Dashboard, Validasi, Log, Laporan
+     - `pimpinan`: Dashboard, Laporan, Log, Profil
+   - Target sentuh minimal 44x44 px (`min-h-[44px] min-w-[44px]`), font minimal 11px (`text-[11px] font-semibold`).
+   - Status aktif: Biru tua `#002060` dengan garis aksen atas emas `#F8A800`, atribut `aria-current="page"` dan `aria-label`.
+3. **Panel Slide-Up "Lainnya" (Bottom Sheet):**
+   - Menggunakan Alpine.js bawaan Livewire (`x-data="{ moreOpen: false }"`).
+   - Menampilkan sisa menu terotorisasi, cuplikan profil pengguna, dan tombol Keluar (Logout).
+   - Dapat ditutup via klik di luar panel (backdrop) atau tombol Tutup.
+4. **Ruang Aman & Viewport:**
+   - Meta viewport: `width=device-width, initial-scale=1, viewport-fit=cover`.
+   - Padding bawah kontainer konten memperhitungkan tinggi bilah dan `env(safe-area-inset-bottom)` agar konten tidak tertutup.
+5. **Pengujian Otomatis Pest:**
+   - `tests/Feature/NavigationServiceTest.php` (6 tests, 75 assertions).
+   - `tests/Feature/MobileNavigationTest.php` (7 tests, 64 assertions).
+   - Seluruh rangkaian Pest test suite lulus 100%.
+
+
 
