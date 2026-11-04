@@ -195,11 +195,18 @@
                             <!-- Anomali / Status -->
                             <td class="py-3 px-4">
                                 @if($log->hasAnomaly())
-                                    <div class="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                                        <svg class="w-3 h-3 text-amber-700" fill="currentColor" viewBox="0 0 20 20">
-                                            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-                                        </svg>
-                                        <span>{{ $log->anomaly_type->label() }}</span>
+                                    <div class="flex items-center space-x-1">
+                                        <div class="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                                            <svg class="w-3 h-3 text-amber-700" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                            </svg>
+                                            <span>{{ $log->anomaly_type->label() }}</span>
+                                        </div>
+                                        @if($log->violation)
+                                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold {{ $log->violation->isOpen() ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700' }}">
+                                                {{ $log->violation->isOpen() ? 'Terbuka' : 'Ditangani' }}
+                                            </span>
+                                        @endif
                                     </div>
                                     @if($log->notes)
                                         <p class="text-[11px] text-slate-600 mt-0.5 italic">"{{ Str::limit($log->notes, 30) }}"</p>
@@ -219,11 +226,33 @@
 
                             <!-- Aksi Rincian -->
                             <td class="py-3 px-3 text-right whitespace-nowrap">
-                                <button wire:click="showDetails({{ $log->id }})"
-                                        type="button"
-                                        class="px-2.5 py-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 rounded-md transition">
-                                    Detail
-                                </button>
+                                <div class="inline-flex items-center space-x-1.5">
+                                    @if($log->violation)
+                                        @if($log->violation->isOpen())
+                                            @can('handle-anomaly')
+                                                <button wire:click="openHandleModal({{ $log->violation->id }})"
+                                                        type="button"
+                                                        class="px-2 py-1 text-[11px] font-semibold text-white bg-slate-800 hover:bg-slate-900 rounded-md transition shadow-xs">
+                                                    Tindak Lanjut
+                                                </button>
+                                            @endcan
+                                        @elseif($log->violation->isHandled())
+                                            @can('reopen-anomaly')
+                                                <button wire:click="openReopenModal({{ $log->violation->id }})"
+                                                        type="button"
+                                                        class="px-2 py-1 text-[11px] font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-md transition border border-amber-300 shadow-xs">
+                                                    Buka Kembali
+                                                </button>
+                                            @endcan
+                                        @endif
+                                    @endif
+
+                                    <button wire:click="showDetails({{ $log->id }})"
+                                            type="button"
+                                            class="px-2.5 py-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 rounded-md transition">
+                                        Detail
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -345,13 +374,50 @@
 
                     <!-- Pelanggaran Kasus (Jika Ada) -->
                     @if($selectedLog->violation)
-                        <div class="p-3 bg-rose-50 rounded-xl border border-rose-200 text-rose-900 space-y-1">
-                            <div class="font-bold text-xs flex items-center space-x-1">
-                                <svg class="w-4 h-4 text-rose-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                                <span>Kasus Pelanggaran Terdaftar: {{ $selectedLog->violation->type }}</span>
+                        <div class="p-3.5 {{ $selectedLog->violation->isOpen() ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900' }} rounded-xl border space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="font-bold text-xs flex items-center space-x-1">
+                                    <svg class="w-4 h-4 {{ $selectedLog->violation->isOpen() ? 'text-rose-600' : 'text-emerald-600' }}" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                    <span>Kasus Pelanggaran: {{ \App\Enums\AnomalyType::tryFrom($selectedLog->violation->type)?->label() ?? $selectedLog->violation->type }}</span>
+                                </div>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $selectedLog->violation->isOpen() ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700' }}">
+                                    {{ $selectedLog->violation->isOpen() ? 'KASUS TERBUKA' : 'DITANGANI' }}
+                                </span>
                             </div>
-                            <p class="text-[11px]">{{ $selectedLog->violation->description }}</p>
-                            <div class="text-[10px] text-rose-700">Status: <strong class="uppercase">{{ $selectedLog->violation->status }}</strong></div>
+
+                            <p class="text-[11px] leading-relaxed">{{ $selectedLog->violation->description }}</p>
+
+                            @if($selectedLog->violation->isHandled())
+                                <div class="p-2.5 bg-white/80 rounded-lg border border-emerald-200 text-[11px] text-slate-700 space-y-1">
+                                    <div class="font-bold text-emerald-800">
+                                        Ditindaklanjuti oleh {{ $selectedLog->violation->handler?->name ?? 'Petugas' }} pada {{ $selectedLog->violation->handled_at?->translatedFormat('d F Y H:i') ?? '-' }}
+                                    </div>
+                                    @if($selectedLog->violation->handled_note)
+                                        <p class="italic text-slate-600">"{{ $selectedLog->violation->handled_note }}"</p>
+                                    @endif
+                                </div>
+                            @endif
+
+                            {{-- Aksi Tindak Lanjut / Buka Kembali dalam Modal Detail --}}
+                            <div class="pt-1 flex items-center justify-end gap-2">
+                                @if($selectedLog->violation->isOpen())
+                                    @can('handle-anomaly')
+                                        <button wire:click="openHandleModal({{ $selectedLog->violation->id }})"
+                                                type="button"
+                                                class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 shadow-sm transition">
+                                            Tindak Lanjuti Kasus
+                                        </button>
+                                    @endcan
+                                @elseif($selectedLog->violation->isHandled())
+                                    @can('reopen-anomaly')
+                                        <button wire:click="openReopenModal({{ $selectedLog->violation->id }})"
+                                                type="button"
+                                                class="px-3 py-1.5 rounded-lg text-xs font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 shadow-sm transition">
+                                            Buka Kembali Kasus
+                                        </button>
+                                    @endcan
+                                @endif
+                            </div>
                         </div>
                     @endif
 
@@ -371,5 +437,8 @@
             </div>
         </div>
     @endif
+
+    {{-- Modals Tindak Lanjut & Buka Kembali Anomali --}}
+    @include('livewire.partials.anomaly-modals')
 
 </div>

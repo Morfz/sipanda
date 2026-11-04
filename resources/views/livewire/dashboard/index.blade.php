@@ -431,24 +431,39 @@
             </div>
         </div>
 
-        <!-- Tabel 2: Daftar Anomali Terbuka (5 Kolom di Desktop) -->
+        <!-- Tabel 2: Daftar Anomali Terbuka & Riwayat Penanganan (5 Kolom di Desktop) -->
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div class="p-5 border-b border-slate-100 flex items-center justify-between">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900 tracking-tight">Kasus Anomali Terbuka</h2>
+                    <h2 class="text-base font-bold text-slate-900 tracking-tight">Kasus Anomali</h2>
                     <p class="text-xs text-slate-500 mt-0.5">Peringatan dan insiden yang membutuhkan verifikasi</p>
                 </div>
-                <span class="text-xs font-bold px-2 py-0.5 rounded-full {{ $openAnomalies->isNotEmpty() ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700' }}">
-                    {{ $openAnomalies->count() }} kasus
-                </span>
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full {{ ($metrics['open_anomalies_count'] ?? 0) > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700' }}">
+                        @if(($metrics['open_anomalies_count'] ?? 0) > 5)
+                            5 dari {{ $metrics['open_anomalies_count'] }} kasus terbuka
+                        @elseif(($metrics['open_anomalies_count'] ?? 0) > 0)
+                            {{ $metrics['open_anomalies_count'] }} kasus terbuka
+                        @else
+                            0 kasus terbuka
+                        @endif
+                    </span>
+                    @if(($metrics['open_anomalies_count'] ?? 0) > 0)
+                        <a href="{{ route('logs', ['anomaly' => 'ANY']) }}" 
+                           class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                           title="Lihat seluruh riwayat anomali di Log & Anomali">
+                            Semua &rarr;
+                        </a>
+                    @endif
+                </div>
             </div>
 
             <div class="p-4 space-y-3 flex-1 overflow-y-auto">
                 @forelse($openAnomalies as $violation)
-                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:shadow-sm transition flex flex-col justify-between gap-3">
+                    <div class="p-3.5 rounded-xl border {{ $violation->isOpen() ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200 bg-slate-50/70' }} hover:shadow-sm transition flex flex-col justify-between gap-3">
                         <div class="space-y-1">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $violation->isOpen() ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-700' }}">
                                     {{ \App\Enums\AnomalyType::tryFrom($violation->type)?->label() ?? $violation->type }}
                                 </span>
                                 <span class="text-[10px] text-slate-400 font-medium">
@@ -465,17 +480,44 @@
                                     Pegawai: <strong>{{ $violation->employee->full_name }}</strong> ({{ $violation->employee->nip }})
                                 </div>
                             @endif
+
+                            @if($violation->isHandled())
+                                <div class="mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">
+                                    <div class="font-bold flex items-center space-x-1">
+                                        <svg class="w-3.5 h-3.5 text-emerald-600 inline" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                                        <span>Ditindaklanjuti oleh {{ $violation->handler?->name ?? 'Petugas' }} pada {{ $violation->handled_at?->translatedFormat('d F Y H:i') ?? '-' }}</span>
+                                    </div>
+                                    @if($violation->handled_note)
+                                        <p class="mt-1 text-slate-700 italic">"{{ $violation->handled_note }}"</p>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
 
-                        <div class="flex items-center justify-end pt-1">
-                            <button wire:click="openHandleModal({{ $violation->id }})" 
-                                    type="button"
-                                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 shadow-sm transition">
-                                <svg class="w-3.5 h-3.5 me-1 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                </svg>
-                                Tindak Lanjuti
-                            </button>
+                        <div class="flex items-center justify-end pt-1 gap-2">
+                            @if($violation->isOpen())
+                                @can('handle-anomaly')
+                                    <button wire:click="openHandleModal({{ $violation->id }})" 
+                                            type="button"
+                                            class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 shadow-sm transition">
+                                        <svg class="w-3.5 h-3.5 me-1 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                        Tindak Lanjuti
+                                    </button>
+                                @endcan
+                            @elseif($violation->isHandled())
+                                @can('reopen-anomaly')
+                                    <button wire:click="openReopenModal({{ $violation->id }})"
+                                            type="button"
+                                            class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 shadow-sm transition">
+                                        <svg class="w-3.5 h-3.5 me-1 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                        </svg>
+                                        Buka Kembali
+                                    </button>
+                                @endcan
+                            @endif
                         </div>
                     </div>
                 @empty
@@ -494,74 +536,7 @@
 
     </div>
 
-    <!-- Modal Penanganan Anomali / Pelanggaran Terbuka -->
-    @if($showHandleModal && $selectedViolation)
-    <div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" wire:click="closeHandleModal"></div>
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-200">
-                <form wire:submit.prevent="saveHandleViolation">
-                    <div class="bg-white p-6 sm:p-7">
-                        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-                            <div>
-                                <h3 class="text-base font-bold text-slate-900" id="modal-title">
-                                    Tindak Lanjuti Kasus Anomali
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-0.5">
-                                    Kasus #{{ $selectedViolation->id }} &bull; {{ \App\Enums\AnomalyType::tryFrom($selectedViolation->type)?->label() ?? $selectedViolation->type }}
-                                </p>
-                            </div>
-                            <button type="button" wire:click="closeHandleModal" class="text-slate-400 hover:text-slate-600">
-                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        <div class="mt-4 space-y-4 text-xs">
-                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                                <div class="font-bold text-slate-800">Deskripsi Insiden:</div>
-                                <div class="text-slate-600 leading-relaxed">{{ $selectedViolation->description }}</div>
-                                @if($selectedViolation->employee)
-                                    <div class="text-slate-500 pt-1">
-                                        Pemilik: <strong>{{ $selectedViolation->employee->full_name }}</strong> ({{ $selectedViolation->employee->nip }})
-                                    </div>
-                                @endif
-                            </div>
-
-                            <div>
-                                <label for="handleNotes" class="block font-bold text-slate-700 mb-1">
-                                    Catatan Tindak Lanjut / Klarifikasi Petugas <span class="text-rose-500">*</span>
-                                </label>
-                                <textarea id="handleNotes" 
-                                          wire:model="handleNotes" 
-                                          rows="3" 
-                                          class="w-full text-xs rounded-xl border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" 
-                                          placeholder="Contoh: Sudah diklarifikasi ke pegawai, fisik HP tertukar dengan inventaris dinas dan sudah disesuaikan..."></textarea>
-                                @error('handleNotes')
-                                    <span class="text-rose-600 text-[11px] font-semibold mt-1 block">{{ $message }}</span>
-                                @enderror
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="bg-slate-50 px-6 py-4 flex items-center justify-end gap-3 border-t border-slate-100">
-                        <button type="button" 
-                                wire:click="closeHandleModal" 
-                                class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-300 hover:bg-slate-50 shadow-sm transition">
-                            Batal
-                        </button>
-                        <button type="submit" 
-                                class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">
-                            Tandai Telah Ditangani
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    @endif
+    {{-- Modals Tindak Lanjut & Buka Kembali Anomali --}}
+    @include('livewire.partials.anomaly-modals')
 
 </div>

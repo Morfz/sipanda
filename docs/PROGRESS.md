@@ -988,6 +988,48 @@ Pada tangkapan layar Chrome desktop lebar ~1900px, sidebar kiri hilang dan bilah
    - Ditambahkan pengujian markup Blade (keberadaan `wire:ignore`, `wire:key`, ketiadaan dataset di `x-data`, keberadaan pesan 3 keadaan layar).
    - Seluruh rangkaian tes aplikasi lulus: **238 passed (1,442 assertions)**.
 
+---
+
+## 25. Perbaikan A1: Hak Akses dan Penegakan Otorisasi Server Tindak Lanjut & Buka Kembali Kasus Anomali
+
+- **Status:** 🟢 Selesai (Gate Terdaftar + Trait HandlesAnomalies + Modals Konfirmasi + Proteksi Idempotensi + Activity Log + Sinkronisasi Angka KPI + 250 tes lulus)
+- **Tanggal:** 2026-11-04
+
+### Latar Belakang & Keputusan PM:
+1. **Aturan Hak Akses:**
+   - Hanya `validator` (Ka.KPLP), `admin_spion`, dan `super_admin` yang boleh menindaklanjuti kasus anomali (`handle-anomaly`).
+   - `petugas_p2u` dan `pimpinan` hanya boleh melihat (tombol tidak ditampilkan, dan aksi server wajib ditolak 403 Forbidden).
+   - Catatan tindak lanjut wajib diisi minimal 10 karakter. Tanpa catatan atau kurang dari 10 karakter ditolak dengan pesan bahasa Indonesia.
+   - Buka kembali kasus anomali (`reopen-anomaly`) hanya boleh dilakukan oleh `validator` (Ka.KPLP) dan `super_admin`. Catatan pembukaan kembali juga wajib minimal 10 karakter.
+   - Otorisasi wajib diperiksa di DALAM aksi server (bukan hanya menyembunyikan tombol), termasuk pada permintaan langsung `POST /livewire/update`.
+   - Idempotensi: tindak lanjut ganda pada kasus yang sama tidak boleh menimpa identitas penindak lanjut pertama.
+   - Sinkronisasi angka: judul daftar kasus anomali wajib bersumber tunggal dan sinkron dengan kartu KPI Anomali Terbuka.
+
+### Solusi & Implementasi:
+1. **Migrasi Database (`database/migrations/2026_11_04_090000_add_handled_note_to_violations_table.php`):**
+   - Menambahkan kolom `handled_note` (nullable text) setelah `notes` pada tabel `violations`.
+   - Memperbarui model `App\Models\Violation` dengan `$fillable` dan accessor fallback.
+2. **Pendaftaran Gate di `app/Providers/AppServiceProvider.php`:**
+   - Gate `handle-anomaly`: `super_admin`, `admin_spion`, `validator` (wajib `is_active = true`).
+   - Gate `reopen-anomaly`: `super_admin`, `validator` (wajib `is_active = true`).
+3. **Trait Livewire `App\Livewire\Concerns\HandlesAnomalies`:**
+   - Dibuat trait terpusat untuk dipakai bersama oleh `Dashboard\Index` dan `Logs\Index`.
+   - Menegakkan `Gate::authorize('handle-anomaly')` pada `openHandleModal()` dan `saveHandleViolation()`.
+   - Menegakkan `Gate::authorize('reopen-anomaly')` pada `openReopenModal()` dan `saveReopenViolation()`.
+   - Validasi ketat `min:10` dengan pesan berbahasa Indonesia yang jelas.
+   - Proteksi idempotensi: jika `$violation->status === 'handled'`, proses dibatalkan tanpa menimpa data penindak lanjut awal.
+   - Audit trail Spatie: mencatat aksi ke `activity('violations')` dengan pelaku, target, dan rincian catatan.
+4. **Antarmuka Pengguna & Dialog Konfirmasi (`anomaly-modals.blade.php`):**
+   - Modal konfirmasi penanganan anomali menyajikan ringkasan insiden, data pemilik, waktu kejadian, dan textarea catatan wajib.
+   - Modal konfirmasi buka kembali anomali menyajikan riwayat penanganan sebelumnya dan textarea alasan pembukaan kembali.
+   - Kartu kasus tertangani menampilkan: `Ditindaklanjuti oleh <nama> pada <waktu>` beserta catatannya, tombol tindak lanjut hilang, dan tombol buka kembali hanya tampil bagi role berwenang.
+   - Judul daftar anomali di dashboard sinkron dengan kartu KPI: menampilkan jumlah kasus sebenarnya (`X dari Y kasus terbuka` bila dibatasi) dan tautan menuju `route('logs', ['anomaly' => 'ANY'])`.
+   - Halaman Log & Anomali (`Logs\Index`) menerapkan tombol, lencana, dan aksi server yang persis sama.
+5. **Pengujian Otomatis Pest (`tests/Feature/AnomalyHandlingTest.php`):**
+   - 12 tes komprehensif (77 asersi) mencakup: pengujian Gate tiap role, visibilitas tombol di dashboard dan log, penolakan 403 aksi server untuk peran tidak berhak, penolakan 403 via `POST /livewire/update` dengan sesi HTTP nyata, validasi panjang catatan, integritas database (phone_logs tidak disentuh), proteksi idempotensi, pengujian pembukaan kembali, pencatatan activity log, dan sinkronisasi angka judul daftar dengan kartu KPI.
+   - Seluruh rangkaian tes aplikasi lulus: **250 passed (1,515 assertions)**.
+
+
 
 
 

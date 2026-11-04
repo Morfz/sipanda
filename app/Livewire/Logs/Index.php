@@ -5,6 +5,7 @@ namespace App\Livewire\Logs;
 use App\Enums\AnomalyType;
 use App\Enums\Direction;
 use App\Exports\PhoneLogsExport;
+use App\Livewire\Concerns\HandlesAnomalies;
 use App\Models\Employee;
 use App\Models\PhoneLog;
 use App\Models\User;
@@ -19,6 +20,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class Index extends Component
 {
     use WithPagination;
+    use HandlesAnomalies;
 
     public function mount(): void
     {
@@ -100,7 +102,7 @@ class Index extends Component
     public function showDetails(int $id): void
     {
         Gate::authorize('view-logs');
-        $this->selectedLog = PhoneLog::with(['employee', 'phone', 'scanner', 'validation', 'violation'])->findOrFail($id);
+        $this->selectedLog = PhoneLog::with(['employee', 'phone', 'scanner', 'validation', 'violation.handler'])->findOrFail($id);
         $this->showDetailModal = true;
     }
 
@@ -132,7 +134,7 @@ class Index extends Component
     public function render(): View
     {
         $query = PhoneLog::query()
-            ->with(['employee', 'phone', 'scanner', 'validation', 'violation'])
+            ->with(['employee', 'phone', 'scanner', 'validation', 'violation.handler'])
             ->dateRange($this->startDate ?: null, $this->endDate ?: null)
             ->direction($this->direction ?: null)
             ->anomaly($this->anomaly ?: null)

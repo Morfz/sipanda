@@ -22,6 +22,7 @@ class Violation extends Model
         'handled_by',
         'handled_at',
         'notes',
+        'handled_note',
     ];
 
     protected function casts(): array
@@ -54,5 +55,15 @@ class Violation extends Model
     public function isOpen(): bool
     {
         return $this->status === 'open';
+    }
+
+    public function isHandled(): bool
+    {
+        return $this->status === 'handled';
+    }
+
+    public function getHandledNoteAttribute($value): ?string
+    {
+        return $value ?? $this->attributes['notes'] ?? null;
     }
 }

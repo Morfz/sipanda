@@ -4,6 +4,7 @@ namespace App\Livewire\Dashboard;
 
 use App\Enums\Direction;
 use App\Enums\PhoneStatus;
+use App\Livewire\Concerns\HandlesAnomalies;
 use App\Models\Employee;
 use App\Models\Phone;
 use App\Models\PhoneLog;
@@ -22,75 +23,13 @@ use Livewire\Component;
 #[Title('Dashboard Monitoring')]
 class Index extends Component
 {
-    /**
-     * Properti modal penanganan kasus anomali terbuka.
-     */
-    public bool $showHandleModal = false;
-    public ?int $selectedViolationId = null;
-    public ?Violation $selectedViolation = null;
-    public string $handleNotes = '';
+    use HandlesAnomalies;
 
     /**
      * Interval polling auto-refresh (dalam detik).
      */
     public int $pollInterval = 10;
     public bool $isPollingActive = true;
-
-    /**
-     * Buka modal penanganan kasus anomali terbuka.
-     */
-    public function openHandleModal(int $violationId): void
-    {
-        $this->selectedViolationId = $violationId;
-        $this->selectedViolation = Violation::with(['employee', 'phone', 'phoneLog'])->find($violationId);
-        $this->handleNotes = '';
-        $this->showHandleModal = true;
-    }
-
-    /**
-     * Simpan penanganan kasus anomali terbuka oleh petugas berwenang.
-     */
-    public function saveHandleViolation(): void
-    {
-        $this->validate([
-            'handleNotes' => ['required', 'string', 'min:3', 'max:500'],
-        ], [
-            'handleNotes.required' => 'Catatan penanganan wajib diisi.',
-            'handleNotes.min' => 'Catatan penanganan minimal 3 karakter.',
-            'handleNotes.max' => 'Catatan penanganan maksimal 500 karakter.',
-        ]);
-
-        if ($this->selectedViolation) {
-            $this->selectedViolation->update([
-                'status' => 'handled',
-                'handled_by' => auth()->id(),
-                'handled_at' => now(),
-                'notes' => trim($this->handleNotes),
-            ]);
-
-            activity('violations')
-                ->causedBy(auth()->user())
-                ->performedOn($this->selectedViolation)
-                ->log("Menandai penanganan anomali #{$this->selectedViolation->id} ({$this->selectedViolation->type}): {$this->handleNotes}");
-
-            Cache::forget('dashboard.metrics');
-
-            session()->flash('status', 'Kasus anomali berhasil ditandai telah ditangani.');
-        }
-
-        $this->closeHandleModal();
-    }
-
-    /**
-     * Tutup modal penanganan anomali.
-     */
-    public function closeHandleModal(): void
-    {
-        $this->showHandleModal = false;
-        $this->selectedViolationId = null;
-        $this->selectedViolation = null;
-        $this->handleNotes = '';
-    }
 
     /**
      * Alihkan status aktif auto-refresh polling.
@@ -304,9 +243,9 @@ class Index extends Component
             ->limit(10)
             ->get();
 
-        // Daftar Anomali Terbuka (Maksimal 5 teratas)
-        $openAnomalies = Violation::with(['employee', 'phone', 'phoneLog'])
-            ->where('status', 'open')
+        // Daftar Anomali (Prioritaskan status terbuka, lalu kasus tertangani; maksimal 5 teratas)
+        $openAnomalies = Violation::with(['employee', 'phone', 'phoneLog', 'handler'])
+            ->orderByRaw("CASE WHEN status = 'open' THEN 0 ELSE 1 END")
             ->latest()
             ->limit(5)
             ->get();

@@ -38,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-audit-log', fn (User $user) => $user->hasRole('super_admin'));
         Gate::define('trigger-backup', fn (User $user) => $user->hasRole('super_admin'));
         Gate::define('manage-users', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion']));
+        Gate::define('handle-anomaly', fn (User $user) => (bool) ($user->is_active && $user->hasAnyRole(['super_admin', 'admin_spion', 'validator'])));
+        Gate::define('reopen-anomaly', fn (User $user) => (bool) ($user->is_active && $user->hasAnyRole(['super_admin', 'validator'])));
 
         if (config('database.default') === 'sqlite') {
             try {

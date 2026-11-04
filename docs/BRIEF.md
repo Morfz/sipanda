@@ -361,6 +361,9 @@ Saat QR dipindai di layar scan:
 - Tabel log dengan filter tanggal, pegawai, unit, arah, anomali, petugas; ekspor Excel.
 - ✅ Log tidak bisa diedit/dihapus lewat UI maupun route.
 
+- **Tindak lanjut anomali** (tombol "Tindak Lanjut" di dashboard dan halaman Log & Anomali): hanya **`validator` (Ka.KPLP), `admin_spion`, dan `super_admin`**; `petugas_p2u` dan `pimpinan` hanya melihat. Wajib mengisi **catatan** (minimal 10 karakter). Tercatat siapa (`handled_by`), kapan (`handled_at`), dan catatannya, serta masuk activity log. Anomali yang sudah ditindaklanjuti tidak bisa diubah; **buka kembali** hanya oleh `validator` dan `super_admin`. Otorisasi diperiksa **di dalam aksi** (bukan hanya menyembunyikan tombol). `phone_logs` tidak berubah (append-only); status disimpan di tabel anomali/`violations`.
+- ✅ Tombol tidak tampil dan aksi ditolak (403) untuk `petugas_p2u` dan `pimpinan`; tindak lanjut tanpa catatan ditolak; tes otomatis untuk semua role. Angka "kasus" pada judul daftar sama dengan angka KPI "Anomali Terbuka".
+
 ### M6 — Dashboard
 - Kartu: **HP sedang di dalam**, masuk hari ini, keluar hari ini, anomali terbuka, % pegawai sudah registrasi.
 - Grafik: tren harian 30 hari, distribusi per unit, jam tersibuk.

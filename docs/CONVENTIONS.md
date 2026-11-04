@@ -314,6 +314,25 @@ spion/
 5. **Independensi Tombol Kontrol:**
    - Tombol Jeda/Lanjut Polling dan siklus polling Livewire hanya memengaruhi kartu metrik KPI dan tabel aktivitas; pulau grafik berjalan mandiri tanpa terpengaruh.
 
+---
+
+## 14. Otorisasi dan Siklus Hidup Penanganan Anomali (Tindak Lanjut & Buka Kembali)
+
+1. **Otorisasi di Tingkat Server (Defense in Depth):**
+   - Hak tindak lanjut kasus anomali (`handle-anomaly`) hanya diberikan kepada `validator` (Ka.KPLP), `admin_spion`, dan `super_admin`. Peran `petugas_p2u` dan `pimpinan` hanya berhak melihat (read-only).
+   - Hak buka kembali kasus anomali (`reopen-anomaly`) hanya diberikan kepada `validator` (Ka.KPLP) dan `super_admin`. `admin_spion` dilarang membuka kembali kasus yang telah ditutup.
+   - Otorisasi wajib ditegakkan di dalam aksi server (`Gate::authorize()`) pada level method Livewire dan controller, bukan sekadar menyembunyikan tombol di Blade. Permintaan tidak berhak wajib ditolak dengan HTTP 403 Forbidden, termasuk pada endpoint `POST /livewire/update`.
+2. **Validasi dan Integritas Catatan:**
+   - Tindak lanjut dan pembukaan kembali kasus anomali wajib menyertakan catatan tertulis minimal 10 karakter. Tanpa catatan atau kurang dari 10 karakter ditolak dengan pesan kesalahan bahasa Indonesia yang jelas.
+   - Riwayat pemindaian (`phone_logs`) bersifat permanen dan *append-only*; aksi tindak lanjut tidak mengubah rekaman scan. Perubahan status dicatat pada tabel `violations` (`status`, `handled_by`, `handled_at`, `handled_note`).
+3. **Idempotensi Tindak Lanjut:**
+   - Aksi tindak lanjut kasus ganda pada kasus yang sama bersifat idempoten; jika suatu kasus sudah berstatus `handled`, panggilan susulan tidak boleh menimpa identitas petugas penindak lanjut pertama atau timestamp awal.
+4. **Audit Trail (Activity Log):**
+   - Setiap aksi penanganan (`handle`) dan pembukaan kembali (`reopen`) wajib dicatat ke Spatie Activity Log (`activity('violations')`), memuat identitas pelaku (`causedBy`), target kasus (`performedOn`), dan properti catatan.
+5. **Sinkronisasi Angka Metrik Kasus Terbuka:**
+   - Label jumlah kasus terbuka pada header daftar anomali wajib selalu bersumber tunggal dan sinkron dengan kartu KPI 'Anomali Terbuka' (`$metrics['open_anomalies_count']`). Bila daftar dibatasi (misal 5 teratas), gunakan format transparan `X dari Y kasus terbuka` disertai tautan menuju seluruh rekaman anomali di Log & Anomali.
+
+
 
 
 
