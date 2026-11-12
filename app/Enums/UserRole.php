@@ -15,7 +15,7 @@ enum UserRole: string
     {
         return match ($this) {
             self::SUPER_ADMIN => 'Super Administrator',
-            self::ADMIN_SPION => 'Administrator SPION',
+            self::ADMIN_SPION => 'Administrator SIPANDA',
             self::PETUGAS_P2U => 'Petugas Pintu Utama (P2U)',
             self::VALIDATOR => 'Validator (Ka.KPLP)',
             self::PIMPINAN => 'Pimpinan (Kalapas)',

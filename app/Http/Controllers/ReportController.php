@@ -21,7 +21,7 @@ class ReportController extends Controller
         $dateFrom = $filters['date_from'] ?? now()->format('Y-m-d');
 
         $pdf = $reportService->generatePdf($filters);
-        $filename = "laporan-spion-{$type}-{$dateFrom}.pdf";
+        $filename = "laporan-sipanda-{$type}-{$dateFrom}.pdf";
 
         return $pdf->download($filename);
     }
@@ -35,7 +35,7 @@ class ReportController extends Controller
         $type = $filters['type'] ?? 'daily';
         $dateFrom = $filters['date_from'] ?? now()->format('Y-m-d');
 
-        $filename = "laporan-spion-{$type}-{$dateFrom}.xlsx";
+        $filename = "laporan-sipanda-{$type}-{$dateFrom}.xlsx";
 
         return Excel::download(new PhoneReportExport($filters), $filename);
     }

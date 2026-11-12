@@ -5,7 +5,7 @@
         </h2>
 
         <p class="mt-1 text-xs text-slate-500">
-            Perbarui nama lengkap dan alamat email akun petugas SPION.
+            Perbarui nama lengkap dan alamat email akun petugas SIPANDA.
         </p>
     </header>
 

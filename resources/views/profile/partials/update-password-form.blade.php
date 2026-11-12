@@ -5,7 +5,7 @@
         </h2>
 
         <p class="mt-1 text-xs text-slate-500">
-            Gunakan kata sandi yang panjang dan kuat (minimal 8 karakter) untuk menjaga keamanan akun SPION Anda.
+            Gunakan kata sandi yang panjang dan kuat (minimal 8 karakter) untuk menjaga keamanan akun SIPANDA Anda.
         </p>
     </header>
 

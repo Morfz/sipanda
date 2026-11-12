@@ -294,7 +294,7 @@
                         <span class="text-[11px] font-bold text-indigo-300 uppercase tracking-wider block mb-1">Cara 1: Pintasan Desktop (Khusus Staf Non-Teknis)</span>
                         <ol class="text-xs text-slate-200 list-decimal list-inside space-y-1">
                             <li>Buka Desktop PC Server Lapas.</li>
-                            <li>Klik ganda ikon <strong class="text-white">"Pulihkan SPION dari Cadangan"</strong>.</li>
+                            <li>Klik ganda ikon <strong class="text-white">"Pulihkan SIPANDA dari Cadangan"</strong>.</li>
                             <li>Pilih nomor berkas cadangan yang diinginkan dari daftar.</li>
                             <li>Ketik <strong class="text-emerald-300">YA</strong> untuk konfirmasi. Sistem akan pulih otomatis.</li>
                         </ol>
@@ -302,9 +302,9 @@
 
                     <div class="bg-white/10 rounded-xl p-4 border border-white/10">
                         <span class="text-[11px] font-bold text-indigo-300 uppercase tracking-wider block mb-1">Cara 2: Baris Perintah Artisan (Administrator)</span>
-                        <p class="text-xs text-slate-200 mb-2">Buka terminal di folder aplikasi SPION dan jalankan:</p>
+                        <p class="text-xs text-slate-200 mb-2">Buka terminal di folder aplikasi SIPANDA dan jalankan:</p>
                         <code class="block bg-slate-950/80 px-3 py-2 rounded-lg font-mono text-[11px] text-emerald-400 select-all border border-slate-800">
-                            php artisan spion:restore
+                            php artisan sipanda:restore
                         </code>
                         <p class="text-[10px] text-slate-400 mt-1.5">Sistem otomatis mencadangkan database aktif sebelum melakukan pemulihan demi mencegah kehilangan data tak terduga.</p>
                     </div>

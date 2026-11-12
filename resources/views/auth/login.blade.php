@@ -1,7 +1,7 @@
 <x-guest-layout>
     <div class="mb-6 text-center">
-        <h2 class="text-xl font-bold text-slate-900 tracking-tight">Masuk ke Sistem SPION</h2>
-        <p class="text-xs text-slate-500 mt-1">Sistem Pengawasan Internal Handphone Pegawai</p>
+        <h2 class="text-xl font-bold text-slate-900 tracking-tight">Masuk ke Sistem SIPANDA</h2>
+        <p class="text-xs text-slate-500 mt-1">Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></p>
     </div>
 
     <!-- Status Sesi / Flash Message -->
@@ -31,7 +31,7 @@
                    required 
                    autofocus 
                    autocomplete="username"
-                   placeholder="admin@spion.local / NIP"
+                   placeholder="admin@sipanda.local / NIP"
                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition shadow-sm @error('login') border-rose-500 focus:border-rose-500 focus:ring-rose-100 @enderror @error('email') border-rose-500 focus:border-rose-500 focus:ring-rose-100 @enderror">
             <x-input-error :messages="$errors->get('login')" class="mt-1.5" />
             <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
@@ -58,7 +58,7 @@
         <!-- Bantuan Reset Kata Sandi -->
         <div class="text-right">
             <p class="text-xs text-slate-500 italic">
-                Hubungi Admin SPION untuk reset kata sandi
+                Hubungi Admin SIPANDA untuk reset kata sandi
             </p>
         </div>
 

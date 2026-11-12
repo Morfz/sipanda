@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Stiker QR SPION - {{ $phone->employee->nip }}</title>
+    <title>Stiker QR SIPANDA - {{ $phone->employee->nip }}</title>
     <style>
         @page {
             size: 64mm 38mm landscape;
@@ -168,7 +168,7 @@
             <table class="header-table">
                 <tr>
                     <td>
-                        <div class="instansi-title">SPION &bull; TANDA IZIN BAWA HP</div>
+                        <div class="instansi-title">SIPANDA &bull; TANDA IZIN BAWA HP</div>
                         <div class="instansi-sub">LAPAS NARKOTIKA KELAS IIA CIREBON</div>
                     </td>
                     <td style="text-align: right; width: 10mm;">

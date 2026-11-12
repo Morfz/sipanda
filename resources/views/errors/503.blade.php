@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>503 Pemeliharaan Sistem - SPION Lapas Cirebon</title>
+    <title>503 Pemeliharaan Sistem - SIPANDA Lapas Cirebon</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 antialiased">
@@ -15,8 +15,8 @@
                     S
                 </div>
                 <div>
-                    <h2 class="text-xs font-bold text-white tracking-wide uppercase">SPION LAPAS CIREBON</h2>
-                    <p class="text-[10px] text-blue-300">Pengawasan Operasional Handphone</p>
+                    <h2 class="text-xs font-bold text-white tracking-wide uppercase">SIPANDA LAPAS CIREBON</h2>
+                    <p class="text-[10px] text-blue-300">Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></p>
                 </div>
             </div>
             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-900/80 text-blue-200 border border-blue-700/50">
@@ -37,7 +37,7 @@
 
             <h1 class="text-xl font-bold text-white mb-2">Sistem Dalam Pemeliharaan</h1>
             <p class="text-sm text-slate-300 leading-relaxed mb-6">
-                Sistem SPION sedang melakukan proses pemeliharaan rutin atau pencadangan basis data. Layanan akan segera aktif kembali dalam beberapa menit.
+                Sistem SIPANDA sedang melakukan proses pemeliharaan rutin atau pencadangan basis data. Layanan akan segera aktif kembali dalam beberapa menit.
             </p>
 
             <div class="space-y-3 pt-2">
@@ -52,8 +52,8 @@
             </div>
 
             <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-400">
-                Sistem Pengawasan Izin Operasional Handphone (SPION)<br>
-                Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+                SIPANDA &bull; Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --><br>
+                Kementerian Imigrasi dan Pemasyarakatan RI
             </div>
         </div>
     </div>

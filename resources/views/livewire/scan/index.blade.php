@@ -67,8 +67,8 @@
         this.scanValue = val;
         this.httpError = null;
 
-        // Picu submit instan jika token cocok format resmi: SPION- diikuti 16 karakter alfanumerik (total 22 karakter)
-        const officialPattern = /^SPION-[A-Za-z0-9]{16}$/;
+        // Picu submit instan jika token cocok format resmi: SIPANDA- atau SPION- diikuti 16 karakter alfanumerik (total 22-24 karakter)
+        const officialPattern = /^(SIPANDA|SPION)-[A-Za-z0-9]{16}$/;
         if (officialPattern.test(val.trim())) {
             clearTimeout(this.debounceTimer);
             this.triggerSubmit();
@@ -174,8 +174,8 @@
             </a>
 
             <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-400">
-                Sistem Pengawasan Izin Operasional Handphone (SPION)<br>
-                Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+                SIPANDA &bull; Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --><br>
+                Kementerian Imigrasi dan Pemasyarakatan RI
             </div>
         </div>
     </div>

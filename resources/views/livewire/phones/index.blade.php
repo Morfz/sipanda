@@ -639,7 +639,7 @@
                         {{-- Tampilan Stiker Kartu --}}
                         <div class="p-4 bg-slate-50 border-2 border-slate-800 rounded-2xl mb-4 text-center">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                                SPION &bull; LAPAS NARKOTIKA CIREBON
+                                SIPANDA &bull; LAPAS NARKOTIKA CIREBON
                             </span>
                             
                             {{-- Gambar QR Code --}}
@@ -825,7 +825,7 @@
 
                             <div class="space-y-3">
                                 <p class="text-xs text-slate-600 leading-relaxed">
-                                    Sesuai aturan bisnis Bagian 4 dan Acceptance Criteria M3, setiap pegawai dibatasi jumlah handphone yang boleh didaftarkan ke dalam sistem SPION.
+                                    Sesuai aturan bisnis Bagian 4 dan Acceptance Criteria M3, setiap pegawai dibatasi jumlah handphone yang boleh didaftarkan ke dalam sistem SIPANDA.
                                 </p>
 
                                 <div>

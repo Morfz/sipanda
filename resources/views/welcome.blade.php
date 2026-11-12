@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SPION — Sistem Pengawasan Internal Handphone</title>
+    <title>SIPANDA — Lapas Narkotika Kelas IIA Cirebon</title>
 
     <!-- Offline System Fonts & Vite Assets -->
     <style>
@@ -23,8 +23,8 @@
                     S
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold text-slate-900 leading-tight tracking-tight">SPION</h1>
-                    <p class="text-xs text-slate-500 font-medium">Lapas Narkotika Kelas IIA Cirebon</p>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight tracking-tight">SIPANDA</h1>
+                    <p class="text-xs text-slate-500 font-medium">Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></p>
                 </div>
             </div>
 
@@ -59,7 +59,7 @@
                 </h2>
 
                 <p class="text-base sm:text-lg text-slate-600 leading-relaxed">
-                    Sistem Pengawasan Internal Handphone di Pos Pintu Utama (P2U) Lapas Narkotika Kelas IIA Cirebon. Memastikan kepatuhan pembatasan perangkat komunikasi pribadi sesuai Nota Dinas Kalapas dan Program Akselerasi Kementerian Imigrasi & Pemasyarakatan.
+                    Aplikasi pengawasan handphone pegawai di Pos Pintu Utama (P2U) Lapas Narkotika Kelas IIA Cirebon. Memastikan kepatuhan pembatasan perangkat komunikasi pribadi sesuai Nota Dinas Kalapas dan Program Akselerasi Kementerian Imigrasi & Pemasyarakatan.
                 </p>
 
                 <div class="pt-4 flex flex-wrap gap-4 items-center">
@@ -82,7 +82,7 @@
                     <div class="flex items-center justify-between pb-4 border-b border-slate-100">
                         <div>
                             <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Status Fondasi</p>
-                            <h3 class="text-base font-bold text-slate-800">SPION Rilis 1.0 (Sprint 0a)</h3>
+                            <h3 class="text-base font-bold text-slate-800">SIPANDA Rilis 1.0</h3>
                         </div>
                         <span class="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-100/70 rounded-md">Aktif</span>
                     </div>
@@ -118,7 +118,7 @@
     <!-- Footer -->
     <footer class="border-t border-slate-200 bg-white py-6">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 space-y-1">
-            <p class="font-semibold text-slate-700">SPION &copy; {{ date('Y') }} Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon</p>
+            <p class="font-semibold text-slate-700">SIPANDA &copy; {{ date('Y') }} Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon</p>
             <p>Kementerian Imigrasi dan Pemasyarakatan Republik Indonesia</p>
         </div>
     </footer>

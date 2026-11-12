@@ -1,4 +1,6 @@
-# SPION — Project Brief untuk Gemini
+# SIPANDA — Project Brief untuk Gemini
+
+> **Catatan penggantian nama:** aplikasi ini sebelumnya bernama **SPION** (nama di proposal, SOP, dan SK Tim Efektif). Nama diganti menjadi **SIPANDA** atas keputusan pemilik produk. Dokumen resmi Lapas yang masih menyebut SPION dicatat sebagai riwayat (BAST menulis "SIPANDA, sebelumnya SPION"). Penggantian menyeluruh (tampilan dan identitas teknis) dikerjakan lewat prompt **N1**; sampai selesai, kode lama masih memakai nama `spion` dan itu bukan kesalahan.
 
 > **Cara pakai dokumen ini:** Tempel seluruh dokumen ini ke agen pembuat di awal sesi (atau simpan sebagai `docs/BRIEF.md` di folder proyek, lihat Bagian 0A). Setelah itu, kerjakan **satu sprint per sesi** (Bagian 9). Hasil tiap sprint dikembalikan ke Project Manager (Claude) untuk direview sebelum lanjut.
 
@@ -6,7 +8,7 @@
 
 ## 0. PERAN & ATURAN KERJA (BACA DULU)
 
-**Peran kamu (agen pembuat, apa pun modelnya di Antigravity):** Lead Developer yang membangun aplikasi SPION dari nol.
+**Peran kamu (agen pembuat, apa pun modelnya di Antigravity):** Lead Developer yang membangun aplikasi SIPANDA dari nol.
 **Peran Project Manager (Claude):** menyusun rencana, mereview hasil, menjaga scope.
 **Peran Pemilik Produk (user):** mengambil keputusan akhir dan menguji hasilnya.
 
@@ -122,11 +124,11 @@ Repositori: **`https://github.com/Morfz/spion`** (harus **Private**).
 
 ### 1.1 Inti (satu paragraf)
 
-**SPION = Sistem Pengawasan Internal Handphone.** Aplikasi untuk **mencatat dan mengawasi keluar-masuk handphone pribadi milik PEGAWAI** (bukan warga binaan) di Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon. Setiap HP pegawai didaftarkan dan diberi **QR Code/barcode**. Saat pegawai melewati **Pos Pintu Utama (P2U)**, petugas **memindai QR** dengan barcode scanner, memeriksa HP secara fisik, dan sistem mencatat kejadian itu otomatis. Pimpinan memantau lewat **dashboard** dan menerima **laporan otomatis**.
+**SIPANDA** (sebelumnya bernama **SPION**, *Sistem Pengawasan Internal Handphone*; kepanjangan SIPANDA **belum ditentukan klien**, jangan mengarangnya): Aplikasi untuk **mencatat dan mengawasi keluar-masuk handphone pribadi milik PEGAWAI** (bukan warga binaan) di Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon. Setiap HP pegawai didaftarkan dan diberi **QR Code/barcode**. Saat pegawai melewati **Pos Pintu Utama (P2U)**, petugas **memindai QR** dengan barcode scanner, memeriksa HP secara fisik, dan sistem mencatat kejadian itu otomatis. Pimpinan memantau lewat **dashboard** dan menerima **laporan otomatis**.
 
-### 1.2 ⚠️ Yang BUKAN SPION (penting untuk menghindari salah paham)
+### 1.2 ⚠️ Yang BUKAN SIPANDA (penting untuk menghindari salah paham)
 
-| SPION **bukan** | SPION **adalah** |
+| SIPANDA **bukan** | SIPANDA **adalah** |
 |---|---|
 | Aplikasi penyadap / spyware | Sistem pencatatan administratif (check-in/check-out) |
 | MDM atau aplikasi yang dipasang di HP pegawai | Aplikasi web yang berjalan di PC pos jaga dan server |
@@ -154,7 +156,7 @@ Repositori: **`https://github.com/Morfz/spion`** (harus **Private**).
 | Role | Siapa | Tugas utama di aplikasi |
 |---|---|---|
 | `super_admin` | Tim IT/pengembang | Kelola semua, konfigurasi, backup |
-| `admin_spion` | Operator/Admin SPION (Subsi Administrasi & Pelaporan) | Kelola data pegawai & HP, cetak QR, lihat laporan |
+| `admin_sipanda` | Operator/Admin SIPANDA (Subsi Administrasi & Pelaporan) | Kelola data pegawai & HP, cetak QR, lihat laporan |
 | `petugas_p2u` | Petugas pengamanan di P2U | **Scan** QR, periksa HP, catat hasil |
 | `validator` | Ka.KPLP (Kepala Pengamanan) | **Validasi** data harian, lihat dashboard |
 | `pimpinan` | Kalapas, Kepala Seksi Adm Kamtib | Lihat dashboard & laporan (read-only) |
@@ -174,7 +176,7 @@ Pengelompokan di infografis SOP: **Registrasi → Pemeriksaan HP → Monitoring 
 
 - Perangkat: **2 PC** (1 PC user/pos jaga, 1 PC server), **1 barcode scanner**, printer (cetak QR), jaringan **intranet/internet**.
 - Pemakai awam teknologi, bekerja cepat di pintu masuk → UI harus **sangat sederhana**.
-- Tim di proposal: Ketua/Penanggung jawab, Koordinator SPION, Admin & Dokumentasi, dan 2 Pengawas.
+- Tim di proposal: Ketua/Penanggung jawab, Koordinator SIPANDA, Admin & Dokumentasi, dan 2 Pengawas.
 - Anggaran proposal: ±Rp15 juta total (aplikasi hanya Rp4 juta) → **solusi harus ringan dan murah**, tanpa biaya langganan wajib.
 - **Pengembang tidak bisa hadir di lokasi, dan akses jarak jauh ke PC Lapas tidak diizinkan (saat ini).** Pemasangan dilakukan sendiri oleh pegawai Lapas, jadi pemasang harus sangat sederhana (Bagian 9A).
 - **Belum ada prototipe atau aplikasi sebelumnya** (konfirmasi pemilik proposal), jadi dibangun dari nol. Data awal HP pegawai dikumpulkan lewat **Google Form** (Nota Dinas 18 Juni 2026), jadi siapkan impor dari Excel/CSV hasil ekspor.
@@ -204,7 +206,7 @@ Pengelompokan di infografis SOP: **Registrasi → Pemeriksaan HP → Monitoring 
 
 Portal pegawai (self-service), notifikasi WhatsApp/Telegram, aplikasi mobile, integrasi sistem pemasyarakatan lain, analitik lanjutan, multi-lokasi/multi-UPT.
 
-> **Catatan PM tentang WhatsApp (CR-01, keputusan klien 1 Nov 2026):** klien meminta pengiriman **otomatis**: **laporan harian ke Kalapas** setelah jam kerja, **peringatan ke Ka.KPLP** selama jam kerja, dan laporan akhir hari ke Ka.KPLP. PC server **boleh** terhubung ke internet, dan klien menyatakan penerima yang berkepentingan boleh menerima pesan. Rencana: **WhatsApp Business Platform (Cloud API) langsung tanpa BSP**; bila pembayaran kartu tidak memungkinkan, pakai BSP lokal berfaktur rupiah. Server hanya **keluar** (HTTPS ke Meta), **tanpa koneksi masuk dan tanpa webhook**. Pengiriman lewat **outbox** asinkron (scan tidak boleh menunggu WhatsApp) dengan percobaan ulang dan status di Status Sistem. **Kanal berbasis driver** (`log`, `telegram`, `whatsapp_cloud`, `whatsapp_bsp`) di balik satu antarmuka, sehingga kanal dapat diganti lewat Pengaturan tanpa mengubah pemicu, outbox, atau isi laporan; pengembangan dan uji memakai driver `log`. Isi pesan **minimal** (angka ringkasan), tanpa nama, NIP, IMEI, atau nomor HP pegawai, kecuali ada persetujuan tertulis dan pengaturan dinaikkan. **Dilarang:** gateway WhatsApp tidak resmi. Akun Meta atas nama instansi. Dikerjakan **setelah v1.0 (inti) stabil**, sebagai permintaan perubahan berbiaya.
+> **Catatan PM tentang WhatsApp (CR-01, keputusan klien 1 Nov 2026):** klien meminta pengiriman **otomatis**: **laporan harian ke Kalapas** setelah jam kerja, **peringatan ke Ka.KPLP** selama jam kerja, dan laporan akhir hari ke Ka.KPLP. PC server **boleh** terhubung ke internet, dan klien menyatakan penerima yang berkepentingan boleh menerima pesan. Rencana: **WhatsApp Business Platform (Cloud API) langsung tanpa BSP**; bila pembayaran kartu tidak memungkinkan, pakai BSP lokal berfaktur rupiah. Server hanya **keluar** (HTTPS ke Meta), **tanpa koneksi masuk dan tanpa webhook**. Pengiriman lewat **outbox** asinkron (scan tidak boleh menunggu WhatsApp) dengan percobaan ulang dan status di Status Sistem. **Kanal berbasis driver** (`log`, `telegram`, `whatsapp_cloud`, `whatsapp_bsp`) di balik satu antarmuka, sehingga kanal dapat diganti lewat Pengaturan tanpa mengubah pemicu, outbox, atau isi laporan; pengembangan dan uji memakai driver `log`. Isi pesan **minimal** (angka ringkasan), tanpa nama, NIP, IMEI, atau nomor HP pegawai, kecuali ada persetujuan tertulis dan pengaturan dinaikkan. **Dilarang:** gateway WhatsApp tidak resmi. Akun Meta atas nama instansi. Dikembangkan di cabang terpisah **`cr-01-wa`** dan **tidak digabung ke `main` sebelum B1 dan R5 selesai**, dalam tiga tahap: **WA-1** fondasi (pengaturan, penerima, outbox, driver `log`, kartu Status Sistem); **WA-2** penjadwalan dan pemicu (laporan, peringatan, pembatasan, catch-up); **WA-3** driver `whatsapp_cloud`, dokumen penyiapan, dan penyesuaian pemasang (bundel sertifikat CA). Nilai awal **[ASUMSI, dapat diubah di Pengaturan]**: Senin–Jumat 07.30–16.00 WIB, laporan harian dan laporan akhir pukul 16.30; peringatan ke Ka.KPLP untuk QR tak dikenal, HP tidak aktif, melebihi batas HP, dan ditandai bermasalah; "HP masih di dalam" masuk laporan. **Mode pesan rinci (memuat nama) tidak dikerjakan.** Token disimpan terenkripsi dengan APP_KEY instalasi, write-only; setelah restore ke instalasi lain token harus diisi ulang.
 
 ### 2.3 Non-goals
 
@@ -261,7 +263,7 @@ Scanner USB umumnya berperilaku seperti **keyboard (HID keyboard-wedge)**: memba
 
 ### 3.3 Keamanan QR
 
-- Isi QR = **token acak (UUID/ULID)**, **bukan** data pribadi. Contoh: `SPION-01HX...`.
+- Isi QR = **token acak (UUID/ULID)**, **bukan** data pribadi. Contoh: `SIPANDA-01HX...`. Prefiks token baru `SIPANDA-`; token lama berawalan `SPION-` **tetap dikenali** (pemindaian dan pola kirim otomatis menerima keduanya, prefiks dibaca dari config).
 - Token bisa **dicabut/diganti** (jika HP hilang, diganti, atau QR bocor).
 - QR statis bisa difoto/dicopy → itu sebabnya SOP mewajibkan **pemeriksaan fisik HP** oleh petugas. Layar scan harus menampilkan **foto pegawai + merek/model/warna HP** agar petugas bisa mencocokkan.
 
@@ -333,9 +335,9 @@ Saat QR dipindai di layar scan:
 - Login dengan username/email + password; logout; ubah password sendiri.
 - ✅ Tiap role hanya melihat menu yang diizinkan; akses URL langsung tanpa izin → 403.
 - ✅ 5 kali gagal login → throttle.
-- **Kelola pengguna** (`super_admin` dan `admin_spion`): daftar, buat akun, ubah role, aktifkan/nonaktifkan, dan **reset kata sandi** (kata sandi sementara, wajib diganti saat login berikutnya). `admin_spion` tidak boleh membuat atau mengubah akun `super_admin`. Akun dapat **dihapus** dengan pengaman: akun **tanpa riwayat** dihapus permanen; akun **dengan riwayat** (pernah memindai, memvalidasi, menyetujui HP, atau tercatat di log) hanya **diarsipkan** (soft delete) agar jejak audit utuh dan log yang bersifat append-only tidak rusak. Aturan: tidak boleh menghapus akun sendiri; tidak boleh menghapus `super_admin` aktif yang terakhir; `super_admin` boleh menghapus semua role lain; `admin_spion` hanya boleh menghapus akun `petugas_p2u`, `validator`, dan `pimpinan`; wajib konfirmasi kata sandi; semua tindakan tercatat di activity log; sesi akun yang dihapus atau diarsipkan diakhiri. **Tanpa verifikasi email dan tanpa "lupa kata sandi" lewat email** (jaringan lokal tanpa server email).
+- **Kelola pengguna** (`super_admin` dan `admin_sipanda`): daftar, buat akun, ubah role, aktifkan/nonaktifkan, dan **reset kata sandi** (kata sandi sementara, wajib diganti saat login berikutnya). `admin_sipanda` tidak boleh membuat atau mengubah akun `super_admin`. Akun dapat **dihapus** dengan pengaman: akun **tanpa riwayat** dihapus permanen; akun **dengan riwayat** (pernah memindai, memvalidasi, menyetujui HP, atau tercatat di log) hanya **diarsipkan** (soft delete) agar jejak audit utuh dan log yang bersifat append-only tidak rusak. Aturan: tidak boleh menghapus akun sendiri; tidak boleh menghapus `super_admin` aktif yang terakhir; `super_admin` boleh menghapus semua role lain; `admin_sipanda` hanya boleh menghapus akun `petugas_p2u`, `validator`, dan `pimpinan`; wajib konfirmasi kata sandi; semua tindakan tercatat di activity log; sesi akun yang dihapus atau diarsipkan diakhiri. **Tanpa verifikasi email dan tanpa "lupa kata sandi" lewat email** (jaringan lokal tanpa server email).
 - ✅ Admin dapat membuat akun petugas dan mereset kata sandi tanpa terminal; semua tindakan tercatat di activity log; ada tes otomatis untuk batasan role.
-- **Tidak ada akun untuk pegawai biasa.** Akun hanya untuk `super_admin`, `admin_spion`, `petugas_p2u`, `validator`, dan `pimpinan`. Membuat atau mengimpor data pegawai **tidak pernah** membuat akun. Server menolak role `pegawai` (422), dan akun ber-role `pegawai` yang kebetulan ada tidak dapat login atau mengakses halaman apa pun.
+- **Tidak ada akun untuk pegawai biasa.** Akun hanya untuk `super_admin`, `admin_sipanda`, `petugas_p2u`, `validator`, dan `pimpinan`. Membuat atau mengimpor data pegawai **tidak pernah** membuat akun. Server menolak role `pegawai` (422), dan akun ber-role `pegawai` yang kebetulan ada tidak dapat login atau mengakses halaman apa pun.
 - ✅ Ada tes otomatis untuk ketiga batasan di atas.
 - ✅ Ada tes otomatis untuk semua aturan hapus dan arsip di atas (siapa boleh menghapus siapa, akun terakhir, akun dengan riwayat, konfirmasi kata sandi, sesi diakhiri).
 
@@ -346,13 +348,13 @@ Saat QR dipindai di layar scan:
 
 ### M3 — Registrasi HP + QR
 - Admin menambah HP untuk pegawai; status awal `pending` → admin menyetujui → `approved` (QR aktif).
-- Cetak **stiker QR** sebagai PDF **satu halaman** berukuran **90 × 55 mm** (QR 28 × 28 mm) dan **cetak massal** A4 (2 kolom × 5 baris, garis potong tipis). Isi: QR, kode token, nama, NIP, unit kerja, merek/model/warna HP. Desain beraksen **biru tua `#002060`** dan **emas `#F8A800`** (diambil dari infografis SOP proposal): pita judul biru tua berteks putih, garis aksen emas, pita kaki biru tua berisi "Wajib dipindai di Pos P2U saat keluar/masuk". **QR selalu hitam di atas latar putih polos dengan zona tenang ≥ 2 mm, tidak boleh di atas warna.** Ukuran dan warna dibaca dari `config/spion.php`; logo instansi opsional dari pengaturan.
+- Cetak **stiker QR** sebagai PDF **satu halaman** berukuran **90 × 55 mm** (QR 28 × 28 mm) dan **cetak massal** A4 (2 kolom × 5 baris, garis potong tipis). Isi: QR, kode token, nama, NIP, unit kerja, merek/model/warna HP. Desain beraksen **biru tua `#002060`** dan **emas `#F8A800`** (diambil dari infografis SOP proposal): pita judul biru tua berteks putih, garis aksen emas, pita kaki biru tua berisi "Wajib dipindai di Pos P2U saat keluar/masuk". **QR selalu hitam di atas latar putih polos dengan zona tenang ≥ 2 mm, tidak boleh di atas warna.** Ukuran dan warna dibaca dari `config/sipanda.php`; logo instansi opsional dari pengaturan.
 - Cabut/ganti QR (token baru, token lama tidak berlaku).
 - ✅ QR hanya aktif jika `approved`; batas HP per pegawai ditegakkan; PDF stiker bisa dicetak A4 beberapa per lembar.
 - ✅ Stiker tunggal selalu **1 halaman**, juga untuk nama, unit, dan perangkat yang sangat panjang (diuji otomatis). Dicetak pada ukuran sebenarnya (100%), QR terbaca oleh **scanner yang dipakai di P2U** (diuji user).
 
 ### M4 — Layar Scan P2U
-- Sesuai Bagian 5. Hanya role `petugas_p2u`, `admin_spion`, `super_admin`.
+- Sesuai Bagian 5. Hanya role `petugas_p2u`, `admin_sipanda`, `super_admin`.
 - ✅ Scan → hasil tampil < 1 detik di jaringan lokal.
 - ✅ Fokus input kembali otomatis; berfungsi dengan scanner USB tipe keyboard.
 - ✅ Fallback cari manual berfungsi.
@@ -361,7 +363,7 @@ Saat QR dipindai di layar scan:
 - Tabel log dengan filter tanggal, pegawai, unit, arah, anomali, petugas; ekspor Excel.
 - ✅ Log tidak bisa diedit/dihapus lewat UI maupun route.
 
-- **Tindak lanjut anomali** (tombol "Tindak Lanjut" di dashboard dan halaman Log & Anomali): hanya **`validator` (Ka.KPLP), `admin_spion`, dan `super_admin`**; `petugas_p2u` dan `pimpinan` hanya melihat. Wajib mengisi **catatan** (minimal 10 karakter). Tercatat siapa (`handled_by`), kapan (`handled_at`), dan catatannya, serta masuk activity log. Anomali yang sudah ditindaklanjuti tidak bisa diubah; **buka kembali** hanya oleh `validator` dan `super_admin`. Otorisasi diperiksa **di dalam aksi** (bukan hanya menyembunyikan tombol). `phone_logs` tidak berubah (append-only); status disimpan di tabel anomali/`violations`.
+- **Tindak lanjut anomali** (tombol "Tindak Lanjut" di dashboard dan halaman Log & Anomali): hanya **`validator` (Ka.KPLP), `admin_sipanda`, dan `super_admin`**; `petugas_p2u` dan `pimpinan` hanya melihat. Wajib mengisi **catatan** (minimal 10 karakter). Tercatat siapa (`handled_by`), kapan (`handled_at`), dan catatannya, serta masuk activity log. Anomali yang sudah ditindaklanjuti tidak bisa diubah; **buka kembali** hanya oleh `validator` dan `super_admin`. Otorisasi diperiksa **di dalam aksi** (bukan hanya menyembunyikan tombol). `phone_logs` tidak berubah (append-only); status disimpan di tabel anomali/`violations`.
 - ✅ Tombol tidak tampil dan aksi ditolak (403) untuk `petugas_p2u` dan `pimpinan`; tindak lanjut tanpa catatan ditolak; tes otomatis untuk semua role. Angka "kasus" pada judul daftar sama dengan angka KPI "Anomali Terbuka".
 
 ### M6 — Dashboard
@@ -385,7 +387,7 @@ Saat QR dipindai di layar scan:
 - ✅ Restore dari backup terbukti berhasil dan didokumentasikan.
 
 ### M10 — Status Sistem & Diagnosa
-- Halaman **"Status Sistem"** (role `admin_spion`, `super_admin`) dengan indikator hijau/kuning/merah dan kalimat awam: database sehat, backup terakhir berhasil (kapan), ruang disk, versi aplikasi, waktu server.
+- Halaman **"Status Sistem"** (role `admin_sipanda`, `super_admin`) dengan indikator hijau/kuning/merah dan kalimat awam: database sehat, backup terakhir berhasil (kapan), ruang disk, versi aplikasi, waktu server.
 - Tombol **Buat Backup Sekarang** dan **Unduh Backup**, plus petunjuk memulihkan.
 - Tombol **Kirim Diagnosa**: membuat berkas ZIP berisi log kesalahan dan info sistem **tanpa data pegawai, HP, atau password**, siap dikirim lewat WhatsApp/email.
 - Peringatan otomatis di dashboard bila backup gagal > 24 jam atau disk hampir penuh.
@@ -420,7 +422,7 @@ Saat QR dipindai di layar scan:
 | Pegawai menolak | Sosialisasi, SOP jelas, tekankan tujuan administratif (bukan penyadapan) |
 | Kebocoran data pribadi | Role ketat, data minimal, IMEI opsional, audit log, backup terenkripsi |
 | Pemasangan gagal di PC klien (antivirus, versi Windows, hak akses, port bentrok) | Pemeriksa prasyarat `--cek`, pemasang offline, log berbahasa awam, uji di VM Windows 10/11, panduan SmartScreen/antivirus |
-| Tidak ada pendampingan jarak jauh saat masalah | Pintasan "Perbaiki SPION", "Kirim Diagnosa", Status Sistem, panduan bergambar, video pendek |
+| Tidak ada pendampingan jarak jauh saat masalah | Pintasan "Perbaiki SIPANDA", "Kirim Diagnosa", Status Sistem, panduan bergambar, video pendek |
 
 ---
 
@@ -443,7 +445,7 @@ Saat QR dipindai di layar scan:
 **Dikerjakan dalam dua tahap:** **0a** = tugas 1, 6, dan 7 (proyek, konfigurasi, dokumen `docs/`, git); **0b** = tugas 2, 4, 5, lalu 3 (pemasang, `--cek`, catatan teknis, Docker). **Berhenti dan lapor setelah 0a** agar PM bisa meninjau sebelum 0b.
 **Tugas:**
 1. Buat proyek Laravel 11 (SQLite WAL default, MySQL opsional lewat `.env`, kode netral database); semua konfigurasi lewat `.env`; zona waktu `Asia/Jakarta`, locale `id`; instal paket Bagian 3.1; struktur folder (`deploy/windows/`, `deploy/docker/`, `docs/`); `README.md`.
-2. **Kerangka pemasang Windows (walking skeleton):** pemasang `.exe` offline yang memasang aplikasi kosong (halaman "SPION berjalan" + login) sebagai Windows Service, mulai otomatis, membuka firewall, membuat pintasan. Tulis skrip build dan cara menjalankannya.
+2. **Kerangka pemasang Windows (walking skeleton):** pemasang `.exe` offline yang memasang aplikasi kosong (halaman "SIPANDA berjalan" + login) sebagai Windows Service, mulai otomatis, membuka firewall, membuat pintasan. Tulis skrip build dan cara menjalankannya.
 3. `docker-compose.yml` sebagai Jalur D (cadangan).
 4. Mode `--cek` pada pemasang: **pemeriksa prasyarat** (versi Windows, 64-bit, hak admin, ruang disk, RAM, port, runtime) yang bisa dijalankan klien tanpa memasang dan menghasilkan laporan teks.
 5. Catat keputusan teknis yang perlu diverifikasi beserta alasannya: versi Windows minimum yang didukung build PHP pilihan, kebutuhan Visual C++ Redistributable (dibundel offline), pilihan web server dan pembungkus layanan.
@@ -458,12 +460,12 @@ Saat QR dipindai di layar scan:
 **Selesai jika:** AC M1 terpenuhi dan ada tes otomatis untuk hak akses.
 
 ### Sprint 1.1 — Perbaikan hasil tinjauan PM (wajib sebelum Sprint 2)
-**Tugas:** (A) verifikasi dan laporkan: web server yang benar-benar dibundel (Caddy atau `artisan serve`), build PHP (ZTS atau NTS), kerahasiaan kata sandi admin di log pemasang, perilaku seeder di lingkungan production, dukungan login dengan username; (B) perbaiki: hapus fitur hapus-akun-sendiri, verifikasi email, dan lupa-kata-sandi lewat email; hapus rute `/register`; halaman Status Sistem dapat diakses `admin_spion` dan `super_admin`; tambahkan **Kelola Pengguna** (Bagian M1); pengecualian `.gitignore` untuk `database/templates/*.xlsx` dan `tests/Fixtures/**`; ubah status keputusan D-009 s.d. D-015 menjadi "Diusulkan" sampai PM menyetujui.
+**Tugas:** (A) verifikasi dan laporkan: web server yang benar-benar dibundel (Caddy atau `artisan serve`), build PHP (ZTS atau NTS), kerahasiaan kata sandi admin di log pemasang, perilaku seeder di lingkungan production, dukungan login dengan username; (B) perbaiki: hapus fitur hapus-akun-sendiri, verifikasi email, dan lupa-kata-sandi lewat email; hapus rute `/register`; halaman Status Sistem dapat diakses `admin_sipanda` dan `super_admin`; tambahkan **Kelola Pengguna** (Bagian M1); pengecualian `.gitignore` untuk `database/templates/*.xlsx` dan `tests/Fixtures/**`; ubah status keputusan D-009 s.d. D-015 menjadi "Diusulkan" sampai PM menyetujui.
 **Selesai jika:** semua tes lulus, laporan verifikasi lengkap, `docs/` diperbarui, dan laporan verifikasi bagian A diterima PM. Uji VM Windows bersih dilakukan user **setelah Sprint 1.2**.
 
 ### Sprint 1.2 — Web server produksi & penguatan pemasang (wajib sebelum Sprint 2)
 **Keputusan PM (D-016):** ganti `artisan serve` (satu utas di Windows) dengan **Apache httpd 2.4 + mod_php** memakai PHP 8.3 ZTS yang sudah dibundel.
-**Tugas:** bundel Apache (catat sumber, versi, SHA-256, dan periksa lisensi redistribusi); konfigurasi DocumentRoot `public/`, port dari `port.txt`, `mod_rewrite`, blokir akses di luar `public/`, log ke folder data; pasang sebagai Windows Service dengan mulai otomatis dan pemulihan otomatis; `php.ini` produksi; pastikan Task Scheduler `schedule:run` tiap menit dan backup harian terpasang; pensiunkan `spion-service.exe` bila tidak dipakai lagi; **kata sandi admin tidak boleh lewat argumen baris perintah** (berkas sementara ber-ACL ketat yang dihapus pada semua jalur); uji konkurensi (permintaan lambat tidak boleh menahan `/login` dan `/up`); pastikan log aktivitas tidak menyimpan kata sandi sementara maupun hash-nya.
+**Tugas:** bundel Apache (catat sumber, versi, SHA-256, dan periksa lisensi redistribusi); konfigurasi DocumentRoot `public/`, port dari `port.txt`, `mod_rewrite`, blokir akses di luar `public/`, log ke folder data; pasang sebagai Windows Service dengan mulai otomatis dan pemulihan otomatis; `php.ini` produksi; pastikan Task Scheduler `schedule:run` tiap menit dan backup harian terpasang; pensiunkan `sipanda-service.exe` bila tidak dipakai lagi; **kata sandi admin tidak boleh lewat argumen baris perintah** (berkas sementara ber-ACL ketat yang dihapus pada semua jalur); uji konkurensi (permintaan lambat tidak boleh menahan `/login` dan `/up`); pastikan log aktivitas tidak menyimpan kata sandi sementara maupun hash-nya.
 **Selesai jika:** semua tes lulus, hasil ukur konkurensi dilaporkan, pemasang yang dijalankan dengan `/LOG` terbukti tidak memuat kata sandi, `DECISIONS.md` memuat D-016, dan paket bukti tinjauan dikirim ke PM.
 
 ### Sprint 1.3 — Penguatan runtime & rantai pasok pemasang (wajib sebelum Sprint 2)
@@ -492,7 +494,7 @@ Saat QR dipindai di layar scan:
 **Selesai jika:** AC M9 dan M10 terpenuhi (dan M8 bila masuk scope); restore terbukti berhasil pada Windows bersih.
 
 ### Sprint 7 — Hardening & paket serah terima
-**Tugas:** tinjauan keamanan; uji beban dan konkurensi (SQLite WAL); perbaiki UX berdasarkan UAT; **sempurnakan pemasang** (pembaruan di tempat + rollback, pemulihan dari backup, uninstall yang aman bagi data, pintasan "Perbaiki SPION" dan "Kirim Diagnosa"); seeder produksi (tanpa data dummy); panduan bergambar singkat dan naskah video pendek; `TROUBLESHOOTING`; draft BAST; semuanya sesuai Bagian 9A.
+**Tugas:** tinjauan keamanan; uji beban dan konkurensi (SQLite WAL); perbaiki UX berdasarkan UAT; **sempurnakan pemasang** (pembaruan di tempat + rollback, pemulihan dari backup, uninstall yang aman bagi data, pintasan "Perbaiki SIPANDA" dan "Kirim Diagnosa"); seeder produksi (tanpa data dummy); panduan bergambar singkat dan naskah video pendek; `TROUBLESHOOTING`; draft BAST; semuanya sesuai Bagian 9A.
 **Selesai jika:** semua AC terpenuhi, UAT lulus, dan **seluruh Acceptance Criteria Bagian 9A.10 terpenuhi (diuji user di VM Windows bersih)**.
 
 **Skenario UAT minimal:** (1) daftar pegawai baru → daftar HP → setujui → cetak QR; (2) scan masuk, lalu scan keluar; (3) scan QR tak dikenal; (4) scan ganda; (5) HP tertinggal di dalam sampai tutup hari; (6) validasi harian oleh Ka.KPLP; (7) cetak laporan bulanan; (8) restore dari backup.
@@ -525,27 +527,27 @@ Saat QR dipindai di layar scan:
 
 ### 9A.3 Spesifikasi pemasang Windows (Jalur I)
 
-- **Satu berkas:** `SPION-Setup-vX.Y.Z.exe`, 64-bit, **berjalan sepenuhnya offline**. Semua komponen dibundel: aplikasi, PHP, web server, database SQLite, dan runtime yang dibutuhkan (mis. Visual C++ Redistributable bila build PHP memerlukannya; **verifikasi**).
+- **Satu berkas:** `SIPANDA-Setup-vX.Y.Z.exe`, 64-bit, **berjalan sepenuhnya offline**. Semua komponen dibundel: aplikasi, PHP, web server, database SQLite, dan runtime yang dibutuhkan (mis. Visual C++ Redistributable bila build PHP memerlukannya; **verifikasi**).
 - **Wizard maksimal 5 layar, Bahasa Indonesia:**
   1. Selamat datang + **pemeriksaan prasyarat otomatis** (versi Windows, 64-bit, hak administrator, ruang disk, port).
   2. Nama instansi + password admin awal (minimal 10 karakter, tampilkan kekuatan).
-  3. Folder data (default `C:\SPION-Data`) dan folder cadangan kedua (disarankan drive eksternal).
+  3. Folder data (default `C:\SIPANDA-Data`) dan folder cadangan kedua (disarankan drive eksternal).
   4. Ringkasan lalu **Pasang**.
   5. Selesai: tampilkan **alamat akses**, lalu buka browser.
 - **Layanan:** web server dan PHP berjalan sebagai **Windows Service**, mulai otomatis saat PC hidup, dan restart otomatis bila berhenti.
 - **Port:** default 80; bila terpakai, otomatis pilih port lain (mis. 8080) dan tampilkan.
 - **Firewall:** buat aturan masuk khusus profil jaringan Private/Domain untuk port tersebut.
 - **Tugas terjadwal:** `schedule:run` tiap menit dan backup harian.
-- **Pintasan desktop:** "Buka SPION", "Layar Scan", "Perbaiki SPION", "Kirim Diagnosa".
-- **Berkas `ALAMAT-SPION.txt`** di desktop: alamat untuk PC lain (`http://IP-SERVER:port`) dan cara memakainya.
+- **Pintasan desktop:** "Buka SIPANDA", "Layar Scan", "Perbaiki SIPANDA", "Kirim Diagnosa".
+- **Berkas `ALAMAT-SIPANDA.txt`** di desktop: alamat untuk PC lain (`http://IP-SERVER:port`) dan cara memakainya.
 - **Pembaruan:** menjalankan pemasang versi baru di atas yang lama → deteksi versi, **backup otomatis**, migrasi, data tidak tersentuh, **rollback otomatis** bila gagal.
 - **Uninstall:** tidak menghapus data kecuali dipilih eksplisit.
-- **Log pemasangan** di satu berkas (`C:\SPION-Data\logs\install.log`) dengan pesan galat berbahasa awam dan kode galat.
+- **Log pemasangan** di satu berkas (`C:\SIPANDA-Data\logs\install.log`) dengan pesan galat berbahasa awam dan kode galat.
 - **Peringatan keamanan Windows:** pemasang tanpa tanda tangan digital dapat memicu SmartScreen atau antivirus. Sertakan panduan bergambar "Informasi lebih lanjut → Tetap jalankan" dan **checksum SHA-256**. (Sertifikat tanda tangan digital berbayar, tidak ada di anggaran.)
 
 ### 9A.4 Pemulihan & diagnosa tanpa developer
 
-- **"Perbaiki SPION":** memeriksa layanan, memulai ulang, memeriksa port, ruang disk, **integritas database** (`PRAGMA integrity_check`), dan backup terakhir; hasil hijau/merah dengan kalimat awam dan kode galat.
+- **"Perbaiki SIPANDA":** memeriksa layanan, memulai ulang, memeriksa port, ruang disk, **integritas database** (`PRAGMA integrity_check`), dan backup terakhir; hasil hijau/merah dengan kalimat awam dan kode galat.
 - **"Kirim Diagnosa":** ZIP berisi log dan info sistem **tanpa data pegawai/HP/password**, dinamai otomatis agar mudah dikirim lewat WhatsApp/email.
 - **Backup:** harian otomatis ke folder data **dan** salinan ke folder kedua (drive eksternal bila terpasang); simpan 30 hari terakhir **[ASUMSI]**; data harus tetap utuh setelah listrik padam mendadak.
 - **Pemulihan:** lewat pemasang (mode "Pulihkan dari backup") atau halaman admin, dengan panduan bergambar.
@@ -612,7 +614,7 @@ Saat QR dipindai di layar scan:
 - ✅ Seluruh uji pada 9A.8 lulus dan dilaporkan user.
 - ✅ Seseorang non-teknis dapat memasang hanya dengan panduan bergambar.
 - ✅ Aplikasi tetap berjalan tanpa internet.
-- ✅ Tombol "Perbaiki SPION" dan "Kirim Diagnosa" bekerja; ZIP diagnosa tidak memuat data pribadi.
+- ✅ Tombol "Perbaiki SIPANDA" dan "Kirim Diagnosa" bekerja; ZIP diagnosa tidak memuat data pribadi.
 - ✅ Paket tidak memuat data asli maupun kredensial bawaan.
 
 ### 9A.11 Perawatan & kesepakatan (bukan tugas Gemini)
@@ -671,8 +673,8 @@ Pemilik proposal menyatakan perawatan menjadi tanggung jawabnya. **Perlu disepak
 ## 12. PROMPT PEMBUKA (kirim ke Gemini setelah menempel dokumen ini)
 
 ```
-Kamu adalah Lead Developer proyek SPION. Baca seluruh dokumen di atas dengan teliti.
-Konfirmasi pemahamanmu dalam maksimal 10 baris: (1) apa itu SPION, (2) apa yang BUKAN SPION,
+Kamu adalah Lead Developer proyek SIPANDA. Baca seluruh dokumen di atas dengan teliti.
+Konfirmasi pemahamanmu dalam maksimal 10 baris: (1) apa itu SIPANDA, (2) apa yang BUKAN SIPANDA,
 (3) stack yang dipakai, (4) alur scan inti. Lalu ajukan maksimal 3 pertanyaan klarifikasi jika ada.
 Setelah itu tunggu instruksi "Kerjakan Sprint N". Jangan menulis kode sebelum diminta.
 ```

@@ -165,7 +165,7 @@
 
     <!-- JUDUL NASKAH DINAS -->
     <div class="doc-title">
-        <h2>LAPORAN PENGAWASAN KELUAR-MASUK HANDPHONE PEGAWAI (SPION)</h2>
+        <h2>LAPORAN PENGAWASAN KELUAR-MASUK HANDPHONE PEGAWAI (SIPANDA)</h2>
         <p>
             <strong>{{ strtoupper($type_name) }}</strong> &bull; 
             Periode: <strong>{{ $period_label }}</strong> &bull; 
@@ -299,7 +299,7 @@
 
     <!-- CATATAN KAKI -->
     <div class="footer-note">
-        Dokumen ini diterbitkan secara otomatis oleh Sistem Pengawasan Internal Handphone (SPION) &bull; Dicetak: {{ $printed_at }} &bull; Oleh: {{ $printed_by }}
+        Dokumen ini diterbitkan secara otomatis oleh SIPANDA &bull; Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --> &bull; Dicetak: {{ $printed_at }} &bull; Oleh: {{ $printed_by }}
     </div>
 
 </body>

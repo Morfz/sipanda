@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ $title ?? config('app.name', 'SPION') }} — Lapas Narkotika Kelas IIA Cirebon</title>
+        <title>{{ $title ?? config('app.name', 'SIPANDA') }} — Lapas Narkotika Kelas IIA Cirebon</title>
 
         <!-- Offline Native System Fonts -->
         <style>
@@ -25,7 +25,7 @@
         $role = $user?->roles->first()?->name;
         $roleLabels = [
             'super_admin' => ['label' => 'Super Admin', 'class' => 'bg-rose-500/10 text-rose-300 border-rose-500/30'],
-            'admin_spion' => ['label' => 'Admin SPION', 'class' => 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'],
+            'admin_spion' => ['label' => 'Admin SIPANDA', 'class' => 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'],
             'petugas_p2u' => ['label' => 'Petugas P2U', 'class' => 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'],
             'validator'   => ['label' => 'Validator (Ka.KPLP)', 'class' => 'bg-amber-500/10 text-amber-300 border-amber-500/30'],
             'pimpinan'    => ['label' => 'Pimpinan (Kalapas)', 'class' => 'bg-purple-500/10 text-purple-300 border-purple-500/30'],
@@ -54,8 +54,8 @@
                             S
                         </div>
                         <div>
-                            <span class="text-lg font-black tracking-tight text-white block leading-none">SPION</span>
-                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mt-1">Lapas Narkotika Cirebon</span>
+                            <span class="text-lg font-black tracking-tight text-white block leading-none">SIPANDA</span>
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mt-1">Lapas Narkotika Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></span>
                         </div>
                     </a>
                 </div>
@@ -144,7 +144,7 @@
                         @elseif(isset($title))
                             <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight truncate">{{ $title }}</h1>
                         @else
-                            <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight">SPION</h1>
+                            <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight">SIPANDA</h1>
                         @endisset
                     </div>
 

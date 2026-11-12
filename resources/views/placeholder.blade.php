@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h1 class="text-xl font-bold text-slate-900 tracking-tight">{{ $title ?? 'Modul SPION' }}</h1>
-            <p class="text-xs text-slate-500 mt-0.5">{{ $subtitle ?? 'Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon' }}</p>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">{{ $title ?? 'Modul SIPANDA' }}</h1>
+            <p class="text-xs text-slate-500 mt-0.5">{{ $subtitle ?? 'Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon' }}<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></p>
         </div>
     </x-slot>
 
@@ -12,7 +12,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
             </svg>
         </div>
-        <h2 class="text-lg font-bold text-slate-900">{{ $title ?? 'Modul SPION' }}</h2>
+        <h2 class="text-lg font-bold text-slate-900">{{ $title ?? 'Modul SIPANDA' }}</h2>
         <p class="text-sm text-slate-500 mt-2 max-w-md mx-auto">
             Akses rute ini berhasil diverifikasi dengan role <strong>{{ Auth::user()->roles->first()?->name }}</strong>. Fitur operasional modul ini akan diimplementasikan pada sprint terkait berikutnya.
         </p>

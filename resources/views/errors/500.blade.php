@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>500 Terjadi Kendala Sistem - SPION Lapas Cirebon</title>
+    <title>500 Terjadi Kendala Sistem - SIPANDA Lapas Cirebon</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 antialiased">
@@ -15,8 +15,8 @@
                     S
                 </div>
                 <div>
-                    <h2 class="text-xs font-bold text-white tracking-wide uppercase">SPION LAPAS CIREBON</h2>
-                    <p class="text-[10px] text-blue-300">Pengawasan Operasional Handphone</p>
+                    <h2 class="text-xs font-bold text-white tracking-wide uppercase">SIPANDA LAPAS CIREBON</h2>
+                    <p class="text-[10px] text-blue-300">Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></p>
                 </div>
             </div>
             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-900/80 text-rose-200 border border-rose-700/50">
@@ -52,13 +52,13 @@
 
                 <a href="/" 
                    class="block w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm rounded-xl transition border border-slate-700">
-                    Kembali ke Beranda SPION
+                    Kembali ke Beranda SIPANDA
                 </a>
             </div>
 
             <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-400">
-                Sistem Pengawasan Izin Operasional Handphone (SPION)<br>
-                Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+                SIPANDA &bull; Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --><br>
+                Kementerian Imigrasi dan Pemasyarakatan RI
             </div>
         </div>
     </div>

@@ -202,8 +202,8 @@
 
     <!-- Bagian Grafik (Pulau JS Terisolasi / Non-Livewire, Data dari GET /dashboard/charts-data) -->
     <div wire:ignore
-         wire:key="spion-dashboard-charts-island"
-         x-data="spionDashboardCharts()"
+         wire:key="sipanda-dashboard-charts-island"
+         x-data="sipandaDashboardCharts()"
          class="space-y-6">
 
         <!-- Indikator Galat Global dengan Tombol Coba Lagi -->

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Cetak Massal Stiker QR SPION - Lapas Cirebon</title>
+    <title>Cetak Massal Stiker QR SIPANDA - Lapas Cirebon</title>
     <style>
         @page {
             size: a4 portrait;
@@ -204,7 +204,7 @@
                             <table class="header-table">
                                 <tr>
                                     <td>
-                                        <div class="title-main">SPION &bull; TANDA IZIN HP</div>
+                                        <div class="title-main">SIPANDA &bull; TANDA IZIN BAWA HP</div>
                                         <div class="title-sub">LAPAS NARKOTIKA KELAS IIA CIREBON</div>
                                     </td>
                                     <td style="text-align: right; width: 12mm;">

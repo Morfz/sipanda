@@ -46,7 +46,7 @@ class EmployeeController extends Controller
     {
         return Excel::download(
             new EmployeeTemplateExport,
-            'Template_Import_Pegawai_SPION.xlsx'
+            'Template_Import_Pegawai_SIPANDA.xlsx'
         );
     }
 }

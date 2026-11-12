@@ -50,6 +50,6 @@ class PhoneController extends Controller
 
         $pdf = $qrService->generateMassStickersPdf($phones);
 
-        return $pdf->stream('Stiker_QR_Massal_SPION_A4.pdf');
+        return $pdf->stream('Stiker_QR_Massal_SIPANDA_A4.pdf');
     }
 }

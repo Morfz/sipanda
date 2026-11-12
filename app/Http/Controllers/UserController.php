@@ -79,7 +79,7 @@ class UserController extends Controller
         $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         if (! $isSuperAdmin && $request->input('role') === UserRole::SUPER_ADMIN->value) {
-            abort(403, 'Admin SPION tidak memiliki izin untuk membuat akun Super Administrator.');
+            abort(403, 'Admin SIPANDA tidak memiliki izin untuk membuat akun Super Administrator.');
         }
 
         // Cek pencadangan identitas oleh akun terarsip (B.5)
@@ -147,7 +147,7 @@ class UserController extends Controller
         $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
-            abort(403, 'Admin SPION tidak memiliki izin untuk mengedit akun Super Administrator.');
+            abort(403, 'Admin SIPANDA tidak memiliki izin untuk mengedit akun Super Administrator.');
         }
 
         $roles = collect(UserRole::allowedCases())->filter(function ($role) use ($isSuperAdmin) {
@@ -166,11 +166,11 @@ class UserController extends Controller
         $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
-            abort(403, 'Admin SPION tidak memiliki izin untuk mengedit akun Super Administrator.');
+            abort(403, 'Admin SIPANDA tidak memiliki izin untuk mengedit akun Super Administrator.');
         }
 
         if (! $isSuperAdmin && $request->input('role') === UserRole::SUPER_ADMIN->value) {
-            abort(403, 'Admin SPION tidak memiliki izin untuk menetapkan peran Super Administrator.');
+            abort(403, 'Admin SIPANDA tidak memiliki izin untuk menetapkan peran Super Administrator.');
         }
 
         // Cek pencadangan identitas oleh akun terarsip (B.5)
@@ -236,7 +236,7 @@ class UserController extends Controller
         $isSuperAdmin = $request->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
-            abort(403, 'Admin SPION tidak memiliki izin untuk menonaktifkan akun Super Administrator.');
+            abort(403, 'Admin SIPANDA tidak memiliki izin untuk menonaktifkan akun Super Administrator.');
         }
 
         $user->is_active = ! $user->is_active;
@@ -273,7 +273,7 @@ class UserController extends Controller
         $isSuperAdmin = $request->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
         if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
-            abort(403, 'Admin SPION tidak memiliki izin untuk mereset kata sandi akun Super Administrator.');
+            abort(403, 'Admin SIPANDA tidak memiliki izin untuk mereset kata sandi akun Super Administrator.');
         }
 
         $request->validate([
@@ -282,7 +282,7 @@ class UserController extends Controller
 
         $tempPassword = $request->filled('temporary_password') 
             ? $request->input('temporary_password') 
-            : 'SPION-' . strtoupper(Str::random(6)) . '1!';
+            : 'SIPANDA-' . strtoupper(Str::random(6)) . '1!';
 
         $user->update([
             'password' => Hash::make($tempPassword),

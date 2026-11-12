@@ -1,4 +1,22 @@
 <x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-bold text-slate-900 tracking-tight">Kelola Pengguna Sistem</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Manajemen akun petugas, wewenang peran, arsip, dan reset kata sandi (M1 & R2)</p>
+            </div>
+            <div>
+                <a href="{{ route('users.create') }}" 
+                   class="inline-flex items-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+                    <svg class="w-4 h-4 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Tambah Pengguna Baru
+                </a>
+            </div>
+        </div>
+    </x-slot>
+
     <div x-data="{ 
         showDeleteModal: false, 
         deleteUrl: '', 
@@ -6,23 +24,6 @@
         userRole: '', 
         hasHistory: false 
     }">
-        <x-slot name="header">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">Kelola Pengguna Sistem</h1>
-                    <p class="text-xs text-slate-500 mt-0.5">Manajemen akun petugas, wewenang peran, arsip, dan reset kata sandi (M1 & R2)</p>
-                </div>
-                <div>
-                    <a href="{{ route('users.create') }}" 
-                       class="inline-flex items-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
-                        <svg class="w-4 h-4 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                        </svg>
-                        Tambah Pengguna Baru
-                    </a>
-                </div>
-            </div>
-        </x-slot>
 
         <!-- Flash Status / Alert -->
         @if (session('status'))
@@ -334,7 +335,7 @@
                                 </svg>
                                 Tindakan: AKUN AKAN DIARSIPKAN (Soft Delete)
                             </div>
-                            Akun ini memiliki riwayat data operasional (pemindaian di pos P2U, validasi harian, persetujuan HP, atau pencatatan aktivitas). Sesuai standar audit SPION, akun ini akan <strong>dinonaktifkan dan diarsipkan</strong> agar integritas jejak audit dan log transaksi tetap utuh. Seluruh sesi login akun akan segera diakhiri.
+                            Akun ini memiliki riwayat data operasional (pemindaian di pos P2U, validasi harian, persetujuan HP, atau pencatatan aktivitas). Sesuai standar audit SIPANDA, akun ini akan <strong>dinonaktifkan dan diarsipkan</strong> agar integritas jejak audit dan log transaksi tetap utuh. Seluruh sesi login akun akan segera diakhiri.
                         </div>
                     </template>
                     <template x-if="!hasHistory">
@@ -345,7 +346,7 @@
                                 </svg>
                                 Tindakan: AKUN AKAN DIHAPUS PERMANEN
                             </div>
-                            Akun ini <strong>belum memiliki riwayat operasional apa pun</strong> pada sistem SPION. Akun akan <strong>dihapus secara permanen</strong> dari basis data. Seluruh sesi login akun ini akan segera diakhiri.
+                            Akun ini <strong>belum memiliki riwayat operasional apa pun</strong> pada sistem SIPANDA. Akun akan <strong>dihapus secara permanen</strong> dari basis data. Seluruh sesi login akun ini akan segera diakhiri.
                         </div>
                     </template>
                 </div>

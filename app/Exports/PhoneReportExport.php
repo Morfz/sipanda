@@ -114,7 +114,7 @@ class PhoneReportExport extends ExplicitStringValueBinder implements FromCollect
 
                 // Judul dan Header Dokumen
                 $sheet->setCellValue('A1', strtoupper($inst['name']));
-                $sheet->setCellValue('A2', 'LAPORAN PENGAWASAN KELUAR-MASUK HANDPHONE PEGAWAI (SPION)');
+                $sheet->setCellValue('A2', 'LAPORAN PENGAWASAN KELUAR-MASUK HANDPHONE PEGAWAI (SIPANDA)');
                 $sheet->setCellValue('A3', "Jenis: {$this->reportData['type_name']} | Periode: {$this->reportData['period_label']} | Pos: {$inst['post_name']}");
                 $sheet->setCellValue('A4', "Dicetak: {$this->reportData['printed_at']} | Oleh: {$this->reportData['printed_by']}");
 

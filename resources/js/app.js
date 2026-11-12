@@ -3,12 +3,12 @@ import Chart from 'chart.js/auto';
 
 window.Chart = Chart;
 
-// Daftarkan komponen Alpine untuk grafik dashboard SPION (Pulau JS Terisolasi / Non-Livewire)
-const registerSpionComponents = () => {
-    if (typeof window.Alpine !== 'undefined' && !window.spionChartsRegistered) {
-        window.spionChartsRegistered = true;
+// Daftarkan komponen Alpine untuk grafik dashboard SIPANDA (Pulau JS Terisolasi / Non-Livewire)
+const registerSipandaComponents = () => {
+    if (typeof window.Alpine !== 'undefined' && !window.sipandaChartsRegistered) {
+        window.sipandaChartsRegistered = true;
 
-        window.Alpine.data('spionDashboardCharts', () => {
+        const chartsData = () => {
             // Variabel Chart.js disimpan di tingkat closure (NON-REAKTIF),
             // TIDAK pernah disimpan di 'this' agar tidak dibungkus oleh ES6 Reactive Proxy Alpine.js!
             let trendChartInstance = null;
@@ -284,11 +284,14 @@ const registerSpionComponents = () => {
                     });
                 }
             };
-        });
+        };
+
+        window.Alpine.data('sipandaDashboardCharts', chartsData);
+        window.Alpine.data('spionDashboardCharts', chartsData); // Kompatibilitas alias
     }
 };
 
-document.addEventListener('alpine:init', registerSpionComponents);
+document.addEventListener('alpine:init', registerSipandaComponents);
 if (typeof window.Alpine !== 'undefined') {
-    registerSpionComponents();
+    registerSipandaComponents();
 }

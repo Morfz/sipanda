@@ -3,7 +3,7 @@
         <div class="flex items-center justify-between">
             <div>
                 <h1 class="text-xl font-bold text-slate-900 tracking-tight">Tambah Pengguna Baru</h1>
-                <p class="text-xs text-slate-500 mt-0.5">Daftarkan akun petugas baru untuk sistem SPION</p>
+                <p class="text-xs text-slate-500 mt-0.5">Daftarkan akun petugas baru untuk sistem SIPANDA</p>
             </div>
             <div>
                 <a href="{{ route('users.index') }}" 
@@ -44,7 +44,7 @@
                        name="email" 
                        value="{{ old('email') }}" 
                        required 
-                       placeholder="nama@spion.local"
+                       placeholder="nama@sipanda.local"
                        class="w-full text-sm rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-800 placeholder-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition shadow-sm @error('email') border-rose-500 @enderror">
                 <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
             </div>
