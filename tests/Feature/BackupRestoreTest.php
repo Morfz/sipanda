@@ -12,8 +12,8 @@ beforeEach(function () {
     $this->backupService = app(BackupService::class);
 });
 
-test('perintah artisan spion:backup menghasilkan arsip ZIP lengkap dengan metadata dan database', function () {
-    $this->artisan('spion:backup')
+test('perintah artisan sipanda:backup menghasilkan arsip ZIP lengkap dengan metadata dan database', function () {
+    $this->artisan('sipanda:backup')
         ->assertSuccessful();
 
     $backups = $this->backupService->getBackups();
@@ -31,14 +31,14 @@ test('perintah artisan spion:backup menghasilkan arsip ZIP lengkap dengan metada
     
     $metaJson = $zip->getFromName('metadata.json');
     $meta = json_decode($metaJson, true);
-    expect($meta['app_name'])->toBe('SPION');
+    expect($meta['app_name'])->toBe('SIPANDA');
     expect($meta['institution'])->toBe(Setting::institutionName());
     expect($meta['stats'])->toHaveKeys(['employees_count', 'phones_count', 'phone_logs_count']);
 
     $zip->close();
 });
 
-test('perintah artisan spion:restore berhasil memulihkan database secara utuh', function () {
+test('perintah artisan sipanda:restore berhasil memulihkan database secara utuh', function () {
     // 1. Buat pegawai unik sebelum backup
     $employee = Employee::create([
         'full_name' => 'Pegawai Uji Backup Terverifikasi',
@@ -57,8 +57,8 @@ test('perintah artisan spion:restore berhasil memulihkan database secara utuh', 
     $employee->forceDelete();
     expect(Employee::where('nip', '199501012020011999')->exists())->toBeFalse();
 
-    // 4. Jalankan restore
-    $code = $this->artisan('spion:restore', [
+    // 4. Jalankan restore dengan perintah sipanda:restore
+    $code = $this->artisan('sipanda:restore', [
         'file' => $backupPath,
         '--force' => true,
     ])->run();

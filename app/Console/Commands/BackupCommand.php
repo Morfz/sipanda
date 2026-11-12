@@ -13,21 +13,23 @@ class BackupCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'spion:backup {--name= : Nama kustom untuk berkas cadangan ZIP}';
+    protected $signature = 'sipanda:backup {--name= : Nama kustom untuk berkas cadangan ZIP}';
+
+    protected $aliases = ['spion:backup'];
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Jalankan pencadangan otomatis basis data SQLite dan berkas SPION';
+    protected $description = 'Jalankan pencadangan otomatis basis data SQLite dan berkas SIPANDA';
 
     /**
      * Execute the console command.
      */
     public function handle(BackupService $backupService): int
     {
-        $this->info('Memulai proses pencadangan data SPION Lapas Narkotika Cirebon...');
+        $this->info('Memulai proses pencadangan data SIPANDA Lapas Narkotika Cirebon...');
 
         try {
             $customName = $this->option('name');

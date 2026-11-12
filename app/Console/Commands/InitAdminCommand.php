@@ -16,25 +16,27 @@ class InitAdminCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'spion:init-admin 
+    protected $signature = 'sipanda:init-admin 
                             {--password= : Kata sandi untuk super_admin}
                             {--password-file= : Berkas sementara yang memuat kata sandi super_admin}
                             {--institution= : Nama instansi Lapas}
-                            {--email=admin@spion.local : Email login super_admin}';
+                            {--email=admin@sipanda.local : Email login super_admin}';
+
+    protected $aliases = ['spion:init-admin'];
 
     /**
      * Deskripsi perintah konsol artisan.
      *
      * @var string
      */
-    protected $description = 'Inisialisasi basis data SPION, migrasi tabel, dan pembuatan akun super_admin awal';
+    protected $description = 'Inisialisasi basis data SIPANDA, migrasi tabel, dan pembuatan akun super_admin awal';
 
     /**
      * Jalankan perintah konsol artisan.
      */
     public function handle(): int
     {
-        $this->info('==> Memulai inisialisasi basis data SPION...');
+        $this->info('==> Memulai inisialisasi basis data SIPANDA...');
 
         // 1. Pastikan berkas SQLite ada jika menggunakan driver sqlite
         if (config('database.default') === 'sqlite') {
@@ -65,7 +67,7 @@ class InitAdminCommand extends Command
         );
 
         // 4. Buat / perbarui pengguna super_admin
-        $email = $this->option('email') ?: 'admin@spion.local';
+        $email = $this->option('email') ?: 'admin@sipanda.local';
         $password = null;
 
         if ($passFile = $this->option('password-file')) {
@@ -82,7 +84,7 @@ class InitAdminCommand extends Command
         }
 
         if (empty($password)) {
-            $password = $this->option('password') ?: 'AdminSPION2026!';
+            $password = $this->option('password') ?: 'AdminSIPANDA2026!';
         }
 
         $user = User::updateOrCreate(
@@ -106,10 +108,12 @@ class InitAdminCommand extends Command
             $envPath = base_path('.env');
             if (File::exists($envPath)) {
                 $envContent = File::get($envPath);
-                if (preg_match('/^SPION_INSTITUTION_NAME=.*$/m', $envContent)) {
-                    $envContent = preg_replace('/^SPION_INSTITUTION_NAME=.*$/m', 'SPION_INSTITUTION_NAME="' . addcslashes($institution, '"\\') . '"', $envContent);
+                if (preg_match('/^SIPANDA_INSTITUTION_NAME=.*$/m', $envContent)) {
+                    $envContent = preg_replace('/^SIPANDA_INSTITUTION_NAME=.*$/m', 'SIPANDA_INSTITUTION_NAME="' . addcslashes($institution, '"\\') . '"', $envContent);
+                } elseif (preg_match('/^SPION_INSTITUTION_NAME=.*$/m', $envContent)) {
+                    $envContent = preg_replace('/^SPION_INSTITUTION_NAME=.*$/m', 'SIPANDA_INSTITUTION_NAME="' . addcslashes($institution, '"\\') . '"', $envContent);
                 } else {
-                    $envContent .= PHP_EOL . 'SPION_INSTITUTION_NAME="' . addcslashes($institution, '"\\') . '"';
+                    $envContent .= PHP_EOL . 'SIPANDA_INSTITUTION_NAME="' . addcslashes($institution, '"\\') . '"';
                 }
                 File::put($envPath, $envContent);
             }

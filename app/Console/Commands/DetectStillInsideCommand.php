@@ -16,7 +16,9 @@ class DetectStillInsideCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'spion:detect-still-inside';
+    protected $signature = 'sipanda:detect-still-inside';
+
+    protected $aliases = ['spion:detect-still-inside'];
 
     /**
      * Deskripsi perintah konsol artisan.

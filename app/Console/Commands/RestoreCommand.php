@@ -14,14 +14,16 @@ class RestoreCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'spion:restore {file? : Path atau nama berkas cadangan ZIP} {--force : Lewati konfirmasi interaktif}';
+    protected $signature = 'sipanda:restore {file? : Path atau nama berkas cadangan ZIP} {--force : Lewati konfirmasi interaktif}';
+
+    protected $aliases = ['spion:restore'];
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Pulihkan basis data SQLite dan berkas sistem SPION dari berkas cadangan ZIP';
+    protected $description = 'Pulihkan basis data SQLite dan berkas sistem SIPANDA dari berkas cadangan ZIP';
 
     /**
      * Execute the console command.
@@ -29,7 +31,7 @@ class RestoreCommand extends Command
     public function handle(BackupService $backupService): int
     {
         $this->warn('===========================================================');
-        $this->warn(' PERINGATAN: PROSES PEMULIHAN BASIS DATA SPION (RESTORE)');
+        $this->warn(' PERINGATAN: PROSES PEMULIHAN BASIS DATA SIPANDA (RESTORE)');
         $this->warn(' Tindakan ini akan menimpa basis data saat ini dengan salinan');
         $this->warn(' dari berkas cadangan yang dipilih.');
         $this->warn('===========================================================');

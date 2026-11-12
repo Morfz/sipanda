@@ -13,7 +13,9 @@ class MigratePhotosCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'spion:migrate-photos {--dry-run : Jalankan simulasi tanpa memindahkan berkas fisik}';
+    protected $signature = 'sipanda:migrate-photos {--dry-run : Jalankan simulasi tanpa memindahkan berkas fisik}';
+
+    protected $aliases = ['spion:migrate-photos'];
 
     /**
      * Deskripsi perintah artisan.
@@ -30,7 +32,7 @@ class MigratePhotosCommand extends Command
         $isDryRun = $this->option('dry-run');
 
         $this->info('================================================================================');
-        $this->info('      MIGRASI BERKAS FOTO PEGAWAI KE PENYIMPANAN PRIVATE SPION                  ');
+        $this->info('      MIGRASI BERKAS FOTO PEGAWAI KE PENYIMPANAN PRIVATE SIPANDA                ');
         $this->info('         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                     ');
         $this->info('================================================================================');
 

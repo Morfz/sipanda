@@ -13,14 +13,16 @@ class DeactivatePegawaiAccountsCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'spion:deactivate-pegawai-accounts {--dry-run : Jalankan simulasi tanpa mengubah status data di database}';
+    protected $signature = 'sipanda:deactivate-pegawai-accounts {--dry-run : Jalankan simulasi tanpa mengubah status data di database}';
+
+    protected $aliases = ['spion:deactivate-pegawai-accounts'];
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Nonaktifkan seluruh akun pengguna ber-role pegawai untuk kepatuhan MVP SPION';
+    protected $description = 'Nonaktifkan seluruh akun pengguna ber-role pegawai untuk kepatuhan MVP SIPANDA';
 
     /**
      * Execute the console command.

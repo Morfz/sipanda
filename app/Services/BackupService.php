@@ -40,7 +40,7 @@ class BackupService
     public function createBackup(?string $customName = null): array
     {
         $timestamp = now()->format('Y-m-d_His');
-        $filename = $customName ?: "spion-backup-{$timestamp}.zip";
+        $filename = $customName ?: "sipanda-backup-{$timestamp}.zip";
         $zipPath = $this->backupDir . DIRECTORY_SEPARATOR . $filename;
 
         $tempFolder = storage_path('app/backup-temp-' . uniqid());
@@ -104,7 +104,7 @@ class BackupService
 
             // Buat metadata cadangan
             $metadata = [
-                'app_name' => 'SPION',
+                'app_name' => 'SIPANDA',
                 'app_version' => Setting::get('app_version', '1.0.0'),
                 'institution' => Setting::institutionName(),
                 'created_at' => now()->toIso8601String(),
@@ -175,7 +175,7 @@ class BackupService
                     'size' => $fileSize,
                     'driver' => $dbDriver,
                 ])
-                ->log("Cadangan data SPION berhasil dibuat: {$filename} (" . $this->formatBytes($fileSize) . ')');
+                ->log("Cadangan data SIPANDA berhasil dibuat: {$filename} (" . $this->formatBytes($fileSize) . ')');
 
             // Terapkan retensi: hapus cadangan lama melebihi 10 berkas terakhir
             $this->enforceRetention(10);
@@ -200,7 +200,7 @@ class BackupService
             activity('system')
                 ->causedBy(auth()->user())
                 ->withProperties(['error' => $e->getMessage()])
-                ->log("Kegagalan pembuatan cadangan data SPION: " . $e->getMessage());
+                ->log("Kegagalan pembuatan cadangan data SIPANDA: " . $e->getMessage());
 
             throw $e;
         }
@@ -354,11 +354,11 @@ class BackupService
             activity('system')
                 ->causedBy(auth()->user())
                 ->withProperties(['backup_restored' => $backupName])
-                ->log("Basis data SPION berhasil dipulihkan dari cadangan: {$backupName}");
+                ->log("Basis data SIPANDA berhasil dipulihkan dari cadangan: {$backupName}");
 
             return [
                 'status' => 'success',
-                'message' => 'Basis data dan berkas SPION berhasil dipulihkan secara utuh.',
+                'message' => 'Basis data dan berkas SIPANDA berhasil dipulihkan secara utuh.',
                 'backup_name' => $backupName,
             ];
         } catch (Exception $e) {
@@ -369,7 +369,7 @@ class BackupService
             activity('system')
                 ->causedBy(auth()->user())
                 ->withProperties(['error' => $e->getMessage()])
-                ->log("Kegagalan pemulihan cadangan data SPION: " . $e->getMessage());
+                ->log("Kegagalan pemulihan cadangan data SIPANDA: " . $e->getMessage());
 
             throw $e;
         }
@@ -382,7 +382,7 @@ class BackupService
     public function createDiagnosticZip(): string
     {
         $timestamp = now()->format('Y-m-d_His');
-        $zipFilename = "diagnosa-SPION-{$timestamp}.zip";
+        $zipFilename = "diagnosa-SIPANDA-{$timestamp}.zip";
         $zipPath = $this->diagnosticDir . DIRECTORY_SEPARATOR . $zipFilename;
 
         $tempFolder = storage_path('app/diag-temp-' . uniqid());
@@ -411,13 +411,13 @@ class BackupService
 
             $systemInfoContent = implode("\n", [
                 "===========================================================",
-                " LAPORAN DIAGNOSA MANDIRI SISTEM SPION (M10)",
+                " LAPORAN DIAGNOSA MANDIRI SISTEM SIPANDA (M10)",
                 " Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon",
                 " Waktu Pembuatan: " . now()->translatedFormat('l, d F Y H:i:s') . ' WIB',
                 "===========================================================",
                 "",
                 "[1. IDENTITAS & LINGKUNGAN APLIKASI]",
-                "Versi SPION       : " . Setting::get('app_version', '1.0.0'),
+                "Versi SIPANDA     : " . Setting::get('app_version', '1.0.0'),
                 "Versi PHP         : " . PHP_VERSION . ' (' . PHP_SAPI . ')',
                 "Sistem Operasi    : " . PHP_OS_FAMILY . ' (' . php_uname('s') . ' ' . php_uname('r') . ')',
                 "Web Server        : " . ($_SERVER['SERVER_SOFTWARE'] ?? 'Windows Service / Apache 2.4'),
@@ -504,7 +504,7 @@ class BackupService
 
             activity('system')
                 ->causedBy(auth()->user())
-                ->log("Berkas diagnosa sistem SPION diunduh/dibuat: {$zipFilename}");
+                ->log("Berkas diagnosa sistem SIPANDA diunduh/dibuat: {$zipFilename}");
 
             return $zipPath;
         } catch (Exception $e) {
@@ -538,7 +538,7 @@ class BackupService
     {
         $tables = DB::connection()->getDoctrineSchemaManager()->listTableNames();
         $handle = fopen($targetFile, 'w');
-        fwrite($handle, "-- SPION Database Dump\n-- Created: " . now()->toIso8601String() . "\n\n");
+        fwrite($handle, "-- SIPANDA Database Dump\n-- Created: " . now()->toIso8601String() . "\n\n");
 
         foreach ($tables as $table) {
             fwrite($handle, "-- Table: {$table}\n");

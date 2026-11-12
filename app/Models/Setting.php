@@ -63,7 +63,7 @@ class Setting extends Model
      */
     public static function maxPhonesPerEmployee(): int
     {
-        return (int) static::get('max_phones_per_employee', 2);
+        return (int) static::get('max_phones_per_employee', config('sipanda.max_phones_per_employee', 2));
     }
 
     /**
@@ -71,7 +71,7 @@ class Setting extends Model
      */
     public static function institutionName(): string
     {
-        return (string) static::get('institution_name', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon');
+        return (string) static::get('institution_name', config('sipanda.institution_name', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon'));
     }
 
     /**
@@ -95,7 +95,7 @@ class Setting extends Model
      */
     public static function postName(): string
     {
-        return (string) static::get('post_name', 'Pos Pintu Utama (P2U)');
+        return (string) static::get('post_name', config('sipanda.post_name', 'Pos Pintu Utama (P2U)'));
     }
 
     /**

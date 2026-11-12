@@ -13,14 +13,16 @@ class GenerateDailyReportCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'spion:generate-daily-report {--date= : Tanggal laporan yang ingin dihasilkan (format: Y-m-d)}';
+    protected $signature = 'sipanda:generate-daily-report {--date= : Tanggal laporan yang ingin dihasilkan (format: Y-m-d)}';
+
+    protected $aliases = ['spion:generate-daily-report'];
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Hasilkan berkas PDF laporan harian SPION secara otomatis tiap pukul 23:55 WIB';
+    protected $description = 'Hasilkan berkas PDF laporan harian SIPANDA secara otomatis tiap pukul 23:55 WIB';
 
     /**
      * Execute the console command.
@@ -28,7 +30,7 @@ class GenerateDailyReportCommand extends Command
     public function handle(ReportService $reportService): int
     {
         $targetDate = $this->option('date') ?: now()->format('Y-m-d');
-        $this->info("Menghasilkan laporan harian SPION otomatis untuk tanggal: {$targetDate}...");
+        $this->info("Menghasilkan laporan harian SIPANDA otomatis untuk tanggal: {$targetDate}...");
 
         try {
             $filePath = $reportService->saveDailyPdfReport($targetDate);
