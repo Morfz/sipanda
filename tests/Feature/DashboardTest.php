@@ -378,10 +378,10 @@ test('markup dashboard mengisolasi grafik sebagai pulau js mandiri dengan wire:i
 
     // 1. Wadah grafik dilindungi wire:ignore dan memiliki wire:key tetap
     expect($html)->toContain('wire:ignore');
-    expect($html)->toContain('wire:key="spion-dashboard-charts-island"');
+    expect($html)->toContain('wire:key="sipanda-dashboard-charts-island"');
 
     // 2. TIDAK ada dataset yang diserialisasikan di dalam atribut x-data
-    expect($html)->toContain('x-data="spionDashboardCharts()"');
+    expect($html)->toContain('x-data="sipandaDashboardCharts()"');
     expect($html)->not->toContain('dailyTrend:');
     expect($html)->not->toContain('unitDistribution:');
 

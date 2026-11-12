@@ -257,7 +257,7 @@ class Index extends Component
             'recentScans' => $recentScans,
             'manualEmployees' => $manualEmployees,
         ])->layout('layouts.app', [
-            'title' => 'Layar Pemindaian Barcode Pos P2U — SPION',
+            'title' => 'Layar Pemindaian Barcode Pos P2U — SIPANDA',
         ]);
     }
 }

@@ -66,7 +66,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                $errorKey => 'Akun Anda dinonaktifkan. Silakan hubungi Administrator SPION.',
+                $errorKey => 'Akun Anda dinonaktifkan. Silakan hubungi Administrator SIPANDA.',
             ]);
         }
 
@@ -74,7 +74,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                $errorKey => 'Akun dengan peran Pegawai tidak diizinkan masuk ke sistem SPION MVP.',
+                $errorKey => 'Akun dengan peran Pegawai tidak diizinkan masuk ke sistem SIPANDA MVP.',
             ]);
         }
 

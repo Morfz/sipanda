@@ -27,7 +27,7 @@ class EnsurePasswordChanged
             }
 
             return redirect()->route('profile.edit')
-                ->with('warning', 'Demi keamanan, Anda wajib memperbarui kata sandi sebelum dapat mengakses fitur sistem SPION.');
+                ->with('warning', 'Demi keamanan, Anda wajib memperbarui kata sandi sebelum dapat mengakses fitur sistem SIPANDA.');
         }
 
         return $next($request);

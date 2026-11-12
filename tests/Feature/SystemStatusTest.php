@@ -105,8 +105,8 @@ test('berkas diagnosa mandiri M10 yang dihasilkan bebas dari data pribadi pegawa
     expect($systemInfo)->not->toBeFalse();
 
     // Harus memuat agregasi dan status sistem
-    expect($systemInfo)->toContain('LAPORAN DIAGNOSA MANDIRI SISTEM SPION');
-    expect($systemInfo)->toContain('Versi SPION');
+    expect($systemInfo)->toContain('LAPORAN DIAGNOSA MANDIRI SISTEM SIPANDA');
+    expect($systemInfo)->toContain('Versi SIPANDA');
     expect($systemInfo)->toContain('Total Pegawai Terdaftar');
 
     // Wajib TIDAK MEMUAT data sensitif

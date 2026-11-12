@@ -1,6 +1,10 @@
-# Pedoman & Konvensi Pengembangan SPION (CONVENTIONS.md)
+# Pedoman & Konvensi Pengembangan SIPANDA (CONVENTIONS.md)
 
 Dokumen ini menjadi acuan tunggal untuk seluruh konvensi kode, arsitektur folder, tata nama (*naming conventions*), antarmuka pengguna, serta aturan bisnis yang wajib dipatuhi oleh seluruh agen pembuat (Lead Developer) dan peninjau (Reviewer).
+
+> **Catatan Rebranding (Perubahan N1 / 12 November 2026):**
+> Nama merek aplikasi resmi diubah dari SPION menjadi **SIPANDA** (Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon).
+> Sesuai Aturan E: Nama tabel dan kolom database tetap dipertahankan (`phone_logs`, `violations`, dll), backing value enum `UserRole::ADMIN_SPION` tetap `'admin_spion'` untuk menjaga integritas data dan migrasi. Token QR mendukung dua prefiks: `SIPANDA-` (baru) dan `SPION-` (mundur).
 
 ---
 

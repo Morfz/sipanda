@@ -1,10 +1,11 @@
-# SPION — Sistem Pengawasan Internal Handphone
+# SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien -->
 
-**SPION** adalah aplikasi web pencatatan dan pengawasan administratif keluar-masuk handphone pribadi milik **pegawai** di Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon. Sistem ini menggunakan teknologi barcode/QR Code yang dipindai di Pos Pintu Utama (P2U) untuk mencatat kejadian secara real-time pada jaringan lokal (LAN) instansi.
+**SIPANDA** (sebelumnya dikembangkan dengan nama kode SPION) adalah aplikasi web pencatatan dan pengawasan administratif keluar-masuk handphone pribadi milik **pegawai** di Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon. Sistem ini menggunakan teknologi barcode/QR Code yang dipindai di Pos Pintu Utama (P2U) untuk mencatat kejadian secara real-time pada jaringan lokal (LAN) instansi.
 
 ---
 
-## ⚠️ Batasan & Prinsip Privasi (Yang BUKAN SPION)
+## ⚠️ Batasan & Prinsip Privasi (Yang BUKAN SIPANDA)
 
 Untuk menghindari kesalahpahaman dan mematuhi **UU PDP No. 27 Tahun 2022**:
 - **BUKAN spyware/penyadapan:** Tidak membaca pesan, riwayat panggilan, atau galeri HP.

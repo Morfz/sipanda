@@ -1035,3 +1035,47 @@ Pada tangkapan layar Chrome desktop lebar ~1900px, sidebar kiri hilang dan bilah
 
 
 
+---
+
+## 26. Perubahan N1: Penggantian Nama Aplikasi SPION ke SIPANDA
+
+- **Status:** 🟢 Selesai (Butir A, B, C, D, E/F/G tuntas dengan 1 commit per butir, seluruh tes lulus)
+- **Tanggal:** 2026-11-12
+
+### Latar Belakang & Keputusan PM:
+1. **Peluang Rebranding Total:**
+   - Aplikasi belum dipasang secara resmi di Lapas Narkotika Kelas IIA Cirebon, sehingga saat ini adalah saat termurah untuk mengganti nama aplikasi secara menyeluruh (tampilan antarmuka dan identitas teknis).
+   - Kepanjangan resmi SIPANDA belum ditentukan oleh pihak klien: dilarang mengarang kepanjangan. Subjudul resmi menggunakan `"Lapas Narkotika Kelas IIA Cirebon"` dan penanda `TODO-KEPANJANGAN` disematkan di seluruh kode.
+2. **Aturan Preservasi (Aturan E):**
+   - Nama tabel dan kolom database (`phone_logs`, `phones`, `employees`, `violations`, dll) tidak diubah sama sekali demi integritas data operasional.
+   - Riwayat berkas migrasi lama tidak diubah.
+   - Backing value enum Spatie Permission `UserRole::ADMIN_SPION` dipertahankan nilainya `'admin_spion'` pada basis data, dengan label antarmuka pengguna diubah menjadi `'Administrator SIPANDA'`.
+   - Log keputusan lama di `docs/DECISIONS.md` dipertahankan utuh sebagai rekaman sejarah.
+
+### Rincian Pelaksanaan per Butir:
+1. **Butir A: Tampilan & UI (Commit `c360690`):**
+   - Judul halaman, tab peramban, merek antarmuka, halaman login, header, sidebar, mobile bottom navigation, footer, halaman galat (403, 404, 419, 500, 503), template stiker QR PDF, dan nama berkas ekspor/unduhan diperbarui ke SIPANDA.
+   - Nilai default `APP_NAME` di `.env` dan `.env.example` diubah menjadi `SIPANDA`.
+   - Aset Vite dibangun ulang dengan `npm run build`.
+2. **Butir B: Identitas Teknis & CLI (Commit `e42f55c`):**
+   - Dibuat konfigurasi `config/sipanda.php` yang memuat konfigurasi default instansi, kuota HP, prefiks QR, dan retensi cadangan.
+   - Tujuh perintah Artisan CLI di `app/Console/Commands/` diperbarui signature utamanya ke `sipanda:*` dengan penambahan `$aliases = ['spion:*']` untuk menjamin kompatibilitas mundur penuh skrip/cron lama.
+   - Scheduler di `routes/console.php` diperbarui memanggil perintah `sipanda:*`.
+   - `BackupService.php` menghasilkan arsip cadangan `sipanda-backup-*.zip` dan diagnosa `diagnosa-SIPANDA-*.zip`.
+   - Model `Setting.php` membaca konfigurasi default fallback dari `config('sipanda.*')`.
+3. **Butir C: Pemasang Windows & Deployment (Commit `12ac79d`):**
+   - Inno Setup script `spion-setup.iss` dan `sipanda-setup.iss` diperbarui menghasilkan berkas `SIPANDA-Setup-v*.exe`.
+   - Windows Service utama didaftarkan sebagai `SIPANDA-Web` (dengan penghentian otomatis `SPION-Web` lama saat upgrade).
+   - Task Scheduler didaftarkan sebagai `SIPANDA-Scheduler` dan `SIPANDA-Backup-Harian`.
+   - Skrip utilitas desktop: dibuat `ALAMAT-SIPANDA.txt`, `perbaiki-sipanda.ps1` & `.bat`, `kirim-diagnosa.ps1` & `.bat` (menghasilkan arsip `SIPANDA-Diagnosa-*.zip`), dan `pulihkan-backup.ps1` & `.bat`.
+   - AppId GUID Inno Setup (`{{E68A91F2-7A1B-4C2E-8A95-46D98C1234AB}}`) dipertahankan agar upgrade dari build beta lama berjalan otomatis tanpa menduplikasi registri sistem.
+   - Docker Compose: container `sipanda-app`, port `${SIPANDA_PORT:-${SPION_PORT:-80}}:8000`, volume `sipanda-data` & `sipanda-storage`.
+   - Skrip pengujian `deploy/windows/tests/Deployment.Tests.ps1` lulus 100% (35 dari 35 tes lulus).
+4. **Butir D: Token QR Dua Prefiks (Commit `d4cce25`):**
+   - Token baru yang digenerate oleh `Phone::generateUniqueToken()` otomatis berawalan `SIPANDA-` (dibaca dari `config('sipanda.qr_prefix', 'SIPANDA-')`).
+   - Komponen pemindai dan `ScanService` menerima validasi token berawalan `SIPANDA-` maupun token lama berawalan `SPION-` (backward compatibility).
+   - Pengujian Pest `tests/Feature/QrTokenPrefixTest.php` dibuat dan lulus 100% (4 tes, 16 assertions).
+5. **Butir E, F, G: Dokumentasi & Verifikasi Akhir:**
+   - Keputusan arsitektur dicatat pada ADR `D-029` di `docs/DECISIONS.md`.
+   - Konvensi diperbarui di `docs/CONVENTIONS.md`.
+   - Seluruh rangkaian tes aplikasi `php artisan test` dan tes deployment Windows diverifikasi 100% lulus.

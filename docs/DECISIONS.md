@@ -618,3 +618,36 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
      - Membuat skrip mandiri `deploy/windows/verifikasi-vm.ps1` (dan pintasan eksekusi batch `verifikasi-vm.bat`) yang dapat dijalankan oleh staf teknis Lapas di mesin VM tanpa parameter.
      - Menghasilkan laporan teks komprehensif di Desktop yang mengaudit: versi OS build Windows 11, status layanan `SPION-Web` (akun `LocalService`, restart recovery), tugas terjadwal, port jaringan, versi biner Apache & PHP, respons HTTP `/`, ACL folder data, indeks tabel `phone_logs`, `phones`, `employees` via `artisan db:table`, pencarian residu kata sandi di berkas log, serta penegakan `APP_DEBUG=false` tanpa pernah membocorkan rahasia atau isi berkas `.env`.
 - **Alasan:** Menegakkan prinsip keamanan berlapis (*defense-in-depth*) dan pembatasan hak istimewa (*least privilege*) pada sistem operasi server lokal Lapas yang beroperasi sepenuhnya terisolasi secara offline.
+
+
+---
+
+### D-029: Penggantian Nama Aplikasi dari SPION menjadi SIPANDA dan Kompatibilitas Mundur Penuh (Perubahan N1)
+- **Tanggal:** 2026-11-12
+- **Status:** Disetujui PM (Perubahan N1)
+- **Sumber Brief:** Perubahan N1 (Penggantian Nama Aplikasi SPION ke SIPANDA)
+- **Keputusan:**
+  1. **Rebranding Nama Aplikasi:**
+     - Nama resmi aplikasi diganti secara menyeluruh dari SPION menjadi **SIPANDA** (Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon).
+     - Kepanjangan resmi SIPANDA belum ditentukan oleh pihak klien, sehingga dilarang mengarang kepanjangan; subjudul resmi saat ini menggunakan `"Lapas Narkotika Kelas IIA Cirebon"` dan penanda `TODO-KEPANJANGAN` disematkan di seluruh kode untuk memudahkan pembaruan kepanjangan di masa depan.
+  2. **Ruang Lingkup Perubahan Tampilan (Butir A):**
+     - Antarmuka web (Blade/Livewire), title bar/tab peramban, navigasi sidebar dan mobile bottom bar, header, footer, halaman galat kustom (403, 404, 419, 500, 503), template stiker QR PDF, dan nama berkas unduhan/ekspor diperbarui ke SIPANDA.
+  3. **Identitas Teknis & Backward-Compatibility CLI (Butir B):**
+     - Konfigurasi aplikasi: dibuat `config/sipanda.php`, membaca variabel lingkungan `SIPANDA_*` dengan fallback `SPION_*`.
+     - Perintah Artisan: signature utama diubah menjadi `sipanda:*` (`sipanda:backup`, `sipanda:restore`, `sipanda:init-admin`, `sipanda:deactivate-pegawai-accounts`, `sipanda:detect-still-inside`, `sipanda:generate-daily-report`, `sipanda:migrate-photos`) dengan properti alias `$aliases = ['spion:*']` untuk menjamin kompatibilitas mundur skrip atau scheduler lama.
+     - Model `Setting` membaca fallback default dari `config('sipanda.*')`.
+  4. **Pemasang Windows & Deployment (Butir C):**
+     - Konfigurasi Inno Setup menghasilkan `SIPANDA-Setup-v*.exe`.
+     - Windows Service utama bernama `SIPANDA-Web` (dengan pembersihan/penghentian otomatis layanan `SPION-Web` lama saat upgrade).
+     - Task Scheduler didaftarkan sebagai `SIPANDA-Scheduler` & `SIPANDA-Backup-Harian`.
+     - Skrip utilitas desktop: dibuat `ALAMAT-SIPANDA.txt`, `perbaiki-sipanda.ps1` & `.bat`, `kirim-diagnosa.ps1` & `.bat` (menghasilkan arsip `SIPANDA-Diagnosa-*.zip`), dan `pulihkan-backup.ps1` & `.bat`.
+     - Nilai AppId GUID Inno Setup (`{{E68A91F2-7A1B-4C2E-8A95-46D98C1234AB}}`) dipertahankan agar pembaruan di atas instalasi beta lama terdeteksi secara otomatis tanpa menduplikasi registri uninstall Windows.
+  5. **Token QR Dua Prefiks (Butir D):**
+     - Token QR baru yang dihasilkan otomatis berawalan `SIPANDA-` (dibaca dari `config('sipanda.qr_prefix', 'SIPANDA-')`).
+     - Komponen pemindai dan `ScanService` menerima validasi token berawalan `SIPANDA-` maupun token lama berawalan `SPION-` sehingga seluruh stiker barcode yang telah dicetak sebelumnya tetap berlaku tanpa perlu dicetak ulang.
+  6. **Preservasi Skema Database & Riwayat (Aturan E):**
+     - Sesuai instruksi PM, nama tabel dan kolom database (`phone_logs`, `phones`, `employees`, `violations`, dll) tidak disentuh sama sekali demi menjaga stabilitas data.
+     - Riwayat migrasi lama tidak dimodifikasi.
+     - Backing value enum Spatie Permission `UserRole::ADMIN_SPION` dipertahankan nilainya `'admin_spion'` pada basis data, dengan label antarmuka `'Administrator SIPANDA'`.
+     - Entri log keputusan ADR lama (D-001 hingga D-028) dipertahankan utuh sebagai catatan historis.
+- **Alasan:** Melakukan standardisasi identitas merek baru instansi sebelum aplikasi diserahterimakan dan dipasang secara resmi di Lapas Narkotika Kelas IIA Cirebon, dengan tetap menjaga keamanan data, stabilitas sistem, dan kompatibilitas penuh terhadap aset yang sudah ada.

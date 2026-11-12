@@ -35,7 +35,7 @@ class EnsureNotPegawai
                 ]);
             }
 
-            abort(403, 'Akun dengan peran Pegawai tidak diizinkan mengakses halaman apa pun pada sistem SPION MVP.');
+            abort(403, 'Akun dengan peran Pegawai tidak diizinkan mengakses halaman apa pun pada sistem SIPANDA MVP.');
         }
 
         return $next($request);

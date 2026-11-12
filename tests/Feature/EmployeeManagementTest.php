@@ -251,7 +251,7 @@ test('rute unduhan template Excel berfungsi mengembalikan file .xlsx', function 
 
     $response = $this->actingAs($admin)->get(route('employees.template'));
     $response->assertOk();
-    $response->assertHeader('content-disposition', 'attachment; filename=Template_Import_Pegawai_SPION.xlsx');
+    $response->assertHeader('content-disposition', 'attachment; filename=Template_Import_Pegawai_SIPANDA.xlsx');
 });
 
 test('impor excel dapat memproses data valid dan mendeteksi baris gagal dengan jelas', function () {

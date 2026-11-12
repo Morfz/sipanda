@@ -462,7 +462,7 @@ class Index extends Component
             'employeesList' => $employeesList,
             'availableUnits' => $availableUnits,
         ])->layout('layouts.app', [
-            'title' => 'Registrasi HP & Cetak QR — SPION',
+            'title' => 'Registrasi HP & Cetak QR — SIPANDA',
         ]);
     }
 }

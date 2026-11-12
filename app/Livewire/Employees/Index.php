@@ -90,7 +90,7 @@ class Index extends Component
             'nip.required' => 'NIP wajib diisi.',
             'nip.min' => 'NIP minimal 8 karakter.',
             'nip.max' => 'NIP maksimal 30 karakter.',
-            'nip.unique' => 'NIP ini sudah terdaftar di sistem SPION.',
+            'nip.unique' => 'NIP ini sudah terdaftar di sistem SIPANDA.',
             'full_name.required' => 'Nama lengkap wajib diisi.',
             'full_name.min' => 'Nama lengkap minimal 2 karakter.',
             'position.required' => 'Jabatan wajib diisi.',
@@ -367,7 +367,7 @@ class Index extends Component
             'totalActive' => $totalActive,
             'totalInactive' => $totalInactive,
         ])->layout('layouts.app', [
-            'title' => 'Master Data Pegawai — SPION',
+            'title' => 'Master Data Pegawai — SIPANDA',
         ]);
     }
 }

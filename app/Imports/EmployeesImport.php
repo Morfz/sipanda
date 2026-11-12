@@ -115,7 +115,7 @@ class EmployeesImport implements ToCollection, WithHeadingRow
                     'row' => $currentRowNumber,
                     'nip' => $nip,
                     'name' => $fullName,
-                    'reason' => 'NIP sudah terdaftar di sistem SPION (wajib unik).',
+                    'reason' => 'NIP sudah terdaftar di sistem SIPANDA (wajib unik).',
                 ];
                 $currentRowNumber++;
                 continue;
