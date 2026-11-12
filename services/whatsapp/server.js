@@ -153,6 +153,25 @@ app.get('/qr', authMiddleware, (req, res) => {
     res.json({ success: true, qr: lastQr, message: 'QR dicetak di terminal server. Scan dengan WhatsApp.' });
 });
 
+/** GET /groups — ambil daftar grup yang diikuti nomor bot */
+app.get('/groups', authMiddleware, async (req, res) => {
+    if (connectionState !== 'connected' || !sock) {
+        return res.status(503).json({ success: false, error: 'WhatsApp belum terhubung.' });
+    }
+    try {
+        const groups = await sock.groupFetchAllParticipating();
+        const list = Object.values(groups).map((g) => ({
+            id: g.id,
+            name: g.subject,
+            participants_count: Array.isArray(g.participants) ? g.participants.length : 0,
+        }));
+        res.json({ success: true, groups: list });
+    } catch (err) {
+        logger.error({ err }, 'Gagal mengambil daftar grup');
+        res.status(500).json({ success: false, error: err.message || 'Gagal mengambil daftar grup' });
+    }
+});
+
 /**
  * POST /send — kirim pesan
  * Body JSON:

@@ -32,6 +32,7 @@ class Settings extends Component
     public ?array $waStatus = null;
     public string $waTestMessage = '';
     public ?array $waTestResult  = null;
+    public ?array $waGroupsResult = null;
 
     protected function rules(): array
     {
@@ -154,6 +155,21 @@ class Settings extends Component
         $service = new WhatsappService();
         $testMsg = "🧪 *Pesan Uji SIPANDA*\n\nIni adalah pesan uji notifikasi WhatsApp dari aplikasi SIPANDA.\nWaktu: " . now()->format('d/m/Y H:i:s');
         $this->waTestResult = $service->sendRaw($testMsg, $this->whatsapp_group_id ?: null);
+    }
+
+    /** Ambil daftar grup yang diikuti nomor bot WhatsApp */
+    public function fetchWhatsappGroups(): void
+    {
+        Gate::authorize('manage-system-settings');
+
+        $service = new WhatsappService();
+        $this->waGroupsResult = $service->getGroups();
+    }
+
+    /** Pilih grup dari hasil pencarian otomatis */
+    public function selectWhatsappGroup(string $groupId): void
+    {
+        $this->whatsapp_group_id = $groupId;
     }
 
     public function render()

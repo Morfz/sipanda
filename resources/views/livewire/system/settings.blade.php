@@ -291,7 +291,52 @@
                         <span wire:loading.remove wire:target="sendWhatsappTest">Kirim Pesan Uji</span>
                         <span wire:loading wire:target="sendWhatsappTest">Mengirim...</span>
                     </button>
+
+                    <button type="button"
+                            wire:click="fetchWhatsappGroups"
+                            wire:loading.attr="disabled"
+                            class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm">
+                        <svg wire:loading wire:target="fetchWhatsappGroups" class="animate-spin w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span wire:loading.remove wire:target="fetchWhatsappGroups">Ambil Daftar Grup</span>
+                        <span wire:loading wire:target="fetchWhatsappGroups">Memuat Grup...</span>
+                    </button>
                 </div>
+
+                {{-- Hasil Daftar Grup --}}
+                @if($waGroupsResult !== null)
+                    <div class="rounded-xl p-3 text-xs border {{ ($waGroupsResult['success'] ?? false) ? 'bg-indigo-50 border-indigo-200 text-indigo-950' : 'bg-rose-50 border-rose-200 text-rose-800' }}">
+                        @if($waGroupsResult['success'] ?? false)
+                            @php $groups = $waGroupsResult['groups'] ?? []; @endphp
+                            <p class="font-bold mb-2">📋 Daftar Grup yang Diikuti Nomor Bot ({{ count($groups) }} grup ditemukan):</p>
+                            @if(empty($groups))
+                                <p class="text-[11px] text-indigo-700">Nomor bot belum tergabung ke grup WhatsApp mana pun. Silakan buat grup di WhatsApp HP Anda dan undang nomor bot ini ke dalam grup.</p>
+                            @else
+                                <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                                    @foreach($groups as $grp)
+                                        <div class="flex items-center justify-between p-2 bg-white rounded-lg border border-indigo-100 shadow-xs">
+                                            <div>
+                                                <p class="font-bold text-slate-800">{{ $grp['name'] }}</p>
+                                                <p class="text-[10px] font-mono text-slate-500">{{ $grp['id'] }} • {{ $grp['participants_count'] }} anggota</p>
+                                            </div>
+                                            <button type="button"
+                                                    wire:click="selectWhatsappGroup('{{ $grp['id'] }}')"
+                                                    class="px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:text-white bg-indigo-50 hover:bg-indigo-600 rounded-md border border-indigo-200 transition">
+                                                Gunakan Grup Ini
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                <p class="text-[10px] text-indigo-700 mt-2">💡 Klik <strong>"Gunakan Grup Ini"</strong> untuk otomatis mengisi kolom ID grup di atas, lalu klik <strong>"Simpan Perubahan Pengaturan"</strong>.</p>
+                            @endif
+                        @else
+                            <p class="font-bold mb-1">❌ Gagal mengambil daftar grup</p>
+                            <p class="font-mono">{{ $waGroupsResult['error'] ?? 'Galat tidak diketahui' }}</p>
+                            <p class="mt-1 text-[11px]">Pastikan nomor bot sudah terhubung dan QR code sudah di-scan.</p>
+                        @endif
+                    </div>
+                @endif
 
                 {{-- Hasil Cek Status --}}
                 @if($waStatus !== null)

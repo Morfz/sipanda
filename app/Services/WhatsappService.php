@@ -165,6 +165,31 @@ class WhatsappService
         }
     }
 
+    /**
+     * Ambil daftar grup yang diikuti akun bot WhatsApp.
+     *
+     * @return array{success: bool, groups?: array<int, array{id: string, name: string, participants_count: int}>, error?: string}
+     */
+    public function getGroups(): array
+    {
+        try {
+            $response = Http::withHeaders($this->buildHeaders())
+                ->timeout($this->timeoutSeconds)
+                ->get("{$this->nodeUrl}/groups");
+
+            if ($response->successful()) {
+                return array_merge(['success' => true], $response->json() ?? []);
+            }
+
+            $data = $response->json();
+            return ['success' => false, 'error' => $data['error'] ?? "HTTP {$response->status()}"];
+        } catch (\Illuminate\Http\Client\ConnectionException) {
+            return ['success' => false, 'error' => 'Service WhatsApp tidak berjalan atau tidak terjangkau.'];
+        } catch (\Throwable $e) {
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
+
     private function buildHeaders(): array
     {
         $headers = ['Accept' => 'application/json', 'Content-Type' => 'application/json'];

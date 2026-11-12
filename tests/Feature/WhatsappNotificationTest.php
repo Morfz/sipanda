@@ -211,3 +211,27 @@ test('pengaturan whatsapp dapat disimpan dan diuji melalui livewire', function (
         ->call('sendWhatsappTest')
         ->assertSee('Pesan uji berhasil dikirim');
 });
+
+test('pengaturan whatsapp dapat mengambil daftar grup dan memilih grup', function () {
+    Http::fake([
+        'http://127.0.0.1:3721/groups' => Http::response([
+            'success' => true,
+            'groups' => [
+                [
+                    'id' => '1203630412345678@g.us',
+                    'name' => 'Spion Gintung',
+                    'participants_count' => 15,
+                ],
+            ],
+        ], 200),
+    ]);
+
+    $this->actingAs($this->superAdmin);
+
+    Livewire::test(\App\Livewire\System\Settings::class)
+        ->call('fetchWhatsappGroups')
+        ->assertSee('Spion Gintung')
+        ->assertSee('1203630412345678@g.us')
+        ->call('selectWhatsappGroup', '1203630412345678@g.us')
+        ->assertSet('whatsapp_group_id', '1203630412345678@g.us');
+});
