@@ -94,7 +94,7 @@ test('admin dapat mendaftarkan hp baru dengan status PENDING dan token SPION uni
     expect($phone->brand)->toBe('Xiaomi');
     expect($phone->model)->toBe('Redmi Note 12');
     expect($phone->status)->toBe(PhoneStatus::PENDING);
-    expect($phone->qr_token)->toStartWith('SPION-');
+    expect($phone->qr_token)->toStartWith('SIPANDA-');
 
     // Verifikasi activity log
     $activity = Activity::where('log_name', 'phones')->latest()->first();
@@ -304,7 +304,7 @@ test('admin dapat menerbitkan ulang token QR (reissue) dan membatalkan token lam
 
     $phone->refresh();
     expect($phone->qr_token)->not->toBe($oldToken);
-    expect($phone->qr_token)->toStartWith('SPION-');
+    expect($phone->qr_token)->toStartWith('SIPANDA-');
     expect($phone->notes)->toContain($oldToken);
 });
 

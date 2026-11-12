@@ -69,7 +69,7 @@ class ScanService
                     'scanned_by' => $officerUserId,
                     'post' => 'P2U',
                     'inspection_result' => InspectionResult::FLAGGED,
-                    'notes' => $notes ?: 'QR Code tidak dikenal / tidak terdaftar dalam sistem SPION',
+                    'notes' => $notes ?: 'QR Code tidak dikenal / tidak terdaftar dalam sistem SIPANDA',
                     'anomaly_type' => AnomalyType::UNKNOWN_QR,
                 ]);
 

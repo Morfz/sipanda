@@ -140,13 +140,15 @@ class Phone extends Model
     }
 
     /**
-     * Bangkitkan token QR acak aman bertaraf kriptografis berawalan 'SPION-'.
+     * Bangkitkan token QR acak aman bertaraf kriptografis berawalan 'SIPANDA-' (atau fallback 'SPION-').
      */
     public static function generateUniqueToken(): string
     {
+        $prefix = (string) config('sipanda.qr_prefix', config('spion.qr_prefix', 'SIPANDA-'));
+
         do {
-            // Gunakan format SPION- diikuti 16 karakter acak alfanumerik huruf besar (kriptografis)
-            $token = 'SPION-' . strtoupper(Str::random(16));
+            // Gunakan format SIPANDA- (atau prefiks terkonfigurasi) diikuti 16 karakter acak alfanumerik huruf besar (kriptografis)
+            $token = $prefix . strtoupper(Str::random(16));
         } while (static::withTrashed()->where('qr_token', $token)->exists());
 
         return $token;
