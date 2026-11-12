@@ -1,8 +1,8 @@
 @echo off
-title SPION — Kirim Berkas Diagnosa
+title SIPANDA — Kirim Berkas Diagnosa
 color 0E
 echo ===============================================================================
-echo                 PENGUMPUL BERKAS DIAGNOSA SISTEM SPION
+echo                PENGUMPUL BERKAS DIAGNOSA SISTEM SIPANDA
 echo             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 echo ===============================================================================
 echo.

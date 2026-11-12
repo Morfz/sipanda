@@ -95,7 +95,7 @@ New-Item -ItemType Directory -Path "$diagnosaDir\logs" -Force | Out-Null
 
 & "$scriptsDir\kirim-diagnosa.ps1" -DataDir $diagnosaDir -DesktopPath $tempTestDir | Out-Null
 
-$zipFiles = Get-ChildItem -Path $tempTestDir -Filter "SPION-Diagnosa-*.zip"
+$zipFiles = Get-ChildItem -Path $tempTestDir -Filter "*-Diagnosa-*.zip"
 Assert-Test "Berkas ZIP diagnosa berhasil dibuat di target direktori" {
     $zipFiles.Count -ge 1
 }
@@ -114,11 +114,17 @@ Assert-Test "Arsip ZIP diagnosa TIDAK memuat berkas database (UU PDP Compliance)
     -not $hasDb
 }
 
-# 3. Uji sintaks perbaiki-spion.ps1 & pulihkan-backup.ps1
-Write-Host "3. Menguji perbaiki-spion.ps1 & pulihkan-backup.ps1..."
+# 3. Uji sintaks perbaiki-spion.ps1, perbaiki-sipanda.ps1 & pulihkan-backup.ps1
+Write-Host "3. Menguji perbaiki skrip & pulihkan-backup.ps1..."
 Assert-Test "Skrip perbaiki-spion.ps1 memiliki sintaks PowerShell valid" {
     $errors = $null
     [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\perbaiki-spion.ps1", [ref]$null, [ref]$errors) | Out-Null
+    $errors.Count -eq 0
+}
+
+Assert-Test "Skrip perbaiki-sipanda.ps1 memiliki sintaks PowerShell valid" {
+    $errors = $null
+    [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\perbaiki-sipanda.ps1", [ref]$null, [ref]$errors) | Out-Null
     $errors.Count -eq 0
 }
 
@@ -167,19 +173,19 @@ Assert-Test "Pengerasan PHP: php.ini-production mengonfigurasi opcache.enable_cl
     ($ini -match "opcache\.validate_timestamps\s*=\s*0")
 }
 
-Assert-Test "Skrip spion-setup.iss mengonfigurasi layanan SPION-Web dan Task Scheduler" {
+Assert-Test "Skrip spion-setup.iss / sipanda-setup.iss mengonfigurasi layanan Web dan Task Scheduler" {
     $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
-    ($issContent -match "SPION-Web") -and ($issContent -match "SPION-Scheduler") -and ($issContent -match "password-file")
+    ($issContent -match "(SIPANDA-Web|SPION-Web)") -and ($issContent -match "(SIPANDA-Scheduler|SPION-Scheduler)") -and ($issContent -match "password-file")
 }
 
-Assert-Test "Hak Akses Minimum: spion-setup.iss mengonfigurasi SPION-Web dan Task Scheduler menggunakan NT AUTHORITY\LocalService (bukan SYSTEM)" {
+Assert-Test "Hak Akses Minimum: setup installer mengonfigurasi Web Service dan Task Scheduler menggunakan NT AUTHORITY\LocalService (bukan SYSTEM)" {
     $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
-    ($issContent -match 'config SPION-Web obj=\s*"NT AUTHORITY\\LocalService"') -and
+    ($issContent -match 'config (SIPANDA-Web|SPION-Web) obj=\s*"NT AUTHORITY\\LocalService"') -and
     ($issContent -match 'schtasks\.exe.*\/RU\s*"NT AUTHORITY\\LocalService"') -and
     (-not ($issContent -match 'schtasks\.exe.*\/RU\s*"NT AUTHORITY\\SYSTEM"'))
 }
 
-Assert-Test "Hak Akses Minimum: spion-setup.iss menetapkan izin Modify untuk folder data dan Read untuk folder aplikasi" {
+Assert-Test "Hak Akses Minimum: setup installer menetapkan izin Modify untuk folder data dan Read untuk folder aplikasi" {
     $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
     ($issContent -match 'icacls\.exe.*LocalService.*RX.*AppDir') -and
     ($issContent -match 'icacls\.exe.*LocalService.*M.*SelectedDataDir')
@@ -195,12 +201,12 @@ Assert-Test "Skrip spion-setup.iss mengimplementasikan konfirmasi penghapusan da
     ($issContent -match "CurUninstallStepChanged") -and ($issContent -match "PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA")
 }
 
-Assert-Test "Alur Upgrade: spion-setup.iss menjalankan stop layanan -> ganti berkas -> migrate -> optimize:clear -> start" {
+Assert-Test "Alur Upgrade: setup installer menjalankan stop layanan -> ganti berkas -> migrate -> optimize:clear -> start" {
     $iss = Get-Content "$scriptsDir\spion-setup.iss" -Raw
-    ($iss -match 'stop SPION-Web') -and
+    ($iss -match 'stop (SIPANDA-Web|SPION-Web)') -and
     ($iss -match 'artisan migrate --force') -and
     ($iss -match 'artisan optimize:clear') -and
-    ($iss -match 'start SPION-Web')
+    ($iss -match 'start (SIPANDA-Web|SPION-Web)')
 }
 
 Assert-Test "Uji Simulasi Upgrade v1.0.0 ke v1.0.1: Data SQLite utuh dan kode baru terpakai" {
@@ -341,7 +347,7 @@ Assert-Test "Eksekusi verifikasi-vm.ps1 menghasilkan laporan lengkap dengan selu
     
     $c = Get-Content $vmReport -Raw
     ($c -match "1\. VERSI SISTEM OPERASI WINDOWS") -and
-    ($c -match "2\. LAYANAN WINDOWS SERVICE: SPION-Web") -and
+    ($c -match "2\. LAYANAN WINDOWS SERVICE: (SIPANDA-Web|SPION-Web)") -and
     ($c -match "3\. TUGAS TERJADWAL") -and
     ($c -match "4\. KETERSEDIAAN & STATUS PORT JARINGAN") -and
     ($c -match "5\. VERSI RUNTIME: APACHE & PHP") -and

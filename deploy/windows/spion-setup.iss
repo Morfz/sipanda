@@ -1,11 +1,10 @@
 ; ===============================================================================
-; SPION — Sistem Pengawasan Internal Handphone
+; SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 ; Skrip Pemasang Windows Offline (Inno Setup 6)
-; Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 ; ===============================================================================
 
-#define MyAppName "SPION"
-#define MyAppFullName "SPION — Sistem Pengawasan Internal Handphone"
+#define MyAppName "SIPANDA"
+#define MyAppFullName "SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "Lapas Narkotika Kelas IIA Cirebon"
 #define MyAppURL "https://lapascirebon.kemenkumham.go.id"
@@ -19,12 +18,12 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={autopf}\SPION
-DefaultGroupName=SPION
+DefaultDirName={autopf}\SIPANDA
+DefaultGroupName=SIPANDA
 DisableProgramGroupPage=yes
 LicenseFile=
 OutputDir=Output
-OutputBaseFilename=SPION-Setup-v{#MyAppVersion}
+OutputBaseFilename=SIPANDA-Setup-v{#MyAppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -41,33 +40,35 @@ RestartApplications=no
 Name: "indonesian"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-indonesian.WelcomeLabel1=Selamat Datang di Pemasang SPION
-indonesian.WelcomeLabel2=Sistem Pengawasan Internal Handphone Pegawai%nLembaga Pemasyarakatan Narkotika Kelas IIA Cirebon.%n%nPemasang ini akan menyiapkan aplikasi web lokal, web server Apache 2.4, modul PHP 8.3 ZTS, basis data SQLite (mode WAL), Task Scheduler, dan layanan Windows Service secara otomatis dan offline.
+indonesian.WelcomeLabel1=Selamat Datang di Pemasang SIPANDA
+indonesian.WelcomeLabel2=Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon.%n%nPemasang ini akan menyiapkan aplikasi web lokal SIPANDA, web server Apache 2.4, modul PHP 8.3 ZTS, basis data SQLite (mode WAL), Task Scheduler, dan layanan Windows Service secara otomatis dan offline.
 indonesian.ButtonNext=&Lanjut >
 indonesian.ButtonBack=< &Kembali
 indonesian.ButtonInstall=&Pasang
 indonesian.ButtonCancel=&Batal
 indonesian.ButtonFinish=&Selesai
-indonesian.ExitSetupTitle=Batalkan Pemasangan SPION
-indonesian.ExitSetupMessage=Apakah Anda yakin ingin membatalkan pemasangan SPION? Seluruh proses persiapan sistem akan dibatalkan.
+indonesian.ExitSetupTitle=Batalkan Pemasangan SIPANDA
+indonesian.ExitSetupMessage=Apakah Anda yakin ingin membatalkan pemasangan SIPANDA? Seluruh proses persiapan sistem akan dibatalkan.
 indonesian.WizardSelectDir=Pemilihan Lokasi Instalasi
-indonesian.SelectDirDesc=Tentukan folder tujuan pemasangan program SPION.
-indonesian.SelectDirLabel3=Pemasang akan memasang aplikasi SPION ke dalam folder berikut:
+indonesian.SelectDirDesc=Tentukan folder tujuan pemasangan program SIPANDA.
+indonesian.SelectDirLabel3=Pemasang akan memasang aplikasi SIPANDA ke dalam folder berikut:
 indonesian.SelectDirBrowseLabel=Untuk melanjutkan, klik Lanjut. Jika Anda ingin memilih folder lain, klik Telusuri.
-indonesian.ReadyLabel1=Pemasang siap memulai proses instalasi SPION di komputer server Lapas.
+indonesian.ReadyLabel1=Pemasang siap memulai proses instalasi SIPANDA di komputer server Lapas.
 indonesian.ReadyLabel2a=Klik Pasang untuk memulai instalasi.
-indonesian.FinishedHeadingLabel=Pemasangan SPION Selesai
-indonesian.FinishedLabelNoIcons=Aplikasi SPION telah berhasil dipasang di komputer Anda.%nLayanan Windows Service SPION-Web (Apache 2.4) dan Task Scheduler telah diaktifkan secara otomatis.
+indonesian.FinishedHeadingLabel=Pemasangan SIPANDA Selesai
+indonesian.FinishedLabelNoIcons=Aplikasi SIPANDA telah berhasil dipasang di komputer Anda.%nLayanan Windows Service SIPANDA-Web (Apache 2.4) dan Task Scheduler telah diaktifkan secara otomatis.
 indonesian.ClickFinish=Klik Selesai untuk menutup panduan pemasangan.
 
 [Files]
-; Seluruh berkas aplikasi SPION (termasuk apache dan php)
+; Seluruh berkas aplikasi SIPANDA (termasuk apache dan php)
 Source: "bundle\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Skrip utilitas mandiri
 Source: "cek-prasyarat.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "cek-prasyarat.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
-Source: "perbaiki-spion.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
-Source: "perbaiki-spion.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "perbaiki-sipanda.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "perbaiki-sipanda.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "perbaiki-spion.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion; DestName: "perbaiki-spion.ps1"
+Source: "perbaiki-spion.bat"; DestDir: "{app}\tools"; Flags: ignoreversion; DestName: "perbaiki-spion.bat"
 Source: "kirim-diagnosa.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "kirim-diagnosa.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "pulihkan-backup.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
@@ -88,27 +89,31 @@ Name: "{code:GetDataDir}\storage\framework\sessions"; Permissions: admins-full s
 Name: "{code:GetDataDir}\storage\framework\views"; Permissions: admins-full system-full
 
 [Icons]
-Name: "{autodesktop}\Buka SPION"; Filename: "{code:GetAppUrl}"; IconFilename: "{app}\public\favicon.ico"
-Name: "{autodesktop}\Layar Scan SPION"; Filename: "{code:GetAppUrl}/scan"; IconFilename: "{app}\public\favicon.ico"
-Name: "{autodesktop}\Perbaiki SPION"; Filename: "{app}\tools\perbaiki-spion.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
-Name: "{autodesktop}\Pulihkan SPION dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
-Name: "{autodesktop}\Kirim Diagnosa SPION"; Filename: "{app}\tools\kirim-diagnosa.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 172
-Name: "{autodesktop}\Verifikasi VM SPION"; Filename: "{app}\tools\verifikasi-vm.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 221
-Name: "{autoprograms}\SPION\Buka SPION"; Filename: "{code:GetAppUrl}"
-Name: "{autoprograms}\SPION\Perbaiki SPION"; Filename: "{app}\tools\perbaiki-spion.bat"
-Name: "{autoprograms}\SPION\Pulihkan SPION dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"
-Name: "{autoprograms}\SPION\Kirim Diagnosa"; Filename: "{app}\tools\kirim-diagnosa.bat"
-Name: "{autoprograms}\SPION\Hapus SPION (Uninstall)"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Buka SIPANDA"; Filename: "{code:GetAppUrl}"; IconFilename: "{app}\public\favicon.ico"
+Name: "{autodesktop}\Layar Scan"; Filename: "{code:GetAppUrl}/scan"; IconFilename: "{app}\public\favicon.ico"
+Name: "{autodesktop}\Perbaiki SIPANDA"; Filename: "{app}\tools\perbaiki-sipanda.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
+Name: "{autodesktop}\Pulihkan SIPANDA dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
+Name: "{autodesktop}\Kirim Diagnosa"; Filename: "{app}\tools\kirim-diagnosa.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 172
+Name: "{autoprograms}\SIPANDA\Buka SIPANDA"; Filename: "{code:GetAppUrl}"
+Name: "{autoprograms}\SIPANDA\Layar Scan"; Filename: "{code:GetAppUrl}/scan"
+Name: "{autoprograms}\SIPANDA\Perbaiki SIPANDA"; Filename: "{app}\tools\perbaiki-sipanda.bat"
+Name: "{autoprograms}\SIPANDA\Pulihkan SIPANDA dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"
+Name: "{autoprograms}\SIPANDA\Kirim Diagnosa"; Filename: "{app}\tools\kirim-diagnosa.bat"
+Name: "{autoprograms}\SIPANDA\Hapus SIPANDA (Uninstall)"; Filename: "{uninstallexe}"
 
 [Run]
 ; Buka browser pada akhir instalasi bila dipilih
-Filename: "{code:GetAppUrl}"; Flags: shellexec postinstall nowait skipifsilent; Description: "Buka SPION di Peramban Web Sekarang"
+Filename: "{code:GetAppUrl}"; Flags: shellexec postinstall nowait skipifsilent; Description: "Buka SIPANDA di Peramban Web Sekarang"
 
 [UninstallRun]
-; Hentikan dan hapus layanan Windows Service SPION-Web
+; Hentikan dan hapus layanan Windows Service SIPANDA-Web (dan SPION-Web)
+Filename: "net.exe"; Parameters: "stop SIPANDA-Web"; Flags: runhidden
+Filename: "{app}\apache\bin\httpd.exe"; Parameters: "-k uninstall -n SIPANDA-Web"; Flags: runhidden
 Filename: "net.exe"; Parameters: "stop SPION-Web"; Flags: runhidden
 Filename: "{app}\apache\bin\httpd.exe"; Parameters: "-k uninstall -n SPION-Web"; Flags: runhidden
 ; Hapus Task Scheduler
+Filename: "schtasks.exe"; Parameters: "/Delete /TN ""SIPANDA-Scheduler"" /F"; Flags: runhidden
+Filename: "schtasks.exe"; Parameters: "/Delete /TN ""SIPANDA-Backup-Harian"" /F"; Flags: runhidden
 Filename: "schtasks.exe"; Parameters: "/Delete /TN ""SPION-Scheduler"" /F"; Flags: runhidden
 Filename: "schtasks.exe"; Parameters: "/Delete /TN ""SPION-Backup-Harian"" /F"; Flags: runhidden
 
@@ -195,7 +200,8 @@ begin
   // Cek berkas instalasi default jika registri belum tercatat
   if not Result then
   begin
-    if FileExists(ExpandConstant('{autopf}\SPION\datadir.txt')) or FileExists('C:\SPION-Data\database\database.sqlite') then
+    if FileExists(ExpandConstant('{autopf}\SIPANDA\datadir.txt')) or FileExists(ExpandConstant('{autopf}\SPION\datadir.txt')) or
+       FileExists('C:\SIPANDA-Data\database\database.sqlite') or FileExists('C:\SPION-Data\database\database.sqlite') then
       Result := True;
   end;
 end;
@@ -229,13 +235,16 @@ var
   ExistingDataDirStr: String;
 begin
   DetectedIP := GetLocalIPAddress();
-  SelectedDataDir := 'C:\SPION-Data';
+  SelectedDataDir := 'C:\SIPANDA-Data';
   IsUpgradeMode := CheckIsUpgrade();
 
   // Jika mode pembaruan, baca konfigurasi yang sudah ada
   if IsUpgradeMode then
   begin
-    ExistingDataDirFile := ExpandConstant('{autopf}\SPION\datadir.txt');
+    ExistingDataDirFile := ExpandConstant('{autopf}\SIPANDA\datadir.txt');
+    if not FileExists(ExistingDataDirFile) then
+      ExistingDataDirFile := ExpandConstant('{autopf}\SPION\datadir.txt');
+
     if FileExists(ExistingDataDirFile) then
     begin
       if LoadStringFromFile(ExistingDataDirFile, ExistingDataDirStr) then
@@ -244,9 +253,16 @@ begin
         if ExistingDataDirStr <> '' then
           SelectedDataDir := ExistingDataDirStr;
       end;
+    end
+    else if DirExists('C:\SPION-Data') and not DirExists('C:\SIPANDA-Data') then
+    begin
+      SelectedDataDir := 'C:\SPION-Data';
     end;
 
-    ExistingPortFile := ExpandConstant('{autopf}\SPION\port.txt');
+    ExistingPortFile := ExpandConstant('{autopf}\SIPANDA\port.txt');
+    if not FileExists(ExistingPortFile) then
+      ExistingPortFile := ExpandConstant('{autopf}\SPION\port.txt');
+
     if FileExists(ExistingPortFile) then
     begin
       if LoadStringFromFile(ExistingPortFile, ExistingPortStr) then
@@ -271,7 +287,7 @@ begin
     begin
       DetectedPort := 8080;
       PortStatusText := 'PERHATIAN: Port 80 sedang digunakan oleh aplikasi lain.' + #13#10 +
-                        'SPION secara otomatis dialihkan menggunakan Port 8080 agar tidak bentrok.';
+                        'SIPANDA secara otomatis dialihkan menggunakan Port 8080 agar tidak bentrok.';
       PortSuffix := ':8080';
     end;
   end
@@ -287,7 +303,7 @@ begin
   // 1. Halaman Status Port & Jaringan
   PortPage := CreateOutputMsgPage(wpSelectDir,
     'Deteksi Port Jaringan & IP LAN',
-    'Hasil pemindaian port server lokal untuk layanan SPION',
+    'Hasil pemindaian port server lokal untuk layanan SIPANDA',
     Format('Alamat IP Server LAN : %s' + #13#10 +
            'Port Web Terpilih     : %d' + #13#10#13#10 +
            '%s' + #13#10#13#10 +
@@ -298,7 +314,7 @@ begin
   // 1b. Halaman Pemberitahuan Mode Pembaruan (Upgrade)
   UpgradeNoticePage := CreateOutputMsgPage(PortPage.ID,
     'Pemberitahuan Mode Pembaruan Sistem (In-Place Upgrade)',
-    'Sistem mendeteksi instalasi SPION versi sebelumnya di komputer ini',
+    'Sistem mendeteksi instalasi SIPANDA/SPION versi sebelumnya di komputer ini',
     'INFORMASI PEMBARUAN VERSI:' + #13#10#13#10 +
     '- Pemasang akan memperbarui berkas program, biner web server Apache, dan skrip sistem.' + #13#10 +
     '- Basis data SQLite dan data operasional pengawasan dipertahankan 100% aman.' + #13#10 +
@@ -310,27 +326,27 @@ begin
   // 2. Halaman Konfigurasi Instansi & Kata Sandi Super Admin (Fresh Install)
   ConfigPage := CreateInputQueryPage(UpgradeNoticePage.ID,
     'Pengaturan Akun & Instansi Lapas',
-    'Lengkapi parameter identitas server dan kata sandi awal administrator SPION',
+    'Lengkapi parameter identitas server dan kata sandi awal administrator SIPANDA',
     'Informasi ini digunakan untuk menginisialisasi sistem pengawasan handphone.');
 
   ConfigPage.Add('Nama Satuan Kerja / Lapas:', False);
   ConfigPage.Values[0] := 'Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon';
 
-  ConfigPage.Add('Kata Sandi Super Administrator (admin@spion.local):', True);
+  ConfigPage.Add('Kata Sandi Super Administrator (admin@sipanda.local):', True);
   ConfigPage.Values[1] := '';
 
   // 3. Halaman Pemilihan Folder Data
   DataDirPage := CreateInputDirPage(ConfigPage.ID,
     'Lokasi Penyimpanan Data & Basis Data SQLite',
     'Tentukan lokasi folder penyimpanan basis data, log, dan cadangan (backup)',
-    'Data operasional disimpan terpisah dari folder aplikasi agar aman saat pembaruan versi SPION.',
+    'Data operasional disimpan terpisah dari folder aplikasi agar aman saat pembaruan versi SIPANDA.',
     False, '');
 
   DataDirPage.Add('Folder Data Utama:');
   DataDirPage.Values[0] := SelectedDataDir;
 
   DataDirPage.Add('Folder Cadangan Kedua (Opsional / Drive Eksternal):');
-  DataDirPage.Values[1] := 'D:\SPION-Backup';
+  DataDirPage.Values[1] := 'D:\SIPANDA-Backup';
 end;
 
 // Lewati halaman pembuatan kata sandi super admin jika dalam mode Upgrade
@@ -491,6 +507,7 @@ begin
     if IsUpgradeMode then
     begin
       // Hentikan sementara layanan lama agar file biner apache/php tidak terkunci
+      Exec('net.exe', 'stop SIPANDA-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Exec('net.exe', 'stop SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
       // Buat backup pra-pembaruan otomatis jika database ada
@@ -577,20 +594,21 @@ begin
       else
       begin
         // MODE INSTALASI BARU (FRESH INSTALL)
+        UpdateEnvKey(EnvFile, 'SIPANDA_INSTITUTION_NAME', '"' + ConfigPage.Values[0] + '"');
         UpdateEnvKey(EnvFile, 'SPION_INSTITUTION_NAME', '"' + ConfigPage.Values[0] + '"');
 
         // Generate APP_KEY
         Exec(PhpExe, 'artisan key:generate --force', ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
         // Siapkan berkas sementara kata sandi
-        InitPassFile := ExpandConstant('{tmp}\spion_init_pass.tmp');
+        InitPassFile := ExpandConstant('{tmp}\sipanda_init_pass.tmp');
         SaveStringToFile(InitPassFile, ConfigPage.Values[1], False);
 
         // Kunci ACL berkas sementara hanya untuk SYSTEM dan Administrators
         Exec('icacls.exe', Format('"%s" /inheritance:r /grant:r "*S-1-5-32-544:(F)" "*S-1-5-18:(F)"', [InitPassFile]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
         // Jalankan inisialisasi basis data dan pembuatan super admin
-        Exec(PhpExe, Format('artisan spion:init-admin --password-file="%s" --institution="%s"', [InitPassFile, ConfigPage.Values[0]]), ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
+        Exec(PhpExe, Format('artisan sipanda:init-admin --password-file="%s" --institution="%s"', [InitPassFile, ConfigPage.Values[0]]), ArtisanApp, SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
         // Hapus berkas sementara seketika
         if FileExists(InitPassFile) then
@@ -610,38 +628,43 @@ begin
     Exec('icacls.exe', Format('"%s" /grant "NT AUTHORITY\LocalService":(OI)(CI)M /T /Q', [SelectedDataDir]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     Exec('icacls.exe', Format('"%s" /grant "Administrators":(OI)(CI)F "SYSTEM":(OI)(CI)F /T /Q', [SelectedDataDir]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-    // 7. Daftarkan & Jalankan Windows Service Apache SPION-Web (Akun LocalService)
+    // 7. Daftarkan & Jalankan Windows Service Apache SIPANDA-Web (Akun LocalService)
     if FileExists(HttpdExe) then
     begin
       // Hapus layanan lama jika ada
+      Exec('net.exe', 'stop SIPANDA-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(HttpdExe, '-k uninstall -n SIPANDA-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Exec('net.exe', 'stop SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Exec(HttpdExe, '-k uninstall -n SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
       // Pasang layanan baru
-      Exec(HttpdExe, '-k install -n SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec(HttpdExe, '-k install -n SIPANDA-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
       // Konfigurasi akun layanan ke NT AUTHORITY\LocalService (Least Privilege)
-      Exec('sc.exe', 'config SPION-Web obj= "NT AUTHORITY\LocalService" password= "" start= auto', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec('sc.exe', 'failure SPION-Web reset= 86400 actions= restart/5000/restart/5000/restart/10000', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec('net.exe', 'start SPION-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('sc.exe', 'config SIPANDA-Web obj= "NT AUTHORITY\LocalService" password= "" start= auto', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('sc.exe', 'failure SIPANDA-Web reset= 86400 actions= restart/5000/restart/5000/restart/10000', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('net.exe', 'start SIPANDA-Web', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
 
     // 8. Buat Task Scheduler (Akun NT AUTHORITY\LocalService - Hak Akses Minimum)
-    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Scheduler" /TR "\"%s\" \"%s\artisan\" schedule:run" /SC MINUTE /MO 1 /RU "NT AUTHORITY\LocalService"', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Exec('schtasks.exe', Format('/Create /F /TN "SPION-Backup-Harian" /TR "\"%s\" \"%s\artisan\" spion:backup" /SC DAILY /ST 02:00 /RU "NT AUTHORITY\LocalService"', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('schtasks.exe', '/Delete /F /TN "SPION-Scheduler"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('schtasks.exe', '/Delete /F /TN "SPION-Backup-Harian"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-    // 9. Buat File ALAMAT-SPION.txt di Desktop
+    Exec('schtasks.exe', Format('/Create /F /TN "SIPANDA-Scheduler" /TR "\"%s\" \"%s\artisan\" schedule:run" /SC MINUTE /MO 1 /RU "NT AUTHORITY\LocalService"', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('schtasks.exe', Format('/Create /F /TN "SIPANDA-Backup-Harian" /TR "\"%s\" \"%s\artisan\" sipanda:backup" /SC DAILY /ST 02:00 /RU "NT AUTHORITY\LocalService"', [PhpExe, ArtisanApp]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+    // 9. Buat File ALAMAT-SIPANDA.txt di Desktop
     DesktopPath := ExpandConstant('{autodesktop}');
-    InfoFile := DesktopPath + '\ALAMAT-SPION.txt';
+    InfoFile := DesktopPath + '\ALAMAT-SIPANDA.txt';
 
     InfoContent := '===============================================================================' + #13#10 +
-                   '                  ALAMAT AKSES APLIKASI SPION (LAN POS JAGA)                   ' + #13#10 +
+                   '                ALAMAT AKSES APLIKASI SIPANDA (LAN POS JAGA)                   ' + #13#10 +
                    '              Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon               ' + #13#10 +
                    '===============================================================================' + #13#10 + #13#10 +
                    'Alamat untuk PC ini (Server)   : ' + GetAppUrl('') + #13#10 +
                    'Alamat untuk PC Pos Jaga (P2U) : ' + UrlPublic + #13#10 +
                    'Alamat Layar Scan Langsung     : ' + UrlPublic + '/scan' + #13#10 + #13#10 +
                    'Kredensial Super Admin Awal:' + #13#10 +
-                   '- Username / Email : admin / admin@spion.local' + #13#10 +
+                   '- Username / Email : admin / admin@sipanda.local' + #13#10 +
                    '- Password         : (Sesuai kata sandi yang ditentukan saat instalasi)' + #13#10 + #13#10 +
                    'CARA MENGAKSES DARI PC POS JAGA / KLIEN LAIN:' + #13#10 +
                    '1. Pastikan PC Pos Jaga dan PC Server terhubung ke kabel LAN / switch yang sama.' + #13#10 +
@@ -654,14 +677,14 @@ begin
     SaveStringToFile(InfoFile, InfoContent, False);
 
     // 10. Konfigurasi Windows Firewall Otomatis
-    Exec('netsh.exe', Format('advfirewall firewall add rule name="SPION Web Service (Port %d)" dir=in action=allow protocol=TCP localport=%d profile=private,domain', [DetectedPort, DetectedPort]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec('netsh.exe', Format('advfirewall firewall add rule name="SIPANDA Web Service (Port %d)" dir=in action=allow protocol=TCP localport=%d profile=private,domain', [DetectedPort, DetectedPort]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
     // 11. Catat Log Pemasangan di <SelectedDataDir>\logs\install.log
     InstallLogFile := SelectedDataDir + '\logs\install.log';
     if IsUpgradeMode then
-      SaveStringToFile(InstallLogFile, '[INFO] Pembaruan SPION v1.0.0 (In-Place Upgrade) berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True)
+      SaveStringToFile(InstallLogFile, '[INFO] Pembaruan SIPANDA v1.0.0 (In-Place Upgrade) berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True)
     else
-      SaveStringToFile(InstallLogFile, '[INFO] Pemasangan SPION v1.0.0 (Fresh Install) berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True);
+      SaveStringToFile(InstallLogFile, '[INFO] Pemasangan SIPANDA v1.0.0 (Fresh Install) berhasil pada ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' dengan Port: ' + IntToStr(DetectedPort) + #13#10, True);
   end;
 end;
 
@@ -674,17 +697,17 @@ var
 begin
   if CurUninstallStep = usUninstall then
   begin
-    DataDir := 'C:\SPION-Data';
+    DataDir := 'C:\SIPANDA-Data';
     if FileExists(ExpandConstant('{app}\datadir.txt')) then
       LoadStringFromFile(ExpandConstant('{app}\datadir.txt'), DataDir);
     DataDir := Trim(DataDir);
-    if DataDir = '' then DataDir := 'C:\SPION-Data';
+    if DataDir = '' then DataDir := 'C:\SIPANDA-Data';
 
     // Konfirmasi eksplisit kepada pengguna mengenai persistensi data (Brief Bagian 9A.3)
     KeepData := MsgBox(
       Format('PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA:' + #13#10#13#10 +
-             'Apakah Anda ingin TETAP MEMPERTAHANKAN seluruh basis data, log pengawasan, dan berkas cadangan SPION di "%s"?' + #13#10#13#10 +
-             'Klik [YA] untuk mempertahankan data operasional (Disarankan agar riwayat pengawasan tidak hilang jika SPION dipasang kembali).' + #13#10#13#10 +
+             'Apakah Anda ingin TETAP MEMPERTAHANKAN seluruh basis data, log pengawasan, dan berkas cadangan SIPANDA di "%s"?' + #13#10#13#10 +
+             'Klik [YA] untuk mempertahankan data operasional (Disarankan agar riwayat pengawasan tidak hilang jika SIPANDA dipasang kembali).' + #13#10#13#10 +
              'Klik [TIDAK] hanya jika Anda berniat menghapus seluruh data secara permanen.', [DataDir]),
       mbConfirmation, MB_YESNO);
 
@@ -714,7 +737,7 @@ begin
   if (Version.Major < 10) or ((Version.Major = 10) and (Version.Build < 17763)) then
   begin
     MsgBox('PERINGATAN SISTEM OPERASI:' + #13#10 +
-           'SPION direkomendasikan berjalan pada Windows 10/11 64-bit (Build 17763 ke atas) atau Windows Server 2019 ke atas.' + #13#10#13#10 +
+           'SIPANDA direkomendasikan berjalan pada Windows 10/11 64-bit (Build 17763 ke atas) atau Windows Server 2019 ke atas.' + #13#10#13#10 +
            'Versi Windows Anda terdeteksi: ' + IntToStr(Version.Major) + '.' + IntToStr(Version.Minor) + ' Build ' + IntToStr(Version.Build) + '.' + #13#10 +
            'Instalasi akan tetap dilanjutkan. Pastikan runtime Microsoft Visual C++ 2015-2022 Redistributable (x64) telah terpasang.', mbInformation, MB_OK);
   end;

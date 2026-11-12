@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Skrip Pengumpul Berkas Diagnosa Anonim SPION ("Kirim Diagnosa")
+    Skrip Pengumpul Berkas Diagnosa Anonim SIPANDA ("Kirim Diagnosa")
     Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 .DESCRIPTION
     Mengumpulkan log instalasi, log error web/Laravel, dan ringkasan status sistem
@@ -12,7 +12,7 @@
 
 [CmdletBinding()]
 param (
-    [string]$DataDir = "C:\SPION-Data",
+    [string]$DataDir = "C:\SIPANDA-Data",
     [string]$DesktopPath = [Environment]::GetFolderPath('Desktop')
 )
 
@@ -23,15 +23,17 @@ if (Test-Path $datadirFile) {
     if (![string]::IsNullOrEmpty($readDataDir)) {
         $DataDir = $readDataDir
     }
+} elseif (!(Test-Path $DataDir) -and (Test-Path "C:\SPION-Data")) {
+    $DataDir = "C:\SPION-Data"
 }
 
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmm'
-$zipFileName = "SPION-Diagnosa-$timestamp.zip"
+$zipFileName = "SIPANDA-Diagnosa-$timestamp.zip"
 $targetZip = Join-Path -Path $DesktopPath -ChildPath $zipFileName
-$tempFolder = Join-Path -Path $env:TEMP -ChildPath "SPION-Diagnosa-$timestamp"
+$tempFolder = Join-Path -Path $env:TEMP -ChildPath "SIPANDA-Diagnosa-$timestamp"
 
 Write-Host "================================================================================" -ForegroundColor Cyan
-Write-Host "                  PENGUMPUL BERKAS DIAGNOSA SPION                              " -ForegroundColor Yellow
+Write-Host "                 PENGUMPUL BERKAS DIAGNOSA SIPANDA                              " -ForegroundColor Yellow
 Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""
@@ -43,22 +45,27 @@ New-Item -ItemType Directory -Path $tempFolder -Force | Out-Null
 # 1. Catat Ringkasan Info Sistem (Tanpa Data Pribadi)
 $infoLines = @(
     "================================================================================",
-    "                   INFORMASI TEKNIS SISTEM SPION                                ",
+    "                  INFORMASI TEKNIS SISTEM SIPANDA                               ",
     "================================================================================",
-    "Waktu Diagnosa    : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
-    "Versi OS          : $([System.Environment]::OSVersion.VersionString)",
-    "Arsitektur        : $(if ([Environment]::Is64BitOperatingSystem) { '64-bit' } else { '32-bit' })",
-    "Mesin Komputer    : $env:COMPUTERNAME",
-    "Folder Data SPION : $DataDir",
+    "Waktu Diagnosa      : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
+    "Versi OS            : $([System.Environment]::OSVersion.VersionString)",
+    "Arsitektur          : $(if ([Environment]::Is64BitOperatingSystem) { '64-bit' } else { '32-bit' })",
+    "Mesin Komputer      : $env:COMPUTERNAME",
+    "Folder Data SIPANDA : $DataDir",
     "--------------------------------------------------------------------------------",
     "Status Layanan:"
 )
 
-$service = Get-Service -Name "SPION-Web" -ErrorAction SilentlyContinue
-if ($service) {
-    $infoLines += "  - SPION-Web (Apache 2.4) : $($service.Status)"
+$service = Get-Service -Name "SIPANDA-Web" -ErrorAction SilentlyContinue
+if (!$service) {
+    $service = Get-Service -Name "SPION-Web" -ErrorAction SilentlyContinue
+    if ($service) {
+        $infoLines += "  - SPION-Web (Apache 2.4 - Legacy) : $($service.Status)"
+    } else {
+        $infoLines += "  - SIPANDA-Web (Apache 2.4) : Tidak terdaftar sebagai Windows Service"
+    }
 } else {
-    $infoLines += "  - SPION-Web (Apache 2.4) : Tidak terdaftar sebagai Windows Service"
+    $infoLines += "  - SIPANDA-Web (Apache 2.4) : $($service.Status)"
 }
 
 # Periksa Disk
@@ -89,7 +96,7 @@ if (Test-Path $laravelLog) {
         Out-File -FilePath "$tempFolder\laravel_last_500_lines.log" -Encoding UTF8 -Force
 }
 
-# 4. Salin Log Windows Service Runner SPION
+# 4. Salin Log Windows Service Runner SIPANDA
 $serviceLog = "$DataDir\logs\service.log"
 if (Test-Path $serviceLog) {
     Get-Content -Path $serviceLog -Tail 300 -ErrorAction SilentlyContinue |

@@ -1,0 +1,19 @@
+<service>
+  <id>SIPANDAService</id>
+  <name>SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon</name>
+  <description>Layanan web lokal SIPANDA di Lapas Narkotika Kelas IIA Cirebon untuk pencatatan dan pengawasan HP pegawai di Pos P2U.</description>
+  <executable>%BASE%\php\php.exe</executable>
+  <arguments>artisan serve --host=0.0.0.0 --port=80</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <logpath>%BASE%\..\SIPANDA-Data\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+  <onfailure action="restart" delay="10 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <priority>Normal</priority>
+  <env name="APP_ENV" value="production"/>
+</service>

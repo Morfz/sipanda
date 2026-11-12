@@ -1,13 +1,13 @@
 <service>
-  <id>SPIONService</id>
-  <name>SPION — Sistem Pengawasan Internal Handphone</name>
-  <description>Layanan web lokal SPION di Lapas Narkotika Kelas IIA Cirebon untuk pencatatan dan pengawasan HP pegawai di Pos P2U.</description>
+  <id>SIPANDAService</id>
+  <name>SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon</name>
+  <description>Layanan web lokal SIPANDA di Lapas Narkotika Kelas IIA Cirebon untuk pencatatan dan pengawasan HP pegawai di Pos P2U.</description>
   <executable>%BASE%\php\php.exe</executable>
   <arguments>artisan serve --host=0.0.0.0 --port=80</arguments>
   <workingdirectory>%BASE%</workingdirectory>
   <startmode>Automatic</startmode>
   <delayedAutoStart>true</delayedAutoStart>
-  <logpath>%BASE%\..\SPION-Data\logs</logpath>
+  <logpath>%BASE%\..\SIPANDA-Data\logs</logpath>
   <log mode="roll-by-size">
     <sizeThreshold>10240</sizeThreshold>
     <keepFiles>5</keepFiles>

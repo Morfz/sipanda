@@ -1,5 +1,5 @@
-# ===============================================================================
-# SPION — Skrip Pemulihan Basis Data Mandiri dari Cadangan (Restore)
+﻿# ===============================================================================
+# SIPANDA — Skrip Pemulihan Basis Data Mandiri dari Cadangan (Restore)
 # Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 # ===============================================================================
 
@@ -11,7 +11,7 @@ param (
 $ErrorActionPreference = "Continue"
 
 Write-Host "===========================================================" -ForegroundColor Yellow
-Write-Host " PEMULIHAN BASIS DATA SPION DARI CADANGAN (RESTORE)" -ForegroundColor Yellow
+Write-Host " PEMULIHAN BASIS DATA SIPANDA DARI CADANGAN (RESTORE)" -ForegroundColor Yellow
 Write-Host " Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon" -ForegroundColor Yellow
 Write-Host "===========================================================" -ForegroundColor Yellow
 Write-Host ""
@@ -41,13 +41,15 @@ if (Test-Path (Join-Path $AppDir "php\php.exe")) {
 }
 
 # Deteksi lokasi folder data dari datadir.txt atau default
-$DataDir = "C:\SPION-Data"
+$DataDir = "C:\SIPANDA-Data"
 $datadirFile = Join-Path $AppDir "datadir.txt"
 if (Test-Path $datadirFile) {
     $readDataDir = (Get-Content $datadirFile -Raw).Trim()
     if (![string]::IsNullOrEmpty($readDataDir)) {
         $DataDir = $readDataDir
     }
+} elseif (!(Test-Path $DataDir) -and (Test-Path "C:\SPION-Data")) {
+    $DataDir = "C:\SPION-Data"
 }
 
 # Tentukan folder cadangan: utamakan <DataDir>\backups, fallback storage\app\backups
@@ -65,7 +67,7 @@ $ZipFiles = Get-ChildItem -Path $BackupDir -Filter "*.zip" | Sort-Object LastWri
 
 if ($ZipFiles.Count -eq 0) {
     Write-Host "[!] Tidak ditemukan berkas cadangan (*.zip) di folder: $BackupDir" -ForegroundColor Red
-    Write-Host "    Silakan tempatkan berkas cadangan SPION di folder tersebut lalu ulangi." -ForegroundColor Yellow
+    Write-Host "    Silakan tempatkan berkas cadangan SIPANDA di folder tersebut lalu ulangi." -ForegroundColor Yellow
     exit 1
 }
 
@@ -95,7 +97,7 @@ if ([string]::IsNullOrWhiteSpace($SelectedFile)) {
 }
 
 Write-Host ""
-Write-Host "PERINGATAN: Anda akan memulihkan data SPION dari berkas:" -ForegroundColor Yellow
+Write-Host "PERINGATAN: Anda akan memulihkan data SIPANDA dari berkas:" -ForegroundColor Yellow
 Write-Host ">> $SelectedFile" -ForegroundColor Cyan
 Write-Host "Seluruh transaksi setelah waktu pembuatan berkas cadangan ini akan ditimpa." -ForegroundColor Yellow
 Write-Host ""
@@ -109,7 +111,9 @@ if ($confirm -ne "YA") {
 Write-Host ""
 Write-Host "[1/3] Menghentikan sementara layanan web untuk melepas kunci berkas..." -ForegroundColor Cyan
 try {
+    Stop-Service -Name "SIPANDA-Web" -ErrorAction SilentlyContinue
     Stop-Service -Name "SPION-Web" -ErrorAction SilentlyContinue
+    Stop-Service -Name "SipandaService" -ErrorAction SilentlyContinue
     Stop-Service -Name "SpionService" -ErrorAction SilentlyContinue
     Write-Host "  [OK] Layanan dihentikan sementara." -ForegroundColor Green
 } catch {
@@ -120,15 +124,17 @@ Write-Host "[2/3] Menjalankan perintah pemulihan basis data..." -ForegroundColor
 Push-Location $AppDir
 
 try {
-    $restoreCmd = "& `"$PhpExe`" artisan spion:restore `"$SelectedFile`" --force"
+    $restoreCmd = "& `"$PhpExe`" artisan sipanda:restore `"$SelectedFile`" --force"
     Invoke-Expression $restoreCmd
 } finally {
     Pop-Location
 }
 
-Write-Host "[3/3] Memulai kembali layanan SPION..." -ForegroundColor Cyan
+Write-Host "[3/3] Memulai kembali layanan SIPANDA..." -ForegroundColor Cyan
 try {
+    Start-Service -Name "SIPANDA-Web" -ErrorAction SilentlyContinue
     Start-Service -Name "SPION-Web" -ErrorAction SilentlyContinue
+    Start-Service -Name "SipandaService" -ErrorAction SilentlyContinue
     Start-Service -Name "SpionService" -ErrorAction SilentlyContinue
     Write-Host "  [OK] Layanan berhasil dihidupkan kembali." -ForegroundColor Green
 } catch {
@@ -137,6 +143,6 @@ try {
 
 Write-Host ""
 Write-Host "===========================================================" -ForegroundColor Green
-Write-Host " PEMULIHAN BASIS DATA SPION SELESAI DENGAN SUKSES!" -ForegroundColor Green
+Write-Host " PEMULIHAN BASIS DATA SIPANDA SELESAI DENGAN SUKSES!" -ForegroundColor Green
 Write-Host "===========================================================" -ForegroundColor Green
-Write-Host "Silakan buka kembali aplikasi SPION di peramban web." -ForegroundColor White
+Write-Host "Silakan buka kembali aplikasi SIPANDA di peramban web." -ForegroundColor White

@@ -2,10 +2,10 @@
 set -e
 
 # ===============================================================================
-# SPION Docker Entrypoint Script
+# SIPANDA Docker Entrypoint Script
 # ===============================================================================
 
-echo "==> Memulai SPION Container di Lapas Narkotika Kelas IIA Cirebon..."
+echo "==> Memulai SIPANDA Container di Lapas Narkotika Kelas IIA Cirebon..."
 
 # 1. Siapkan file .env jika belum ada
 if [ ! -f /var/www/html/.env ]; then

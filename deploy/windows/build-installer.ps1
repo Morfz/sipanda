@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Skrip Kompilasi Pemasang Offline Windows SPION
+    Skrip Kompilasi Pemasang Offline Windows SIPANDA
     Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 .DESCRIPTION
     Menyiapkan bundel aplikasi lengkap, Apache 2.4 (VS16 Win64), runtime PHP 8.3 ZTS,
@@ -22,7 +22,7 @@ $outputDir = "$scriptDir\Output"
 $vendorDir = "$scriptDir\vendor"
 
 Write-Host "================================================================================" -ForegroundColor Cyan
-Write-Host "             MEMULAI PROSES BUILD PEMASANG WINDOWS OFFLINE SPION                " -ForegroundColor Yellow
+Write-Host "            MEMULAI PROSES BUILD PEMASANG WINDOWS OFFLINE SIPANDA               " -ForegroundColor Yellow
 Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "Versi Target : v$Version"
@@ -209,20 +209,24 @@ if (Test-Path $bundledPhp) {
 
 # 6. Kompilasi Installer Inno Setup
 Write-Host "[6/6] Mengompilasi installer dengan Inno Setup..." -ForegroundColor Cyan
-$issPath = "$scriptDir\spion-setup.iss"
+$issPath = if (Test-Path "$scriptDir\sipanda-setup.iss") { "$scriptDir\sipanda-setup.iss" } else { "$scriptDir\spion-setup.iss" }
 
 & "$InnoCompiler" "/DMyAppVersion=$Version" "/O$outputDir" "$issPath"
 if ($LASTEXITCODE -ne 0) {
     throw "Kompilasi Inno Setup gagal dengan exit code $LASTEXITCODE."
 }
 
-$installerPath = "$outputDir\SPION-Setup-v$Version.exe"
+$installerPath = "$outputDir\SIPANDA-Setup-v$Version.exe"
+if (!(Test-Path $installerPath)) {
+    $installerPath = "$outputDir\SPION-Setup-v$Version.exe"
+}
+
 if (Test-Path $installerPath) {
     $sha256 = (Get-FileHash -Path $installerPath -Algorithm SHA256).Hash
     $sizeMB = [math]::Round((Get-Item $installerPath).Length / 1MB, 2)
     Write-Host ""
     Write-Host "================================================================================" -ForegroundColor Green
-    Write-Host "              BUILD PEMASANG SPION BERHASIL DISELESAIKAN!                       " -ForegroundColor Green
+    Write-Host "             BUILD PEMASANG SIPANDA BERHASIL DISELESAIKAN!                      " -ForegroundColor Green
     Write-Host "================================================================================" -ForegroundColor Green
     Write-Host "Lokasi Berkas : $installerPath" -ForegroundColor White
     Write-Host "Ukuran Berkas : $sizeMB MB" -ForegroundColor White

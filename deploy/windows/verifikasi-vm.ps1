@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-    Skrip Verifikasi & Audit Lingkungan VM Produksi SPION
+    Skrip Verifikasi & Audit Lingkungan VM Produksi SIPANDA
     Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 .DESCRIPTION
     Dijalankan oleh Administrator di mesin VM produksi untuk memverifikasi kesiapan
     dan kepatuhan pengerasan sistem:
     - Versi OS Windows (berdasarkan nomor build; build >= 22000 adalah Windows 11)
-    - Status Windows Service SPION-Web (status, akun LocalService, recovery actions)
-    - Konfigurasi tugas terjadwal (SPION-Scheduler & SPION-Backup-Harian)
+    - Status Windows Service SIPANDA-Web (status, akun LocalService, recovery actions)
+    - Konfigurasi tugas terjadwal (SIPANDA-Scheduler & SIPANDA-Backup-Harian)
     - Port jaringan yang didengarkan (listening ports)
     - Versi biner Apache & PHP, serta konfigurasi php --ini
     - Permintaan HTTP ke / beserta header respons keamanan
@@ -52,29 +52,33 @@ if (Test-Path "$scriptDir\artisan") {
     $appDir = $scriptDir
 } elseif (Test-Path "$scriptDir\..\artisan") {
     $appDir = (Resolve-Path "$scriptDir\..").Path
+} elseif (Test-Path "C:\Program Files\SIPANDA\artisan") {
+    $appDir = "C:\Program Files\SIPANDA"
 } elseif (Test-Path "C:\Program Files\SPION\artisan") {
     $appDir = "C:\Program Files\SPION"
 } else {
     $appDir = (Resolve-Path "$scriptDir\..\..").Path
 }
 
-$dataDir = "C:\SPION-Data"
+$dataDir = "C:\SIPANDA-Data"
 $datadirFile = Join-Path $appDir "datadir.txt"
 if (Test-Path $datadirFile) {
     $readDataDir = (Get-Content $datadirFile -Raw).Trim()
     if (![string]::IsNullOrEmpty($readDataDir)) {
         $dataDir = $readDataDir
     }
+} elseif (!(Test-Path $dataDir) -and (Test-Path "C:\SPION-Data")) {
+    $dataDir = "C:\SPION-Data"
 }
 
 Log-Line "================================================================================"
-Log-Line "           LAPORAN VERIFIKASI & AUDIT SISTEM VM PRODUKSI SPION                 "
+Log-Line "          LAPORAN VERIFIKASI & AUDIT SISTEM VM PRODUKSI SIPANDA                "
 Log-Line "             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                 "
 Log-Line "================================================================================"
 Log-Line "Waktu Verifikasi : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') WIB"
 Log-Line "Nama Mesin Host  : $env:COMPUTERNAME"
 Log-Line "Akun Pelaksana   : $env:USERNAME"
-Log-Line "Direktori SPION  : $appDir"
+Log-Line "Direktori SIPANDA: $appDir"
 Log-Line "Direktori Data   : $dataDir"
 
 # 1. VERSI SISTEM OPERASI WINDOWS (Berdasarkan Nomor Build)
@@ -110,11 +114,20 @@ Log-Line "Nomor Build OS     : $osBuild"
 Log-Line "Klasifikasi Resmi  : $osClassification"
 Log-Line "Arsitektur Sistem  : $(if ($is64Bit) { '64-bit (x64) - LULUS' } else { '32-bit (x86) - TIDAK DIDUKUNG' })"
 
-# 2. STATUS WINDOWS SERVICE SPION-WEB
-Log-Header "2. LAYANAN WINDOWS SERVICE: SPION-Web"
-$svcName = "SPION-Web"
+# 2. STATUS WINDOWS SERVICE SIPANDA-WEB
+Log-Header "2. LAYANAN WINDOWS SERVICE: SIPANDA-Web"
+$svcName = "SIPANDA-Web"
 $svcObj = Get-Service -Name $svcName -ErrorAction SilentlyContinue
+if (!$svcObj) {
+    $legacySvc = Get-Service -Name "SPION-Web" -ErrorAction SilentlyContinue
+    if ($legacySvc) {
+        $svcName = "SPION-Web"
+        $svcObj = $legacySvc
+    }
+}
+
 if ($svcObj) {
+    Log-Line "Nama Layanan       : $svcName"
     Log-Line "Status Layanan     : $($svcObj.Status)"
     Log-Line "Tipe Startup       : $($svcObj.StartType)"
     
@@ -133,12 +146,12 @@ if ($svcObj) {
     }
 } else {
     Log-Line "Status Layanan     : TIDAK TERPASANG / TIDAK DITEMUKAN"
-    Log-Line "Catatan            : Layanan SPION-Web belum didaftarkan di mesin ini."
+    Log-Line "Catatan            : Layanan SIPANDA-Web belum didaftarkan di mesin ini."
 }
 
 # 3. TUGAS TERJADWAL (TASK SCHEDULER)
-Log-Header "3. TUGAS TERJADWAL (TASK SCHEDULER: SPION-Scheduler & SPION-Backup-Harian)"
-$tasks = @("SPION-Scheduler", "SPION-Backup-Harian")
+Log-Header "3. TUGAS TERJADWAL (TASK SCHEDULER: SIPANDA-Scheduler & SIPANDA-Backup-Harian)"
+$tasks = @("SIPANDA-Scheduler", "SIPANDA-Backup-Harian", "SPION-Scheduler", "SPION-Backup-Harian")
 foreach ($tName in $tasks) {
     Log-Line "[$tName]"
     $tOut = & schtasks.exe /query /tn $tName /v /fo list 2>&1
@@ -166,7 +179,7 @@ if (Test-Path $confFile) {
         $appPort = [int]$listenMatch.Matches[0].Groups[1].Value
     }
 }
-Log-Line "Target Port SPION : $appPort"
+Log-Line "Target Port SIPANDA : $appPort"
 
 $portListening = $false
 try {

@@ -1,8 +1,8 @@
-# Konfigurasi Caddy Web Server untuk SPION
+# Konfigurasi Caddy Web Server untuk SIPANDA
 # Lapas Narkotika Kelas IIA Cirebon
 
-:{$SPION_PORT:80} {
-    root * "{$SPION_ROOT:C:\SPION}\public"
+:{$SIPANDA_PORT:{$SPION_PORT:80}} {
+    root * "{$SIPANDA_ROOT:{$SPION_ROOT:C:\SIPANDA}}\public"
     encode zstd gzip
 
     # Tangani file statis & rewrite Laravel ke index.php
@@ -15,7 +15,7 @@
 
     # Log web server
     log {
-        output file "{$SPION_DATA:C:\SPION-Data}\logs\webserver.log" {
+        output file "{$SIPANDA_DATA:{$SPION_DATA:C:\SIPANDA-Data}}\logs\webserver.log" {
             roll_size 10MiB
             roll_keep 5
         }

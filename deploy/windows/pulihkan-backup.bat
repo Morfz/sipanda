@@ -1,12 +1,12 @@
 @echo off
-title SPION — Pemulihan Basis Data dari Cadangan
+title SIPANDA — Pemulihan Basis Data dari Cadangan
 color 0E
 echo ===============================================================================
-echo             PEMULIHAN BASIS DATA SPION DARI CADANGAN (RESTORE)
+echo            PEMULIHAN BASIS DATA SIPANDA DARI CADANGAN (RESTORE)
 echo             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 echo ===============================================================================
 echo.
-echo Membuka wizard pemulihan data SPION...
+echo Membuka wizard pemulihan data SIPANDA...
 echo Harap tunggu...
 echo.
 
