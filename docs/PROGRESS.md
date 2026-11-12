@@ -1079,3 +1079,40 @@ Pada tangkapan layar Chrome desktop lebar ~1900px, sidebar kiri hilang dan bilah
    - Keputusan arsitektur dicatat pada ADR `D-029` di `docs/DECISIONS.md`.
    - Konvensi diperbarui di `docs/CONVENTIONS.md`.
    - Seluruh rangkaian tes aplikasi `php artisan test` dan tes deployment Windows diverifikasi 100% lulus.
+
+---
+
+## 27. Fitur Notifikasi WhatsApp (Baileys Node.js Sidecar)
+
+- **Status:** 🟢 Selesai (Integrasi Baileys sidecar, migrasi setting DB, dispatch notifikasi ScanService, UI livewire pengaturan + uji kirim, 258 tes lulus)
+- **Tanggal:** 2026-11-12
+
+### Latar Belakang & Kebutuhan:
+- Integrasi notifikasi otomatis ke grup WhatsApp pengawasan (contoh: grup "Spion Gintung") setiap terjadi pemindaian barcode handphone di pos P2U (Cek In dan Cek Out).
+- Menggunakan library **Baileys** (`@whiskeysockets/baileys`) sebagai sidecar service berbasis Node.js yang berkomunikasi secara lokal via HTTP dengan Laravel.
+
+### Rincian Implementasi:
+1. **Sidecar Service Node.js (`services/whatsapp/`):**
+   - `package.json`: Dependensi `@whiskeysockets/baileys`, `express`, `pino`, `qrcode-terminal`.
+   - `server.js`: HTTP server Express (default port 3721) dengan endpoint:
+     - `GET /status`: Status koneksi WhatsApp (`disconnected`, `connecting`, `qr_pending`, `connected`).
+     - `GET /qr`: Menampilkan QR code di terminal dan mengembalikan string QR.
+     - `POST /send`: Mengirim pesan teks ke JID individu (`@s.whatsapp.net`) atau grup (`@g.us`).
+     - `POST /logout`: Menghapus sesi autentikasi dan mereset token.
+   - `install-wa.bat`: Skrip instalasi otomatis dependensi npm untuk pengguna non-teknis.
+   - `start-wa.bat`: Skrip runner untuk menjalankan service di terminal interaktif lengkap dengan tampilan QR code saat login awal.
+   - `.gitignore`: Mengabaikan `node_modules/`, `auth_state/`, `.env`, dan berkas `.log`.
+2. **Layanan Laravel (`app/Services/WhatsappService.php`):**
+   - Format pesan disesuaikan persis dengan format di lapangan (tangkapan layar grup WhatsApp):
+     `Status : Cek In, Jam : 08:11:24, Nama : WAWAN GUNAWAN (BIMASWAT), NIP:199706252017121002, HP : IPHONE 16, Jenis : IOS, Warna HITAM, Di Cek Oleh : ERFAN HARFIANSYAH (P2U SATRIA) - PETUGAS JAGA, Tanggal : 2026-07-17`
+   - Deteksi jenis sistem operasi cerdas: `IOS` (untuk Apple/iPhone) dan `ANDROID` (lainnya).
+   - Penanganan kegagalan koneksi secara *fire-and-forget* (tidak memblokir alur scan jika service WA mati).
+3. **Pemicu Pemindaian (`app/Services/ScanService.php`):**
+   - Metode `dispatchWhatsappNotification` dipanggil otomatis setelah transaksi pemindaian berhasil dicatat.
+4. **Pengaturan & Antarmuka (`Settings.php` & `settings.blade.php`):**
+   - Migrasi `database/migrations/2026_11_12_125547_add_whatsapp_settings.php` menambahkan setting: `whatsapp_enabled`, `whatsapp_node_url`, `whatsapp_api_key`, `whatsapp_group_id`, `whatsapp_notify_scan`, `whatsapp_notify_anomaly`.
+   - UI Pengaturan Instansi & Sistem dilengkapi seksi konfigurasi WhatsApp, sakelar on/off, URL service, ID grup tujuan, tombol **Cek Status Service**, dan tombol **Kirim Pesan Uji**.
+5. **Pengujian Otomatis (`tests/Feature/WhatsappNotificationTest.php`):**
+   - 4 tes feature baru menguji: penonaktifan service, format pesan sesuai tangkapan layar, integrasi otomatis `ScanService`, dan pengujian UI Livewire + tombol uji kirim via `Http::fake()`.
+   - Seluruh rangkaian tes aplikasi lulus: **258 passed (1,557 assertions)**.
+

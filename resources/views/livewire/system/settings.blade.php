@@ -170,6 +170,165 @@
             </div>
         </div>
 
+        <!-- Bagian 4: Notifikasi WhatsApp -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div class="border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
+                    <span class="w-2 h-5 rounded-full bg-green-500 inline-block"></span>
+                    <span>Notifikasi WhatsApp</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-1">Kirim notifikasi otomatis ke grup WhatsApp setiap ada scan masuk/keluar. Membutuhkan service sidecar Node.js (<code class="bg-slate-100 px-1 rounded text-[11px]">services/whatsapp/start-wa.bat</code>).</p>
+            </div>
+
+            {{-- Toggle aktif/nonaktif --}}
+            <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <div>
+                    <p class="text-sm font-bold text-slate-800">Aktifkan Notifikasi WhatsApp</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Jika dinonaktifkan, tidak ada pesan yang dikirim meski service berjalan.</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" wire:model.live="whatsapp_enabled" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
+                    <div class="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full shadow transition-all peer-checked:translate-x-5"></div>
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {{-- URL Service Node.js --}}
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        URL Service Node.js
+                        @if($whatsapp_enabled) <span class="text-rose-500">*</span> @endif
+                    </label>
+                    <input type="text"
+                           wire:model="whatsapp_node_url"
+                           placeholder="http://127.0.0.1:3721"
+                           class="w-full text-xs font-mono rounded-lg border-slate-300 focus:border-green-500 focus:ring-green-500 shadow-sm">
+                    @error('whatsapp_node_url') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1">Default: http://127.0.0.1:3721</p>
+                </div>
+
+                {{-- API Key --}}
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        API Key Service (Opsional)
+                    </label>
+                    <input type="password"
+                           wire:model="whatsapp_api_key"
+                           placeholder="Kosongkan jika WA_API_KEY tidak diset"
+                           class="w-full text-xs font-mono rounded-lg border-slate-300 focus:border-green-500 focus:ring-green-500 shadow-sm">
+                    @error('whatsapp_api_key') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                </div>
+
+                {{-- ID Grup / Nomor Tujuan --}}
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        ID Grup / Nomor WhatsApp Tujuan
+                        @if($whatsapp_enabled) <span class="text-rose-500">*</span> @endif
+                    </label>
+                    <input type="text"
+                           wire:model="whatsapp_group_id"
+                           placeholder="Contoh grup: 628xxx-123456@g.us | Contoh individu: 628123456789"
+                           class="w-full text-xs font-mono rounded-lg border-slate-300 focus:border-green-500 focus:ring-green-500 shadow-sm">
+                    @error('whatsapp_group_id') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        Untuk grup: ID terlihat setelah <strong>Cek Status</strong> saat WhatsApp terhubung.
+                        Format grup: <code class="bg-slate-100 px-1 rounded">628xxx-yyy@g.us</code> atau tanpa suffix.
+                    </p>
+                </div>
+            </div>
+
+            {{-- Toggle notifikasi --}}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">Notifikasi Setiap Scan</p>
+                        <p class="text-[11px] text-slate-500">Kirim pesan setiap scan Cek In / Cek Out berhasil</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" wire:model="whatsapp_notify_scan" class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
+                        <div class="absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full shadow transition-all peer-checked:translate-x-4"></div>
+                    </label>
+                </div>
+
+                <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">Notifikasi Anomali</p>
+                        <p class="text-[11px] text-slate-500">Kirim pesan saat ada anomali atau pelanggaran terdeteksi</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" wire:model="whatsapp_notify_anomaly" class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-amber-500 transition-colors"></div>
+                        <div class="absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full shadow transition-all peer-checked:translate-x-4"></div>
+                    </label>
+                </div>
+            </div>
+
+            {{-- Cek Status & Uji Coba --}}
+            <div class="border-t border-slate-100 pt-4 space-y-3">
+                <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Alat Uji Koneksi</p>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button"
+                            wire:click="checkWhatsappStatus"
+                            wire:loading.attr="disabled"
+                            class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-white bg-slate-600 hover:bg-slate-700 transition shadow-sm">
+                        <svg wire:loading wire:target="checkWhatsappStatus" class="animate-spin w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span wire:loading.remove wire:target="checkWhatsappStatus">Cek Status Service</span>
+                        <span wire:loading wire:target="checkWhatsappStatus">Mengecek...</span>
+                    </button>
+
+                    <button type="button"
+                            wire:click="sendWhatsappTest"
+                            wire:loading.attr="disabled"
+                            class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-white bg-green-600 hover:bg-green-700 transition shadow-sm">
+                        <svg wire:loading wire:target="sendWhatsappTest" class="animate-spin w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                        <span wire:loading.remove wire:target="sendWhatsappTest">Kirim Pesan Uji</span>
+                        <span wire:loading wire:target="sendWhatsappTest">Mengirim...</span>
+                    </button>
+                </div>
+
+                {{-- Hasil Cek Status --}}
+                @if($waStatus !== null)
+                    <div class="rounded-xl p-3 text-xs border {{ ($waStatus['success'] ?? false) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800' }}">
+                        @if($waStatus['success'] ?? false)
+                            @php $st = $waStatus['status'] ?? '—'; @endphp
+                            <p class="font-bold mb-1">✅ Service terjangkau — Status: <span class="font-mono">{{ $st }}</span></p>
+                            @if($st === 'connected')
+                                <p>WhatsApp <strong>terhubung</strong> dan siap mengirim pesan.</p>
+                            @elseif($st === 'qr_pending')
+                                <p class="font-bold text-amber-800">⚠️ QR Code menunggu scan. Buka terminal service dan scan QR dengan WhatsApp di HP petugas/admin.</p>
+                            @else
+                                <p>Service berjalan tetapi WhatsApp belum terhubung (status: {{ $st }}). Pastikan QR sudah di-scan.</p>
+                            @endif
+                        @else
+                            <p class="font-bold mb-1">❌ Gagal terhubung ke service</p>
+                            <p class="font-mono">{{ $waStatus['error'] ?? 'Galat tidak diketahui' }}</p>
+                            <p class="mt-1 text-[11px]">Pastikan service sudah dijalankan via <strong>start-wa.bat</strong>.</p>
+                        @endif
+                    </div>
+                @endif
+
+                {{-- Hasil Uji Kirim --}}
+                @if($waTestResult !== null)
+                    <div class="rounded-xl p-3 text-xs border {{ ($waTestResult['success'] ?? false) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800' }}">
+                        @if($waTestResult['success'] ?? false)
+                            <p class="font-bold">✅ Pesan uji berhasil dikirim ke {{ $whatsapp_group_id }}.</p>
+                            <p class="text-[11px] mt-0.5">Periksa grup WhatsApp — pesan seharusnya sudah masuk.</p>
+                        @else
+                            <p class="font-bold mb-1">❌ Gagal mengirim pesan uji</p>
+                            <p class="font-mono">{{ $waTestResult['error'] ?? 'Galat tidak diketahui' }}</p>
+                        @endif
+                    </div>
+                @endif
+            </div>
+        </div>
+
         <!-- Tombol Simpan -->
         <div class="flex items-center justify-end">
             <button type="submit" 

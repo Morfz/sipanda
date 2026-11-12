@@ -12,6 +12,7 @@ use App\Models\Employee;
 use App\Models\Phone;
 use App\Models\PhoneLog;
 use App\Models\Setting;
+use App\Models\User;
 use App\Models\Violation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -271,7 +272,7 @@ class ScanService
 
             $color = $isFlagged ? 'red' : ($isOverLimit ? 'yellow' : 'green');
 
-            return new ScanResult(
+            $scanResult = new ScanResult(
                 success: true,
                 status: $isFlagged ? 'FLAGGED' : 'SUCCESS',
                 message: $msg,
@@ -283,7 +284,43 @@ class ScanService
                 log: $log,
                 violation: $violation
             );
+
+            // Kirim notifikasi WhatsApp (fire-and-forget, tidak memblokir respons)
+            $this->dispatchWhatsappNotification($scanResult, $officerUserId);
+
+            return $scanResult;
         });
+    }
+
+    /**
+     * Kirim notifikasi WhatsApp setelah scan — dikerjakan setelah transaksi selesai.
+     * Gagal kirim WA tidak mempengaruhi alur scan.
+     */
+    private function dispatchWhatsappNotification(ScanResult $result, ?int $officerUserId): void
+    {
+        if (! WhatsappService::isEnabled()) {
+            return;
+        }
+
+        // Tentukan apakah harus dikirim berdasarkan pengaturan
+        $isScanNotif    = $result->success && Setting::whatsappNotifyScan();
+        $isAnomalyNotif = $result->hasAnomaly() && Setting::whatsappNotifyAnomaly();
+
+        if (! $isScanNotif && ! $isAnomalyNotif) {
+            return;
+        }
+
+        $officerName = '—';
+        if ($officerUserId) {
+            $officerUser = User::find($officerUserId);
+            $officerName = $officerUser?->name ?? '—';
+        }
+
+        try {
+            (new WhatsappService())->sendScanNotification($result, $officerName);
+        } catch (\Throwable) {
+            // Abaikan galat WA — tidak boleh mempengaruhi alur scan
+        }
     }
 
     /**

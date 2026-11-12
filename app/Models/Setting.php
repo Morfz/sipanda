@@ -161,4 +161,42 @@ class Setting extends Model
     {
         return static::get('last_backup_file');
     }
+
+    // ─── WhatsApp Notification Settings ──────────────────────────────────────
+
+    /** Apakah notifikasi WhatsApp diaktifkan? */
+    public static function whatsappEnabled(): bool
+    {
+        return static::get('whatsapp_enabled', '0') === '1';
+    }
+
+    /** URL service Node.js Baileys (default: http://127.0.0.1:3721). */
+    public static function whatsappNodeUrl(): string
+    {
+        return (string) static::get('whatsapp_node_url', 'http://127.0.0.1:3721');
+    }
+
+    /** API key untuk service Node.js (kosong = tanpa autentikasi). */
+    public static function whatsappApiKey(): string
+    {
+        return (string) static::get('whatsapp_api_key', '');
+    }
+
+    /** ID grup atau nomor tujuan WhatsApp. */
+    public static function whatsappGroupId(): string
+    {
+        return (string) static::get('whatsapp_group_id', '');
+    }
+
+    /** Kirim notifikasi setiap scan berhasil? */
+    public static function whatsappNotifyScan(): bool
+    {
+        return static::get('whatsapp_notify_scan', '1') === '1';
+    }
+
+    /** Kirim notifikasi setiap anomali/pelanggaran? */
+    public static function whatsappNotifyAnomaly(): bool
+    {
+        return static::get('whatsapp_notify_anomaly', '1') === '1';
+    }
 }
