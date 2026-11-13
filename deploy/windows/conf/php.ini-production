@@ -1,0 +1,108 @@
+[PHP]
+; ===============================================================================
+; SPION - Production PHP 8.3 Configuration
+; Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+; ===============================================================================
+
+engine = On
+short_open_tag = Off
+precision = 14
+output_buffering = 4096
+zlib.output_compression = Off
+implicit_flush = Off
+unserialize_callback_func =
+serialize_precision = -1
+disable_functions =
+disable_classes =
+zend.enable_gc = On
+zend.exception_ignore_args = On
+zend.exception_string_param_max_len = 0
+
+; Eksekusi & Sumber Daya
+max_execution_time = 60
+max_input_time = 60
+memory_limit = 256M
+
+; Penanganan Kesalahan & Log Produksi (Aman & Bebas Leak)
+expose_php = Off
+error_reporting = E_ALL & ~E_DEPRECATED & ~E_STRICT
+display_errors = Off
+display_startup_errors = Off
+log_errors = On
+log_errors_max_len = 1024
+ignore_repeated_errors = Off
+ignore_repeated_source = Off
+report_memleaks = On
+error_log = "@@DATA_DIR@@/logs/php-error.log"
+
+; Batas Unggah Berkas & POST Data
+variables_order = "GPCS"
+request_order = "GP"
+register_argc_argv = Off
+auto_globals_jit = On
+post_max_size = 20M
+auto_prepend_file =
+auto_append_file =
+default_mimetype = "text/html"
+default_charset = "UTF-8"
+
+; Unggah Berkas (Upload Foto & Dokumen Import Excel)
+file_uploads = On
+upload_max_filesize = 20M
+max_file_uploads = 20
+
+; Jalur Ekstensi Windows
+extension_dir = "ext"
+enable_dl = Off
+
+; Zona Waktu Indonesia Barat (WIB)
+[Date]
+date.timezone = Asia/Jakarta
+
+; Ekstensi Aktif Sesuai Kebutuhan SPION
+extension=curl
+extension=fileinfo
+extension=gd
+extension=intl
+extension=mbstring
+extension=openssl
+extension=pdo_mysql
+extension=pdo_sqlite
+extension=sqlite3
+extension=zip
+
+; Konfigurasi SQLite
+[sqlite3]
+sqlite3.defensive = 1
+
+; Konfigurasi Sesi
+[Session]
+session.save_handler = files
+session.use_strict_mode = 1
+session.use_cookies = 1
+session.use_only_cookies = 1
+session.name = SPIONSESSID
+session.auto_start = 0
+session.cookie_lifetime = 0
+session.cookie_path = /
+session.cookie_domain =
+session.cookie_httponly = 1
+session.cookie_samesite = "Lax"
+session.serialize_handler = php
+session.gc_probability = 1
+session.gc_divisor = 1000
+session.gc_maxlifetime = 7200
+session.cache_limiter = nocache
+session.cache_expire = 180
+
+; Zend OPcache Akselerator Produksi
+[opcache]
+zend_extension=opcache
+opcache.enable=1
+opcache.enable_cli=0
+opcache.validate_timestamps=0
+opcache.memory_consumption=128
+opcache.interned_strings_buffer=8
+opcache.max_accelerated_files=10000
+opcache.revalidate_freq=0
+opcache.fast_shutdown=1

@@ -1,0 +1,30 @@
+﻿===============================================================================
+              SIPANDA — INFORMASI ARTEFAK RILIS (BRANCH: RELEASE)              
+              Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon               
+===============================================================================
+
+Nama Aplikasi       : SIPANDA (Sistem Pengawasan Peredaran Handphone)
+Versi Rilis         : v1.0.0
+Tanggal Pembuatan   : 2026-11-13 21:07:02
+Commit Sumber       : a612d076948b03baf5dafafe741417592a7dce64
+Branch Sumber       : sprint-7
+Ukuran Total Bundel : 173.09 MB (181499375 bytes)
+Jumlah Berkas       : 10209 berkas
+Integritas SHA-256  : 6C4BCA13961E9E1B20C97C6432854527404407E17491987E503B2AA633EAE700
+
+STATUS KEAMANAN:
+- Dipindai otomatis: BEBAS dari berkas .env aktif, token, kata sandi, dan database SQLite.
+- Vendor terverifikasi: Bebas dependensi development (--no-dev).
+- Biner Apache 2.4 VS16 Win64 & PHP 8.3 ZTS terverifikasi integritasnya.
+
+PANDUAN PEMASANGAN (JALUR B):
+1. Varian Git Clone:
+   git clone --depth 1 --branch release <URL_REPO> C:\SIPANDA
+   cd C:\SIPANDA
+   Klik-kanan pasang.bat > Run as administrator
+
+2. Varian Download ZIP:
+   Unduh ZIP dari GitHub (Branch: release) > Ekstrak ke C:\SIPANDA
+   Buka C:\SIPANDA > Klik-kanan pasang.bat > Run as administrator
+
+===============================================================================

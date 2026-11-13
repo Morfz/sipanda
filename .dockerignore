@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+vendor
+deploy/windows/Output
+deploy/windows/bundle
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+.env
+.env.*
+!.env.example
+storage/logs/*.log
+tests
+.phpunit.cache
