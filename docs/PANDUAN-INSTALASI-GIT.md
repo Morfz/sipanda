@@ -75,7 +75,7 @@ Diagram alur pemasangan Varian A:
 ```
 
 ### Langkah 1: Mendapatkan Akses Repositori GitHub
-1. Pastikan akun GitHub Anda telah ditambahkan sebagai kolaborator pada repositori SIPANDA (`https://github.com/mhdma/spion.git`).
+1. Pastikan akun GitHub Anda telah ditambahkan sebagai kolaborator pada repositori SIPANDA (`https://github.com/Morfz/sipanda.git`).
 2. Buat Personal Access Token (PAT) jika organisasi Anda mewajibkan autentikasi berbasis token:
    - Masuk ke **GitHub -> Settings -> Developer Settings -> Personal access tokens -> Tokens (classic)**.
    - Berikan hak akses `repo` (Full control of private repositories).
@@ -89,7 +89,7 @@ Buka **PowerShell** atau **Command Prompt**, lalu jalankan:
 
 ```powershell
 # Kloning hanya branch release ke direktori C:\SIPANDA
-git clone -b release --single-branch https://github.com/mhdma/spion.git C:\SIPANDA
+git clone -b release --single-branch https://github.com/Morfz/sipanda.git C:\SIPANDA
 ```
 
 Saat diminta autentikasi, jendela **Git Credential Manager** akan muncul:
@@ -123,7 +123,7 @@ cmdkey /delete:git:https://github.com
 Varian ini cocok untuk komputer server yang tidak memiliki Git for Windows atau komputer yang berada di jaringan tertutup (air-gapped).
 
 ### Langkah 1: Mengunduh Berkas ZIP Rilis
-1. Buka peramban ke halaman repositori: `https://github.com/mhdma/spion`.
+1. Buka peramban ke halaman repositori: `https://github.com/Morfz/sipanda`.
 2. Pada pemilih branch di sebelah kiri atas, pilih branch **`release`**.
 3. Klik tombol hijau **`Code`**, kemudian klik **`Download ZIP`**.
    *(Atau unduh berkas ZIP rilis resmi dari halaman Releases).*

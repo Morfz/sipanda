@@ -279,7 +279,7 @@ PANDUAN PEMASANGAN (JALUR B):
     Write-Host "   git push -f origin $TargetBranch" -ForegroundColor Yellow
     Write-Host ""
     Write-Host "2. Cara petugas Lapas mengunduh tanpa Git (Download ZIP):" -ForegroundColor White
-    Write-Host "   a. Buka repositori GitHub di browser: https://github.com/mhdma/spion" -ForegroundColor Gray
+    Write-Host "   a. Buka repositori GitHub di browser: https://github.com/Morfz/sipanda" -ForegroundColor Gray
     Write-Host "   b. Pada pemilih branch (kiri atas daftar file), pilih: '$TargetBranch'" -ForegroundColor Gray
     Write-Host "   c. Klik tombol hijau '<> Code' > pilih 'Download ZIP'" -ForegroundColor Gray
     Write-Host "   d. Ekstrak isi ZIP ke folder C:\SIPANDA" -ForegroundColor Gray
