@@ -112,6 +112,15 @@ function Create-SipandaShortcuts {
         $scDiag.Save()
     }
 
+    # 4. Pintasan Layanan Notifikasi WhatsApp
+    $waBat = "$AppDir\services\whatsapp\start-wa.bat"
+    if (Test-Path $waBat) {
+        $scWa = $wsh.CreateShortcut("$DesktopPath\Layanan WhatsApp SIPANDA.lnk")
+        $scWa.TargetPath = $waBat
+        $scWa.WorkingDirectory = "$AppDir\services\whatsapp"
+        $scWa.Save()
+    }
+
     Write-SipandaLog -Message "Seluruh pintasan desktop SIPANDA berhasil disiapkan." -Level "SUCCESS"
 }
 
@@ -133,6 +142,7 @@ function Remove-SipandaShortcuts {
         "$DesktopPath\Perbaiki SIPANDA.lnk",
         "$DesktopPath\Pulihkan SIPANDA dari Cadangan.lnk",
         "$DesktopPath\Kirim Diagnosa.lnk",
+        "$DesktopPath\Layanan WhatsApp SIPANDA.lnk",
         "$DesktopPath\ALAMAT-SIPANDA.txt",
         "$DesktopPath\Buka SPION.url",
         "$DesktopPath\Layar Scan P2U.url",

@@ -53,6 +53,8 @@
 /deploy/windows/vendor/
 /deploy/windows/*.exe
 *.exe
+/php/
+/services/whatsapp/bin/
 
 # Media & External Files
 *.MOV

@@ -8,21 +8,56 @@ echo   SIPANDA - Peluncur Lingkungan Pengembangan
 echo =====================================================
 echo.
 
-:: 1. Periksa PHP
+:: 1. Deteksi PHP (Prioritas: PATH sistem, lalu folder php lokal, lalu C:\SIPANDA)
+set "PHP_CMD="
 where php >nul 2>&1
-if %ERRORLEVEL% neq 0 (
-    echo [ERROR] PHP tidak ditemukan di PATH.
-    echo Pastikan PHP sudah terpasang dan ditambahkan ke PATH.
+if %ERRORLEVEL% equ 0 (
+    set "PHP_CMD=php"
+) else if exist "%~dp0php\php.exe" (
+    set "PHP_CMD=%~dp0php\php.exe"
+    set "PATH=%~dp0php;%PATH%"
+    echo [INFO] Menggunakan PHP Portable (%~dp0php).
+) else if exist "C:\SIPANDA\php\php.exe" (
+    set "PHP_CMD=C:\SIPANDA\php\php.exe"
+    set "PATH=C:\SIPANDA\php;%PATH%"
+    echo [INFO] Menggunakan PHP dari C:\SIPANDA\php.
+) else if exist "C:\php\php.exe" (
+    set "PHP_CMD=C:\php\php.exe"
+    set "PATH=C:\php;%PATH%"
+    echo [INFO] Menggunakan PHP dari C:\php.
+)
+
+if "%PHP_CMD%"=="" (
+    echo [ERROR] PHP tidak ditemukan di PATH sistem maupun folder portable.
+    echo Pastikan PHP 8.2+ sudah terpasang atau letakkan folder php di: %~dp0php
     echo.
     pause
     exit /b 1
 )
 
-:: 2. Periksa Node.js
+:: 2. Deteksi Node.js (Prioritas: PATH sistem, lalu services\whatsapp\bin, lalu node lokal)
+set "NODE_CMD="
 where node >nul 2>&1
-if %ERRORLEVEL% neq 0 (
-    echo [ERROR] Node.js tidak ditemukan di PATH.
-    echo Silakan pasang Node.js dari: https://nodejs.org/
+if %ERRORLEVEL% equ 0 (
+    set "NODE_CMD=node"
+) else if exist "%~dp0services\whatsapp\bin\node.exe" (
+    set "NODE_CMD=%~dp0services\whatsapp\bin\node.exe"
+    set "PATH=%~dp0services\whatsapp\bin;%PATH%"
+    echo [INFO] Menggunakan Node.js Portable (%~dp0services\whatsapp\bin).
+) else if exist "%~dp0node\node.exe" (
+    set "NODE_CMD=%~dp0node\node.exe"
+    set "PATH=%~dp0node;%PATH%"
+    echo [INFO] Menggunakan Node.js Portable (%~dp0node).
+) else if exist "C:\SIPANDA\node\node.exe" (
+    set "NODE_CMD=C:\SIPANDA\node\node.exe"
+    set "PATH=C:\SIPANDA\node;%PATH%"
+    echo [INFO] Menggunakan Node.js dari C:\SIPANDA\node.
+)
+
+if "%NODE_CMD%"=="" (
+    echo [ERROR] Node.js tidak ditemukan di PATH maupun folder portable.
+    echo Silakan unduh dan pasang Node.js dari: https://nodejs.org/
+    echo Atau letakkan file node.exe di: %~dp0services\whatsapp\bin\node.exe
     echo.
     pause
     exit /b 1
@@ -38,9 +73,18 @@ if not exist "%~dp0services\whatsapp\.env" (
 
 :: 4. Periksa node_modules WhatsApp
 if not exist "%~dp0services\whatsapp\node_modules" (
-    echo [INFO] Memasang dependensi WhatsApp via npm...
+    echo [INFO] Dependensi WhatsApp belum ada. Memasang via npm...
     pushd "%~dp0services\whatsapp"
-    call npm install
+    where npm >nul 2>&1
+    if %ERRORLEVEL% equ 0 (
+        call npm install
+    ) else (
+        echo [ERROR] npm tidak ditemukan untuk mengunduh dependensi WhatsApp.
+        echo Pastikan koneksi internet aktif dan Node.js lengkap terpasang.
+        popd
+        pause
+        exit /b 1
+    )
     if %ERRORLEVEL% neq 0 (
         echo [ERROR] Gagal memasang dependensi WhatsApp.
         popd
@@ -60,7 +104,7 @@ timeout /t 2 /nobreak >nul
 
 :: 6. Buka Laravel Dev Server di jendela terpisah
 echo [2/2] Menjalankan Laravel Dev Server (port 8000)...
-start "SIPANDA - Laravel Dev Server" /D "%~dp0" cmd /k "title SIPANDA - Laravel Dev Server && php artisan serve --host=127.0.0.1 --port=8000"
+start "SIPANDA - Laravel Dev Server" /D "%~dp0" cmd /k "title SIPANDA - Laravel Dev Server && %PHP_CMD% artisan serve --host=127.0.0.1 --port=8000"
 
 echo.
 echo =====================================================

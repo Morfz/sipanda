@@ -80,12 +80,9 @@ try {
         Get-ChildItem -Path "$tempBundle\storage\logs" -Filter "*.log" -File -ErrorAction SilentlyContinue | Remove-Item -Force
     }
 
-    # Hapus sesi WhatsApp dan dependensi dev di services/whatsapp
+    # Hapus sesi WhatsApp dan log dev di services/whatsapp (node_modules dipertahankan untuk produksi offline)
     if (Test-Path "$tempBundle\services\whatsapp\auth_state") {
         Remove-Item -Path "$tempBundle\services\whatsapp\auth_state" -Recurse -Force -ErrorAction SilentlyContinue
-    }
-    if (Test-Path "$tempBundle\services\whatsapp\node_modules") {
-        Remove-Item -Path "$tempBundle\services\whatsapp\node_modules" -Recurse -Force -ErrorAction SilentlyContinue
     }
     if (Test-Path "$tempBundle\services\whatsapp") {
         Get-ChildItem -Path "$tempBundle\services\whatsapp" -Filter "*.log" -File -ErrorAction SilentlyContinue | Remove-Item -Force
@@ -150,6 +147,27 @@ try {
         Copy-Item -Path "$phpSourceDir\*" -Destination $phpDestDir -Recurse -Force
     }
     Copy-Item -Path "$scriptDir\conf\php.ini-production" -Destination "$phpDestDir\php.ini" -Force
+
+    # 6B. Bundel Runtime Node.js Portable untuk WhatsApp Service
+    Write-Host "[5B/7] Membundel runtime Node.js Portable untuk WhatsApp..." -ForegroundColor Cyan
+    $nodeSource = $null
+    if (Test-Path "$projectRoot\services\whatsapp\bin\node.exe") {
+        $nodeSource = "$projectRoot\services\whatsapp\bin\node.exe"
+    } else {
+        $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+        if ($nodeCmd -and (Test-Path $nodeCmd.Source)) {
+            $nodeSource = $nodeCmd.Source
+        }
+    }
+
+    if ($nodeSource) {
+        $nodeDestDir = "$tempBundle\services\whatsapp\bin"
+        New-Item -ItemType Directory -Path $nodeDestDir -Force | Out-Null
+        Copy-Item -Path $nodeSource -Destination "$nodeDestDir\node.exe" -Force
+        Write-Host "   Node.js berhasil dibundel: $nodeDestDir\node.exe" -ForegroundColor Green
+    } else {
+        Write-Host "   [PERINGATAN] Node.js tidak ditemukan untuk dibundel." -ForegroundColor Yellow
+    }
 
     # 7. Salin Skrip Klik-Ganda & Pustaka lib ke Root Bundel dan deploy/windows
     Write-Host "[6/7] Menyalin skrip klik-ganda dan pustaka lib..." -ForegroundColor Cyan
