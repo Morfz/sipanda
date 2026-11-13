@@ -583,7 +583,7 @@ Saat QR dipindai di layar scan:
 
 | # | Langkah | Hasil |
 |---|---|---|
-| 1 | Kirim paket: tautan unduhan/flashdisk, checksum, panduan, video | Klien menerima paket |
+| 1 | **Rilis di GitHub Releases** (repo privat; penghubung Lapas diundang hanya-baca): pemasang, checksum, panduan, catatan rilis. Flashdisk atau Drive sebagai cadangan. | Klien mengunduh paket dan memverifikasi checksum |
 | 2 | Klien menjalankan `--cek` dan mengirim hasilnya (teks/foto) | Kecocokan PC terkonfirmasi sebelum memasang |
 | 3 | Penghubung memasang mengikuti panduan; pendampingan lewat telepon/video **bila diizinkan** | Aplikasi terpasang |
 | 4 | Uji penerimaan: klien mengisi **checklist bergambar** (skenario UAT Bagian 9) dan mengirim hasilnya | Aplikasi diterima secara teknis |
@@ -620,6 +620,37 @@ Saat QR dipindai di layar scan:
 ### 9A.11 Perawatan & kesepakatan (bukan tugas Gemini)
 
 Pemilik proposal menyatakan perawatan menjadi tanggung jawabnya. **Perlu disepakati tertulis** antara user dan pemilik proposal: arti "perawatan" (biaya ke developer atau dikerjakan sendiri), bentuk dukungan (WhatsApp/telepon dan jam layanan), masa garansi perbaikan bug, kepemilikan kode dan lisensi, serta siapa yang memegang dan mengganti kredensial `super_admin`. Rekomendasi PM: tanpa kesepakatan, developer tidak berkewajiban melakukan perawatan setelah serah terima.
+
+### 9A.12 Distribusi lewat GitHub Releases (keputusan pemilik produk)
+
+**Prinsip:** Lapas menerima aplikasi dengan **mengunduh pemasang dari halaman Releases GitHub lalu memasangnya**. GitHub bukan tempat menjalankan aplikasi; hanya tempat mengunduh pemasang yang sudah jadi.
+
+| Hal | Ketentuan |
+|---|---|
+| Repositori | **Privat**. Penghubung Lapas diundang sebagai collaborator **Read**. Repo publik hanya dengan persetujuan tertulis pemilik produk dan klien, karena pemasang memuat kode PHP apa adanya. |
+| Aset tiap rilis | `SIPANDA-Setup-vX.Y.Z.exe`, `SIPANDA-Setup-vX.Y.Z.exe.sha256`, `PANDUAN-INSTALASI.pdf`, `PANDUAN-PENGGUNA-*.pdf`, `CATATAN-RILIS.md` |
+| Sumber pemasang | Dibangun dari commit **bertag** `vX.Y.Z` dengan working tree bersih. Versi dan hash commit tertulis di berkas `VERSION` dan halaman "Tentang". |
+| Bersih | Tidak ada `.env`, token, kata sandi, data pegawai asli, atau berkas database di repo maupun di paket. Wajib dipindai (termasuk riwayat git) sebelum repo dibagikan. |
+| Pembaruan | Tag dan rilis baru; Lapas mengunduh dan menjalankan pemasang di atas versi lama (pembaruan di tempat, dengan backup otomatis dan rollback). |
+| Skrip | `deploy/windows/release.ps1` menyiapkan folder `dist/vX.Y.Z/`, menghitung SHA-256, membuat catatan rilis, dan mencetak langkah unggah. **Tidak mengunggah atau push sendiri.** |
+| Jalur cadangan | Flashdisk atau Drive bila `github.com` tidak dapat dibuka dari jaringan Lapas atau penghubung tidak bisa memakai akun GitHub |
+| Peringatan Windows | Berkas unduhan memicu SmartScreen dan peringatan peramban. `PANDUAN-INSTALASI` dimulai dengan langkah unduh, verifikasi checksum (`Get-FileHash`), dan cara melanjutkan. |
+
+> **Penting untuk kesepakatan:** pemasang memuat kode aplikasi dalam bentuk yang dapat dibaca. Siapa pun yang memegang pemasang praktis memegang kodenya. Kepemilikan, lisensi, dan hak distribusi harus disepakati tertulis.
+
+#### Jalur B: Git / ZIP dari branch `release` (cadangan bila pemasang `.exe` gagal)
+
+| Hal | Ketentuan |
+|---|---|
+| Kapan dipakai | Hanya bila uji pemasang `.exe` gagal karena **diblokir atau dihapus** (SmartScreen, antivirus) atau pemasang tidak bisa dijalankan. Kegagalan yang berasal dari konfigurasi layanan atau kode **bukan** alasan beralih. |
+| Isi branch `release` | Hanya artefak siap jalan: aplikasi dengan `vendor/` (`--no-dev`), `public/build`, PHP, Apache, konfigurasi, dan skrip `pasang.bat`, `perbarui.bat`, `hapus.bat`, `cek.bat`. **Tanpa** `.env`, token, data, atau berkas database. Branch dibuat otomatis oleh skrip (orphan), bukan disunting tangan. |
+| Cara memasang | Git: `git clone --depth 1 --branch release <repo> C:\SIPANDA`, atau tanpa Git: **Download ZIP** branch `release` lalu ekstrak. Lalu klik kanan `pasang.bat` dan **Run as administrator**. |
+| Pembaruan | Git: `perbarui.bat` menjalankan `git fetch --depth 1` dan `git reset --hard origin/release`, lalu pembaruan di tempat (backup otomatis, migrasi, rollback). ZIP: unduh ZIP baru dan jalankan `perbarui.bat`. |
+| Data | Selalu di luar folder aplikasi (`C:\SIPANDA-Data`) agar `git reset` tidak menyentuhnya |
+| Satu sumber logika | Seluruh logika pasang, perbarui, dan hapus berada di skrip PowerShell (`deploy/windows/lib`) yang dipakai **bersama** oleh pemasang `.exe` dan `pasang.bat` |
+| Catatan | Git untuk Windows adalah pemasang tersendiri dan butuh internet. Bila penghubung tidak nyaman dengan Git, pakai Download ZIP. Kredensial Git yang tersimpan di server harus dihapus setelah selesai. Redistribusi biner Apache dan PHP di repo mengikuti hasil pemeriksaan lisensi. |
+
+---
 
 ---
 

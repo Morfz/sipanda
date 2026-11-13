@@ -651,3 +651,34 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
      - Backing value enum Spatie Permission `UserRole::ADMIN_SPION` dipertahankan nilainya `'admin_spion'` pada basis data, dengan label antarmuka `'Administrator SIPANDA'`.
      - Entri log keputusan ADR lama (D-001 hingga D-028) dipertahankan utuh sebagai catatan historis.
 - **Alasan:** Melakukan standardisasi identitas merek baru instansi sebelum aplikasi diserahterimakan dan dipasang secara resmi di Lapas Narkotika Kelas IIA Cirebon, dengan tetap menjaga keamanan data, stabilitas sistem, dan kompatibilitas penuh terhadap aset yang sudah ada.
+
+
+---
+
+### D-030: Distribusi Jalur B (Branch Release Git & ZIP) dengan Arsitektur Skrip PowerShell Lib Mandiri (Fitur G1)
+- **Tanggal:** 2026-11-13
+- **Status:** Disetujui PM (Fitur G1)
+- **Sumber Brief:** Bagian 9A.12 (Jalur B)
+- **Keputusan:**
+  1. **Refaktor Logika Pemasangan ke PowerShell Lib Mandiri (`deploy/windows/lib/*.ps1`):**
+     - Seluruh logika teknis instalasi, in-place upgrade (backup, migrasi, dan rollback otomatis), pencopotan aman (data-safe uninstallation), pengecekan prasyarat, registrasi layanan Windows Service Apache, tugas terjadwal (Task Scheduler), aturan Windows Firewall, izin sistem berkas (icacls Least Privilege), dan pembuatan pintasan desktop dipindahkan ke pustaka modular di `deploy/windows/lib/` (`Common.ps1`, `Prerequisites.ps1`, `Environment.ps1`, `Database.ps1`, `Services.ps1`, `Tasks.ps1`, `Firewall.ps1`, `Shortcuts.ps1`, `Lifecycle.ps1`, dan `Setup-Helper.ps1`).
+     - Berkas Inno Setup (`sipanda-setup.iss` dan `spion-setup.iss`) kini murni berfungsi sebagai antarmuka wizard grafis (.exe) yang mendelegasikan eksekusi langsung ke `Setup-Helper.ps1` via `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...`.
+     - Logika instalasi dijamin 100% konsisten antara penginstal visual (.exe) dan skrip mandiri tanpa duplikasi kode Pascal Script.
+  2. **Skrip Klik-Ganda Jalur B (`pasang.bat`, `perbarui.bat`, `hapus.bat`, `cek.bat`):**
+     - Disediakan berkas batch berorientasi pengguna awam di `deploy/windows/` (dan disalin ke root rilis) dengan enkoding CRLF dan elevasi hak akses Administrator otomatis (`net session` / `powershell Start-Process cmd -Verb RunAs`).
+     - Berjalan secara idempoten (dapat diulang kapan saja tanpa efek samping merusak) dan menuliskan log terperinci ke `C:\SIPANDA-Data\logs\*.log`.
+     - Mendukung penanganan path folder berspasi secara aman.
+  3. **Penerbitan Branch Rilis Otomatis (`publish-release-branch.ps1`):**
+     - Skrip membangun bundel produksi siap pakai yang identik dengan pemasang installer (aplikasi Laravel 13, vendor produksi `--no-dev --optimize-autoloader`, build assets Vite, runtime biner Apache 2.4 VS16 Win64, PHP 8.3 ZTS, template konfigurasi, dan skrip pemeliharaan).
+     - Menghasilkan berkas `RELEASE-INFO.txt` memuat versi rilis, hash commit sumber, tanggal build, dan checksum SHA-256 bundel.
+     - Melakukan pemindaian keamanan wajib (`Assert-NoSecretsInPath`) terhadap berkas `.env`, token, database SQLite, dan kunci privat, lalu membatalkan publikasi jika terdeteksi.
+     - Membuat commit orphan lokal pada branch `release` menggunakan git plumbing (`git add`, `git write-tree`, `git commit-tree`, `git update-ref refs/heads/release`) tanpa beralih branch aktif (`sprint-7` tetap bersih).
+     - Mematuhi Aturan 11: Tidak melakukan `git push` otomatis, melainkan mencetak instruksi manual bagi administrator (`git push -f origin release` dan panduan download ZIP).
+  4. **Proteksi Keamanan Data Operasional (Data-Safe Architecture):**
+     - Folder data (`C:\SIPANDA-Data`) dialokasikan terpisah di luar direktori program (`C:\SIPANDA`).
+     - Perintah `git fetch` dan `git reset --hard origin/release` pada pembaruan Jalur B hanya memodifikasi berkas aplikasi di `C:\SIPANDA` dan tidak akan pernah menyentuh atau menghapus database `C:\SIPANDA-Data\database\database.sqlite`.
+     - Skrip `hapus.bat` secara default mempertahankan folder `C:\SIPANDA-Data` untuk menjaga kelangsungan riwayat scan bila aplikasi dipasang kembali.
+  5. **Pengujian & Dokumentasi:**
+     - Seluruh 44 asersi uji deployment lulus di `deploy/windows/tests/Deployment.Tests.ps1`, termasuk uji simulasi dry-run instalasi, pembaruan, pencopotan aman, dan deteksi berkas rahasia.
+     - Disediakan panduan instalasi awam lengkap di `docs/PANDUAN-INSTALASI-GIT.md` untuk Varian A (Git Clone) dan Varian B (Download ZIP).
+- **Alasan:** Memenuhi kebutuhan distribusi alternatif bagi tim IT Lapas Narkotika Cirebon untuk memasang dan memperbarui aplikasi secara instan tanpa tergantung pada berkas installer .exe tunggal, dengan jaminan keamanan data dan otomatisasi pemeliharaan yang setara.

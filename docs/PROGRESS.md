@@ -1116,3 +1116,74 @@ Pada tangkapan layar Chrome desktop lebar ~1900px, sidebar kiri hilang dan bilah
    - 4 tes feature baru menguji: penonaktifan service, format pesan sesuai tangkapan layar, integrasi otomatis `ScanService`, dan pengujian UI Livewire + tombol uji kirim via `Http::fake()`.
    - Seluruh rangkaian tes aplikasi lulus: **258 passed (1,557 assertions)**.
 
+---
+
+## 28. Fitur G1: Jalur B — Pemasangan & Pembaruan dari Branch Release (Git & ZIP)
+
+- **Status:** 🟢 Selesai (Refaktor pustaka PowerShell mandiri, skrip klik-ganda .bat, skrip pembuat branch rilis, arsitektur data-safe, panduan instalasi awam, 44 tes deployment lulus, 258 tes Laravel lulus)
+- **Tanggal:** 2026-11-13
+- **Branch Aktif:** `sprint-7`
+
+### Latar Belakang & Kebutuhan:
+- Membuka metode distribusi sekunder (**Jalur B**) sesuai `docs/BRIEF.md` Bagian 9A.12 selain penginstal visual `.exe` berkas tunggal (Jalur A).
+- Memungkinkan staf IT Lapas memasang atau memperbarui SIPANDA langsung dari repositori GitHub private (menggunakan `git clone` / `git fetch`) atau dengan mengunduh arsip ZIP siap jalan tanpa Inno Setup.
+- Menjamin tidak ada perbedaan perilaku antara installer `.exe` dan skrip Jalur B melalui refaktor arsitektur berbasis *Single Source of Truth*.
+
+### Rincian Pelaksanaan per Butir:
+
+1. **Refaktor Arsitektur ke Pustaka PowerShell Modular (`deploy/windows/lib/*.ps1`):**
+   - Seluruh logika teknis dipindahkan dari Pascal Script Inno Setup ke pustaka mandiri PowerShell:
+     - `Common.ps1`: Pencatatan log terformat, pengecekan & penegakan admin, konversi path slash, URL aplikasi, dan pemindai berkas rahasia (`Assert-NoSecretsInPath`).
+     - `Prerequisites.ps1`: Deteksi IP LAN, pengecekan & pengalihan port aktif (80 / 8080), verifikasi VC++ Redistributable x64, serta pemeriksa spesifikasi sistem (Mode `--cek`).
+     - `Environment.ps1`: Konfigurasi `.env` produksi, template Apache `httpd.conf`, `php.ini`, metadata instalasi, dan penegakan izin sistem berkas (*icacls Least Privilege*).
+     - `Database.ps1`: Inisialisasi folder data, backup pra-pembaruan (`Invoke-PreUpgradeBackup`), migrasi database (`Invoke-DatabaseMigration`), seeder produksi, inisialisasi akun super admin, rollback otomatis (`Invoke-Rollback`), dan optimasi cache.
+     - `Services.ps1`: Registrasi, kontrol stop/start, dan pencopotan Windows Service Apache `SIPANDA-Web` (di bawah akun aman `NT AUTHORITY\LocalService` dengan pemulihan restart otomatis).
+     - `Tasks.ps1`: Pendaftaran tugas terjadwal Task Scheduler `SIPANDA-Scheduler` (tiap menit) dan `SIPANDA-Backup-Harian` (pukul 02:00) menggunakan `LocalService`.
+     - `Firewall.ps1`: Penambahan dan penghapusan aturan masuk Windows Firewall untuk port web aplikasi.
+     - `Shortcuts.ps1`: Pembuatan berkas petunjuk `ALAMAT-SIPANDA.txt`, pintasan desktop (*Buka SIPANDA*, *Layar Scan*, *Perbaiki SIPANDA*, *Pulihkan SIPANDA*, *Kirim Diagnosa*), dan pembersihan pintasan.
+     - `Lifecycle.ps1`: Orkestrator alur `Install-SipandaApp`, `Update-SipandaApp`, dan `Uninstall-SipandaApp` dengan dukungan penuh simulasi/dry-run (`-DryRun`).
+     - `Setup-Helper.ps1`: Jembatan penghubung yang dipanggil oleh berkas `.iss` Inno Setup (`-Action PreInstall`, `-Action PostInstall`, `-Action Uninstall`).
+   - Berkas Inno Setup (`sipanda-setup.iss` dan `spion-setup.iss`) kini murni menjadi wizard visual ringan tanpa duplikasi logika instalasi.
+
+2. **Skrip Klik-Ganda (.bat & .ps1) di `deploy/windows/`:**
+   - Dibuat `pasang.bat`, `perbarui.bat`, `hapus.bat`, `cek.bat` (dan pasangannya `.ps1`).
+   - Seluruh berkas `.bat` menggunakan format CRLF (`\r\n`), mengecek hak administrator, dan melakukan elevasi otomatis (`net session` / `Start-Process cmd -Verb RunAs`).
+   - Skrip memanggil PowerShell dengan `-ExecutionPolicy Bypass`, berjalan secara idempoten, dan mencatat log terperinci ke `C:\SIPANDA-Data\logs\*.log`.
+   - Menangani spasi pada path direktori secara aman.
+   - Folder aplikasi default: `C:\SIPANDA`; direktori data operasional default: `C:\SIPANDA-Data`.
+
+3. **Skrip Pembuat Branch Rilis (`deploy/windows/publish-release-branch.ps1`):**
+   - Merakit bundel rilis bersih yang identik dengan installer: kode aplikasi Laravel 13, dependensi vendor produksi bersih (`composer install --no-dev --optimize-autoloader`), build assets Vite (`public/build`), Apache 2.4 VS16 Win64, PHP 8.3 ZTS, template konfigurasi, dan skrip klik-ganda.
+   - Menghasilkan berkas `RELEASE-INFO.txt` memuat versi (v1.0.0), commit sumber, tanggal pembuatan, ukuran bundel (173.09 MB, 10.209 berkas), dan checksum SHA-256 bundel.
+   - Melakukan pemindaian rahasia otomatis (`Assert-NoSecretsInPath`) terhadap berkas `.env`, token, database SQLite, dan private keys sebelum commit.
+   - Menggunakan git plumbing (`git add`, `git write-tree`, `git commit-tree`, `git update-ref refs/heads/release`) untuk membuat commit orphan mandiri pada branch lokal `release` tanpa beralih branch aktif (`sprint-7` tetap bersih dan utuh).
+   - Mematuhi Aturan 11: Tidak ada perintah `git push` otomatis atau upload tag. Menampilkan petunjuk manual bagi administrator repositori.
+
+4. **Alur Pembaruan In-Place dengan Proteksi Rollback:**
+   - Skrip `perbarui.bat` mendeteksi repositori Git (`git fetch --depth 1 origin release` dan `git reset --hard origin/release`) atau instalasi ZIP (menimpa berkas program baru).
+   - Tahapan pembaruan:
+     1. Buat cadangan pra-pembaruan di `C:\SIPANDA-Data\backups\pre_upgrade_*.sqlite`.
+     2. Hentikan layanan web `SIPANDA-Web`.
+     3. Selaraskan/perbarui berkas program di `C:\SIPANDA`.
+     4. Jalankan migrasi basis data (`artisan migrate --force`).
+     5. Jika migrasi gagal: otomatis jalankan **ROLLBACK** mengembalikan database dari cadangan pra-pembaruan dan nyalakan kembali layanan.
+     6. Jika migrasi berhasil: jalankan seeder produksi, bersihkan cache (`artisan optimize:clear`), dan nyalakan kembali layanan.
+   - Direktori `C:\SIPANDA-Data` berada di luar folder program sehingga tidak pernah tersentuh oleh `git reset --hard`.
+
+5. **Dokumentasi Ramah Awam (`docs/PANDUAN-INSTALASI-GIT.md`):**
+   - Panduan lengkap berbahasa awam disertai diagram alur ASCII.
+   - Mengulas detail dua varian:
+     - **Varian A (Git Clone):** Hak akses repositori, instalasi Git for Windows, login Git Credential Manager, kloning branch release, `pasang.bat`, pembaruan 1-klik `perbarui.bat`, dan penghapusan kredensial Git pasca-pasang (`cmdkey /delete:git:https://github.com`).
+     - **Varian B (Download ZIP):** Pengunduhan ZIP dari branch release di GitHub, penanganan wajib `Unblock-File` pada berkas ZIP, ekstraksi ke `C:\SIPANDA`, `pasang.bat`, penanganan peringatan Windows SmartScreen dan Windows Defender, serta tata cara pembaruan via ZIP.
+
+6. **Pengujian Menyeluruh (44 Tes Deployment & 258 Tes Laravel):**
+   - `deploy/windows/tests/Deployment.Tests.ps1` diperbarui dengan asersi-asersi baru untuk memvalidasi:
+     - Delegasi Inno Setup `.iss` ke `Setup-Helper.ps1` dan bukti tidak ada logika ganda di `.iss`.
+     - Sintaks valid seluruh pustaka `deploy/windows/lib/*.ps1` dan skrip Jalur B.
+     - Format CRLF dan logika elevasi hak administrator pada seluruh skrip `.bat`.
+     - Simulasi dry-run pemasangan (`pasang.ps1 -DryRun`) di folder sementara (exit code 0).
+     - Simulasi dry-run pembaruan (`perbarui.ps1 -DryRun`) di folder sementara (exit code 0).
+     - Simulasi dry-run pencopotan aman (`hapus.ps1 -DryRun -KeepData`) membuktikan folder data tetap utuh.
+     - Pemindai berkas rahasia `Assert-NoSecretsInPath` berhasil mendeteksi dan menolak berkas `.env` dan database terlarang.
+   - Hasil pengujian deployment: **44/44 Lulus (0 Gagal)**.
+   - Hasil pengujian aplikasi Laravel: **258 passed (1,557 assertions)**.

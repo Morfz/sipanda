@@ -341,3 +341,25 @@ spion/
 
 
 
+---
+
+## 15. Konvensi Deployment & Distribusi Windows (Jalur B: Branch Release Git & ZIP)
+
+1. **Pustaka PowerShell Modular sebagai Sumber Kebenaran Tunggal (*Single Source of Truth*):**
+   - Seluruh logika instalasi, pembaruan (*in-place upgrade* dengan backup pra-pembaruan & rollback otomatis), pencopotan aman (*data-safe uninstall*), registrasi Windows Service Apache, tugas terjadwal (Task Scheduler), konfigurasi Windows Firewall, penegakan hak akses direktori (*icacls Least Privilege*), dan pembuatan pintasan desktop wajib berada di `deploy/windows/lib/*.ps1`.
+   - Berkas Inno Setup (`sipanda-setup.iss` dan `spion-setup.iss`) murni bertindak sebagai wizard visual (.exe) yang mendelegasikan eksekusi langsung ke `Setup-Helper.ps1` via `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...`. Dilarang menduplikasi logika instalasi di skrip Pascal Inno Setup.
+2. **Pemisahan Folder Aplikasi dan Folder Data (*Data-Safe Architecture*):**
+   - Direktori aplikasi program bawaan: `C:\SIPANDA` (dapat ditimpa atau di-reset kapan saja saat upgrade).
+   - Direktori data operasional bawaan: `C:\SIPANDA-Data` (memuat `database\`, `backups\`, `logs\`, dan `storage\`).
+   - Berkas data operasional **dilarang keras** diletakkan di dalam direktori aplikasi. Perintah `git fetch` dan `git reset --hard` pada pembaruan Jalur B tidak boleh menyentuh direktori `C:\SIPANDA-Data`.
+3. **Standar Skrip Klik-Ganda (.bat):**
+   - Skrip batch (`pasang.bat`, `perbarui.bat`, `hapus.bat`, `cek.bat`) wajib menggunakan baris pemisah CRLF (`\r\n`), memeriksa hak akses administrator, dan melakukan elevasi otomatis (`net session` / `Start-Process cmd -Verb RunAs`).
+   - Seluruh pemanggilan PowerShell wajib menggunakan parameter `-ExecutionPolicy Bypass`.
+   - Skrip wajib mendukung direktori instalasi yang memiliki spasi (`"C:\Program Files\SIPANDA"`).
+   - Seluruh eksekusi skrip wajib mencatat log aktivitas ke `C:\SIPANDA-Data\logs\*.log` dan menampilkan pesan galat berbahasa awam bila terjadi kegagalan.
+4. **Pencegahan Kebocoran Rahasia pada Bundel Distribusi (*Secret Scanning Guard*):**
+   - Setiap bundel rilis wajib melalui pemindaian otomatis `Assert-NoSecretsInPath` sebelum commit rilis dibuat.
+   - Bundel distribusi dilarang memuat berkas `.env` aktif (hanya `.env.example`), token/kunci API aktif, berkas database SQLite terisi (`.sqlite`, `.db`), kunci privat (`.pem`, `.key`, `id_rsa`), maupun paket pengujian dev (`phpunit`, `pest`, `mockery`).
+5. **Protokol Penerbitan Branch Release (Aturan 11):**
+   - Skrip `publish-release-branch.ps1` membuat commit orphan mandiri pada branch lokal `release` menggunakan git plumbing (`git write-tree`, `git commit-tree`, `git update-ref refs/heads/release`) tanpa beralih branch aktif pengembang (`sprint-7` tetap bersih).
+   - Sesuai Aturan 11, skrip dilarang melakukan `git push` otomatis atau membuat tag rilis remote; skrip hanya mencetak instruksi manual untuk administrator (`git push -f origin release` dan panduan unduh ZIP dari GitHub).

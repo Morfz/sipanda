@@ -173,40 +173,76 @@ Assert-Test "Pengerasan PHP: php.ini-production mengonfigurasi opcache.enable_cl
     ($ini -match "opcache\.validate_timestamps\s*=\s*0")
 }
 
-Assert-Test "Skrip spion-setup.iss / sipanda-setup.iss mengonfigurasi layanan Web dan Task Scheduler" {
-    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
-    ($issContent -match "(SIPANDA-Web|SPION-Web)") -and ($issContent -match "(SIPANDA-Scheduler|SPION-Scheduler)") -and ($issContent -match "password-file")
+Assert-Test "Inno Setup (.iss) mendelegasikan instalasi, upgrade, dan uninstall ke PowerShell Setup-Helper.ps1" {
+    $sipandaIss = Get-Content "$scriptsDir\sipanda-setup.iss" -Raw
+    $spionIss = Get-Content "$scriptsDir\spion-setup.iss" -Raw
+    ($sipandaIss -match 'Setup-Helper\.ps1') -and
+    ($sipandaIss -match '-Action PreInstall') -and
+    ($sipandaIss -match '-Action PostInstall') -and
+    ($sipandaIss -match '-Action Uninstall') -and
+    ($spionIss -match 'Setup-Helper\.ps1') -and
+    ($spionIss -match '-Action PostInstall') -and
+    ($sipandaIss -match 'powershell\.exe.*-ExecutionPolicy Bypass')
 }
 
-Assert-Test "Hak Akses Minimum: setup installer mengonfigurasi Web Service dan Task Scheduler menggunakan NT AUTHORITY\LocalService (bukan SYSTEM)" {
-    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
-    ($issContent -match 'config (SIPANDA-Web|SPION-Web) obj=\s*"NT AUTHORITY\\LocalService"') -and
-    ($issContent -match 'schtasks\.exe.*\/RU\s*"NT AUTHORITY\\LocalService"') -and
-    (-not ($issContent -match 'schtasks\.exe.*\/RU\s*"NT AUTHORITY\\SYSTEM"'))
+Assert-Test "Refaktor Arsitektur: Tidak ada logika ganda di .iss (Apache, PHP, sc.exe, advfirewall dihilangkan dari Pascal Script)" {
+    $sipandaIss = Get-Content "$scriptsDir\sipanda-setup.iss" -Raw
+    $spionIss = Get-Content "$scriptsDir\spion-setup.iss" -Raw
+    (-not ($sipandaIss -match 'procedure ConfigureApache')) -and
+    (-not ($sipandaIss -match 'procedure ConfigurePhp')) -and
+    (-not ($sipandaIss -match 'Exec.*sc\.exe.*create')) -and
+    (-not ($sipandaIss -match 'advfirewall.*add rule')) -and
+    (-not ($spionIss -match 'procedure ConfigureApache')) -and
+    (-not ($spionIss -match 'procedure ConfigurePhp'))
 }
 
-Assert-Test "Hak Akses Minimum: setup installer menetapkan izin Modify untuk folder data dan Read untuk folder aplikasi" {
-    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
-    ($issContent -match 'icacls\.exe.*LocalService.*RX.*AppDir') -and
-    ($issContent -match 'icacls\.exe.*LocalService.*M.*SelectedDataDir')
+Assert-Test "Pustaka deploy/windows/lib/ mengonfigurasi layanan Web dan Task Scheduler di latar belakang" {
+    $servicesContent = Get-Content "$scriptsDir\lib\Services.ps1" -Raw
+    $tasksContent = Get-Content "$scriptsDir\lib\Tasks.ps1" -Raw
+    ($servicesContent -match "(SIPANDA-Web|SPION-Web)") -and
+    ($tasksContent -match "(SIPANDA-Scheduler|SPION-Scheduler)") -and
+    ($tasksContent -match "schedule:run")
 }
 
-Assert-Test "Skrip spion-setup.iss mengimplementasikan mode In-Place Upgrade dan Rollback" {
-    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
-    ($issContent -match "IsUpgradeMode") -and ($issContent -match "pre_upgrade_") -and ($issContent -match "TempRollbackDb")
+Assert-Test "Hak Akses Minimum: Services.ps1 dan Tasks.ps1 menggunakan NT AUTHORITY\LocalService (bukan SYSTEM)" {
+    $servicesContent = Get-Content "$scriptsDir\lib\Services.ps1" -Raw
+    $tasksContent = Get-Content "$scriptsDir\lib\Tasks.ps1" -Raw
+    ($servicesContent -match 'config \$ServiceName obj=\s*"NT AUTHORITY\\LocalService"') -and
+    ($tasksContent -match 'schtasks\.exe.*\/RU\s*"NT AUTHORITY\\LocalService"') -and
+    (-not ($servicesContent -match 'obj=\s*"NT AUTHORITY\\SYSTEM"')) -and
+    (-not ($tasksContent -match '\/RU\s*"NT AUTHORITY\\SYSTEM"'))
 }
 
-Assert-Test "Skrip spion-setup.iss mengimplementasikan konfirmasi penghapusan data aman saat Uninstall (Data-Safe)" {
-    $issContent = Get-Content "$scriptsDir\spion-setup.iss" -Raw
-    ($issContent -match "CurUninstallStepChanged") -and ($issContent -match "PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA")
+Assert-Test "Hak Akses Minimum: Environment.ps1 menetapkan izin Modify untuk folder data dan Read untuk folder aplikasi" {
+    $envContent = Get-Content "$scriptsDir\lib\Environment.ps1" -Raw
+    ($envContent -match 'icacls\.exe.*AppDir.*LocalService.*\(OI\)\(CI\)RX') -and
+    ($envContent -match 'icacls\.exe.*DataDir.*LocalService.*\(OI\)\(CI\)M')
 }
 
-Assert-Test "Alur Upgrade: setup installer menjalankan stop layanan -> ganti berkas -> migrate -> optimize:clear -> start" {
-    $iss = Get-Content "$scriptsDir\spion-setup.iss" -Raw
-    ($iss -match 'stop (SIPANDA-Web|SPION-Web)') -and
-    ($iss -match 'artisan migrate --force') -and
-    ($iss -match 'artisan optimize:clear') -and
-    ($iss -match 'start (SIPANDA-Web|SPION-Web)')
+Assert-Test "Pustaka Database.ps1 dan Lifecycle.ps1 mengimplementasikan mode In-Place Upgrade dan Rollback otomatis" {
+    $dbContent = Get-Content "$scriptsDir\lib\Database.ps1" -Raw
+    $lifeContent = Get-Content "$scriptsDir\lib\Lifecycle.ps1" -Raw
+    ($dbContent -match "Invoke-PreUpgradeBackup") -and
+    ($dbContent -match "pre_upgrade_") -and
+    ($dbContent -match "Invoke-Rollback") -and
+    ($lifeContent -match "Invoke-Rollback")
+}
+
+Assert-Test "Pencopotan Aman (Data-Safe): .iss dan hapus.ps1 mengonfirmasi retensi data operasional pengguna" {
+    $issContent = Get-Content "$scriptsDir\sipanda-setup.iss" -Raw
+    $hapusContent = Get-Content "$scriptsDir\hapus.ps1" -Raw
+    ($issContent -match "CurUninstallStepChanged") -and
+    ($issContent -match "PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA") -and
+    ($hapusContent -match "PEMBERITAHUAN PENYIMPANAN DATA PENGGUNA") -and
+    ($hapusContent -match "Uninstall-SipandaApp")
+}
+
+Assert-Test "Alur Upgrade: Lifecycle.ps1 menjalankan stop layanan -> ganti berkas/sync -> migrate -> optimize:clear -> start" {
+    $lifeContent = Get-Content "$scriptsDir\lib\Lifecycle.ps1" -Raw
+    ($lifeContent -match 'Stop-ApacheService') -and
+    ($lifeContent -match 'Invoke-DatabaseMigration') -and
+    ($lifeContent -match 'Invoke-CacheOptimization') -and
+    ($lifeContent -match 'Start-ApacheService')
 }
 
 Assert-Test "Uji Simulasi Upgrade v1.0.0 ke v1.0.1: Data SQLite utuh dan kode baru terpakai" {
@@ -367,6 +403,145 @@ Assert-Test "Laporan verifikasi VM TIDAK membocorkan kata sandi atau mencetak is
     (-not ($c -match "DB_PASSWORD=")) -and
     (-not ($c -match "APP_KEY=base64:")) -and
     (-not ($c -match "Password123!"))
+}
+
+# 7. Uji Skrip Jalur B (Pemasangan dari Git/ZIP, deploy/windows/lib & skrip .bat)
+Write-Host "7. Menguji arsitektur Jalur B (deploy/windows/lib, skrip .bat & .ps1)..."
+
+Assert-Test "Seluruh pustaka di deploy/windows/lib/*.ps1 tersedia dan memiliki sintaks valid" {
+    $libFiles = Get-ChildItem -Path "$scriptsDir\lib" -Filter "*.ps1"
+    $valid = $true
+    if ($libFiles.Count -lt 10) { $valid = $false }
+    foreach ($f in $libFiles) {
+        $errors = $null
+        [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errors) | Out-Null
+        if ($errors.Count -gt 0) {
+            $valid = $false
+            Write-Host "  PARSER ERROR in $($f.Name): $($errors[0].Message)" -ForegroundColor Red
+        }
+    }
+    $valid
+}
+
+Assert-Test "Skrip Jalur B (pasang, perbarui, hapus, cek, publish-release-branch) memiliki sintaks valid" {
+    $jalurBScripts = @("pasang.ps1", "perbarui.ps1", "hapus.ps1", "cek.ps1", "publish-release-branch.ps1")
+    $allValid = $true
+    foreach ($s in $jalurBScripts) {
+        $path = "$scriptsDir\$s"
+        if (-not (Test-Path $path)) {
+            $allValid = $false
+            break
+        }
+        $errors = $null
+        [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errors) | Out-Null
+        if ($errors.Count -gt 0) {
+            $allValid = $false
+            Write-Host "  PARSER ERROR in $($s): $($errors[0].Message)" -ForegroundColor Red
+        }
+    }
+    $allValid
+}
+
+Assert-Test "Skrip batch klik-ganda (.bat) menggunakan CRLF dan logika elevasi hak akses Administrator" {
+    $bats = @("pasang.bat", "perbarui.bat", "hapus.bat", "cek.bat")
+    $allOk = $true
+    foreach ($b in $bats) {
+        $batPath = "$scriptsDir\$b"
+        if (-not (Test-Path $batPath)) { $allOk = $false; break }
+        $bytes = [System.IO.File]::ReadAllBytes($batPath)
+        $text = [System.Text.Encoding]::ASCII.GetString($bytes)
+        $hasCrLf = $text -match "\r\n"
+        $hasElevation = ($text -match "(net session|fltmc)") -and ($text -match "RunAs")
+        $hasBypass = $text -match "-ExecutionPolicy Bypass"
+        if (-not ($hasCrLf -and $hasElevation -and $hasBypass)) {
+            $allOk = $false
+            Write-Host "  FAILED BAT CHECK for $($b): CRLF=$hasCrLf Elev=$hasElevation Bypass=$hasBypass" -ForegroundColor Red
+        }
+    }
+    $allOk
+}
+
+Assert-Test "Uji Simulasi Pemasangan: pasang.ps1 -DryRun pada folder sementara berjalan sukses (exit 0)" {
+    $dryAppDir = Join-Path $tempTestDir "DryApp"
+    $dryDataDir = Join-Path $tempTestDir "DryData"
+    New-Item -ItemType Directory -Path $dryAppDir -Force | Out-Null
+    New-Item -ItemType Directory -Path $dryDataDir -Force | Out-Null
+
+    $res = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$scriptsDir\pasang.ps1" `
+        -AppDir $dryAppDir `
+        -DataDir $dryDataDir `
+        -Port 8091 `
+        -DryRun
+    $dryExit = $LASTEXITCODE
+
+    $envExists = Test-Path "$dryAppDir\.env"
+    $httpdExists = Test-Path "$dryAppDir\apache\conf\httpd.conf"
+    $logExists = Test-Path "$dryDataDir\logs\pasang.log"
+    ($dryExit -eq 0) -and $envExists -and $httpdExists -and $logExists
+}
+
+Assert-Test "Uji Simulasi Pembaruan: perbarui.ps1 -DryRun berjalan sukses (exit 0) dan mencatat log" {
+    $dryAppDir = Join-Path $tempTestDir "DryApp"
+    $dryDataDir = Join-Path $tempTestDir "DryData"
+
+    $res = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$scriptsDir\perbarui.ps1" `
+        -AppDir $dryAppDir `
+        -DataDir $dryDataDir `
+        -DryRun
+    $upExit = $LASTEXITCODE
+
+    $upLogExists = Test-Path "$dryDataDir\logs\perbarui.log"
+    ($upExit -eq 0) -and $upLogExists
+}
+
+Assert-Test "Uji Simulasi Pencopotan: hapus.ps1 -DryRun -KeepData mempertahankan folder data (Data-Safe)" {
+    $dryAppDir = Join-Path $tempTestDir "DryApp"
+    $dryDataDir = Join-Path $tempTestDir "DryData"
+
+    $res = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$scriptsDir\hapus.ps1" `
+        -AppDir $dryAppDir `
+        -DataDir $dryDataDir `
+        -KeepData `
+        -DryRun
+    $hapusExit = $LASTEXITCODE
+
+    $hapusLogExists = Test-Path "$dryDataDir\logs\hapus.log"
+    $dataDirPreserved = Test-Path "$dryDataDir\database"
+    ($hapusExit -eq 0) -and $hapusLogExists -and $dataDirPreserved
+}
+
+Assert-Test "Pustaka Common.ps1 memindai dan mendeteksi berkas rahasia terlarang (Assert-NoSecretsInPath)" {
+    . "$scriptsDir\lib\Common.ps1"
+    $scanDir = Join-Path $tempTestDir "ScanTestClean"
+    New-Item -ItemType Directory -Path "$scanDir\app" -Force | Out-Null
+    "PUBLIC CONTENT" | Out-File "$scanDir\app\index.php"
+
+    # Direktori bersih harus lulus
+    $cleanPassed = $false
+    try {
+        Assert-NoSecretsInPath -Path $scanDir
+        $cleanPassed = $true
+    } catch { $cleanPassed = $false }
+
+    # Direktori dengan .env atau sqlite harus ditolak (throw)
+    "SECRET_KEY=12345" | Out-File "$scanDir\app\.env"
+    $envBlocked = $false
+    try {
+        Assert-NoSecretsInPath -Path $scanDir
+    } catch {
+        $envBlocked = $true
+    }
+    Remove-Item "$scanDir\app\.env" -Force
+
+    "SQLITE_DUMMY" | Out-File "$scanDir\app\database.sqlite"
+    $dbBlocked = $false
+    try {
+        Assert-NoSecretsInPath -Path $scanDir
+    } catch {
+        $dbBlocked = $true
+    }
+
+    $cleanPassed -and $envBlocked -and $dbBlocked
 }
 
 # Bersihkan direktori tes sementara
