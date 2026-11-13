@@ -54,7 +54,7 @@ Write-Host "[1/7] Menyiapkan direktori bundel bersih di: $tempBundle" -Foregroun
 try {
     # 3. Salin Berkas Aplikasi Inti
     Write-Host "[2/7] Menyalin berkas aplikasi Laravel 13..." -ForegroundColor Cyan
-    $excludeItems = @('.git', 'node_modules', 'vendor', 'tests', 'temp_laravel', 'deploy', '.phpunit.cache', 'Output', 'mulai-dev.bat')
+    $excludeItems = @('.git', 'node_modules', 'vendor', 'tests', 'temp_laravel', 'deploy', '.phpunit.cache', 'Output', 'mulai-dev.bat', 'berhenti-dev.bat')
     $sourceItems = Get-ChildItem -Path $projectRoot -Force | Where-Object { $excludeItems -notcontains $_.Name }
 
     foreach ($item in $sourceItems) {
