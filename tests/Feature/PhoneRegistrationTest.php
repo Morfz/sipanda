@@ -479,3 +479,32 @@ test('admin dapat menghapus hp menggunakan soft delete', function () {
     expect(Phone::find($phone->id))->toBeNull();
     expect(Phone::withTrashed()->find($phone->id))->not->toBeNull();
 });
+
+test('modal pendaftaran menyajikan daftar pegawai aktif dengan unit dan jabatan untuk fitur pencarian cepat', function () {
+    $admin = User::where('email', 'operator@spion.local')->first();
+
+    $activeEmp = Employee::create([
+        'nip' => '199505052020011055',
+        'full_name' => 'Hendro Setiawan',
+        'position' => 'Staf Giatja',
+        'unit' => 'Giatja',
+        'is_active' => true,
+    ]);
+
+    $inactiveEmp = Employee::create([
+        'nip' => '199505052020011056',
+        'full_name' => 'Budi Nonaktif',
+        'position' => 'Staf Mutasi',
+        'unit' => 'Tata Usaha',
+        'is_active' => false,
+    ]);
+
+    $component = Livewire::actingAs($admin)
+        ->test(\App\Livewire\Phones\Index::class)
+        ->call('openCreateModal');
+
+    $employeesList = $component->viewData('employeesList');
+    expect($employeesList->pluck('id'))->toContain($activeEmp->id);
+    expect($employeesList->pluck('id'))->not->toContain($inactiveEmp->id);
+    expect($employeesList->where('id', $activeEmp->id)->first()->position)->toBe('Staf Giatja');
+});

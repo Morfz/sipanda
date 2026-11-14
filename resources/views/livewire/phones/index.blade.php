@@ -485,25 +485,273 @@
 
                             <div class="space-y-4">
                                 {{-- Pilih Pegawai --}}
+                                {{-- Pilih Pegawai Pemilik (Searchable Combobox) --}}
                                 <div>
                                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                         Pegawai Pemilik <span class="text-rose-500">*</span>
                                     </label>
                                     @if ($phoneId)
                                         {{-- Mode edit: Pegawai tidak dapat diubah --}}
-                                        <div class="px-3.5 py-2 text-sm bg-slate-100 border border-slate-200 rounded-xl font-semibold text-slate-700">
-                                            {{ Employee::find($employee_id)?->full_name }} ({{ Employee::find($employee_id)?->nip }})
+                                        <div class="px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-200 rounded-xl font-semibold text-slate-700 flex items-center gap-2.5">
+                                            <div class="w-8 h-8 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">
+                                                {{ substr(Employee::find($employee_id)?->full_name ?? 'P', 0, 1) }}
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="font-bold text-slate-900">{{ Employee::find($employee_id)?->full_name }}</div>
+                                                <div class="text-xs text-slate-500 font-mono">NIP: {{ Employee::find($employee_id)?->nip }} &bull; {{ Employee::find($employee_id)?->unit }}</div>
+                                            </div>
                                         </div>
                                     @else
-                                        <select wire:model="employee_id"
-                                                class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('employee_id') border-rose-300 bg-rose-50/30 @enderror">
-                                            <option value="">-- Pilih Pegawai --</option>
-                                            @foreach ($employeesList as $emp)
-                                                <option value="{{ $emp->id }}">
-                                                    {{ $emp->full_name }} &bull; {{ $emp->nip }} ({{ $emp->unit }})
-                                                </option>
-                                            @endforeach
-                                        </select>
+                                        <div x-data="{
+                                            employees: {{ $employeesList->toJson() }},
+                                            selectedId: '{{ $employee_id }}',
+                                            query: '',
+                                            selectedUnit: '',
+                                            isOpen: false,
+                                            highlightedIndex: 0,
+
+                                            init() {
+                                                if (this.$wire.employee_id) {
+                                                    this.selectedId = String(this.$wire.employee_id);
+                                                }
+                                                this.$watch('$wire.employee_id', (val) => {
+                                                    this.selectedId = val ? String(val) : '';
+                                                });
+                                            },
+
+                                            get selectedEmployee() {
+                                                if (!this.selectedId) return null;
+                                                return this.employees.find(e => String(e.id) === String(this.selectedId)) || null;
+                                            },
+
+                                            get filteredEmployees() {
+                                                const q = this.query.trim().toLowerCase();
+                                                const unit = this.selectedUnit.toLowerCase();
+
+                                                return this.employees.filter(emp => {
+                                                    const matchUnit = !unit || (emp.unit && emp.unit.toLowerCase() === unit);
+                                                    if (!matchUnit) return false;
+
+                                                    if (!q) return true;
+
+                                                    const nameMatch = emp.full_name && emp.full_name.toLowerCase().includes(q);
+                                                    const nipMatch = emp.nip && emp.nip.includes(q);
+                                                    const posMatch = emp.position && emp.position.toLowerCase().includes(q);
+
+                                                    return nameMatch || nipMatch || posMatch;
+                                                });
+                                            },
+
+                                            select(emp) {
+                                                this.selectedId = String(emp.id);
+                                                this.$wire.set('employee_id', String(emp.id));
+                                                this.isOpen = false;
+                                                this.query = '';
+                                                this.selectedUnit = '';
+                                            },
+
+                                            clear() {
+                                                this.selectedId = '';
+                                                this.$wire.set('employee_id', '');
+                                                this.query = '';
+                                                this.isOpen = true;
+                                                this.$nextTick(() => {
+                                                    if (this.$refs.searchInput) {
+                                                        this.$refs.searchInput.focus();
+                                                    }
+                                                });
+                                            },
+
+                                            selectHighlighted() {
+                                                const list = this.filteredEmployees;
+                                                if (list.length > 0 && list[this.highlightedIndex]) {
+                                                    this.select(list[this.highlightedIndex]);
+                                                }
+                                            },
+
+                                            onArrowDown() {
+                                                if (!this.isOpen) {
+                                                    this.isOpen = true;
+                                                    return;
+                                                }
+                                                const count = this.filteredEmployees.length;
+                                                if (count > 0) {
+                                                    this.highlightedIndex = (this.highlightedIndex + 1) % count;
+                                                    this.scrollIntoView();
+                                                }
+                                            },
+
+                                            onArrowUp() {
+                                                if (!this.isOpen) {
+                                                    this.isOpen = true;
+                                                    return;
+                                                }
+                                                const count = this.filteredEmployees.length;
+                                                if (count > 0) {
+                                                    this.highlightedIndex = (this.highlightedIndex - 1 + count) % count;
+                                                    this.scrollIntoView();
+                                                }
+                                            },
+
+                                            scrollIntoView() {
+                                                this.$nextTick(() => {
+                                                    const container = this.$refs.listContainer;
+                                                    const item = container?.children[this.highlightedIndex];
+                                                    if (item && container) {
+                                                        const top = item.offsetTop;
+                                                        const bottom = top + item.offsetHeight;
+                                                        if (top < container.scrollTop) {
+                                                            container.scrollTop = top;
+                                                        } else if (bottom > container.scrollTop + container.offsetHeight) {
+                                                            container.scrollTop = bottom - container.offsetHeight;
+                                                        }
+                                                    }
+                                                });
+                                            }
+                                        }" class="relative" @click.outside="isOpen = false">
+                                            {{-- Input hidden sinkronisasi Livewire --}}
+                                            <input type="hidden" wire:model="employee_id" :value="selectedId">
+
+                                            {{-- KEADAAN 1: Pegawai Sudah Dipilih --}}
+                                            <template x-if="selectedEmployee">
+                                                <div class="flex items-center justify-between p-2.5 bg-indigo-50/70 border-2 border-indigo-200 rounded-xl transition">
+                                                    <div class="flex items-center gap-2.5 min-w-0">
+                                                        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm"
+                                                             x-text="selectedEmployee.full_name ? selectedEmployee.full_name.substring(0, 2).toUpperCase() : 'PG'">
+                                                        </div>
+                                                        <div class="min-w-0">
+                                                            <div class="font-bold text-slate-900 text-sm truncate" x-text="selectedEmployee.full_name"></div>
+                                                            <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                                                                <span class="font-mono text-slate-600" x-text="'NIP: ' + selectedEmployee.nip"></span>
+                                                                <span>&bull;</span>
+                                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700" 
+                                                                      x-text="selectedEmployee.unit"></span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <button type="button" 
+                                                            @click="clear()" 
+                                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-white hover:bg-indigo-100/70 border border-indigo-200 rounded-lg shadow-sm transition shrink-0 ml-2">
+                                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                        </svg>
+                                                        Ganti Pegawai
+                                                    </button>
+                                                </div>
+                                            </template>
+
+                                            {{-- KEADAAN 2: Belum Dipilih / Sedang Mencari --}}
+                                            <template x-if="!selectedEmployee">
+                                                <div>
+                                                    {{-- Input Pencarian --}}
+                                                    <div class="relative">
+                                                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                                            </svg>
+                                                        </div>
+                                                        <input type="text"
+                                                               x-ref="searchInput"
+                                                               x-model="query"
+                                                               @focus="isOpen = true"
+                                                               @keydown.arrow-down.prevent="onArrowDown()"
+                                                               @keydown.arrow-up.prevent="onArrowUp()"
+                                                               @keydown.enter.prevent="selectHighlighted()"
+                                                               @keydown.escape="isOpen = false"
+                                                               placeholder="Ketik nama atau NIP pegawai... (100+ pegawai didukung)"
+                                                               class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('employee_id') border-rose-300 bg-rose-50/30 @else border-slate-200 @enderror">
+
+                                                        {{-- Tombol bersihkan teks pencarian --}}
+                                                        <button type="button" 
+                                                                x-show="query.length > 0" 
+                                                                @click="query = ''; $refs.searchInput.focus()" 
+                                                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+
+                                                    {{-- Filter Cepat Unit Kerja --}}
+                                                    <div class="flex items-center gap-1.5 mt-1.5 overflow-x-auto pb-0.5 text-[11px]">
+                                                        <span class="text-slate-400 text-[10px] font-semibold uppercase tracking-wider mr-0.5 shrink-0">Filter:</span>
+                                                        <button type="button" 
+                                                                @click="selectedUnit = ''; isOpen = true"
+                                                                :class="selectedUnit === '' ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                                                                class="px-2 py-0.5 rounded-md transition shrink-0">
+                                                            Semua Unit
+                                                        </button>
+                                                        @foreach ($availableUnits as $unit)
+                                                            <button type="button"
+                                                                    @click="selectedUnit = (selectedUnit === '{{ $unit }}' ? '' : '{{ $unit }}'); isOpen = true"
+                                                                    :class="selectedUnit === '{{ $unit }}' ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                                                                    class="px-2 py-0.5 rounded-md transition shrink-0">
+                                                                {{ $unit }}
+                                                            </button>
+                                                        @endforeach
+                                                    </div>
+
+                                                    {{-- Daftar Hasil Dropdown --}}
+                                                    <div x-show="isOpen"
+                                                         x-transition:enter="transition ease-out duration-100"
+                                                         x-transition:enter-start="opacity-0 transform scale-95"
+                                                         x-transition:enter-end="opacity-100 transform scale-100"
+                                                         x-transition:leave="transition ease-in duration-75"
+                                                         x-transition:leave-start="opacity-100 transform scale-100"
+                                                         x-transition:leave-end="opacity-0 transform scale-95"
+                                                         class="absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+                                                        
+                                                        {{-- Header Hasil --}}
+                                                        <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                                                            <span>Ditemukan <strong class="text-indigo-600" x-text="filteredEmployees.length"></strong> pegawai</span>
+                                                            <span class="text-[10px] text-slate-400">Gunakan panah &uarr;&darr; &amp; Enter</span>
+                                                        </div>
+
+                                                        {{-- Kontainer Item Pegawai --}}
+                                                        <div x-ref="listContainer" class="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                                                            <template x-for="(emp, index) in filteredEmployees" :key="emp.id">
+                                                                <div @click="select(emp)"
+                                                                     @mouseenter="highlightedIndex = index"
+                                                                     :class="{
+                                                                         'bg-indigo-50/80 text-indigo-900 border-l-4 border-indigo-600': highlightedIndex === index,
+                                                                         'hover:bg-slate-50 text-slate-800 border-l-4 border-transparent': highlightedIndex !== index
+                                                                     }"
+                                                                     class="px-3.5 py-2.5 cursor-pointer flex items-center justify-between transition text-left">
+                                                                    <div class="flex items-center gap-2.5 min-w-0">
+                                                                        <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0"
+                                                                             :class="highlightedIndex === index ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'"
+                                                                             x-text="emp.full_name ? emp.full_name.substring(0, 2).toUpperCase() : 'PG'">
+                                                                        </div>
+                                                                        <div class="min-w-0">
+                                                                            <div class="font-bold text-sm truncate" x-text="emp.full_name"></div>
+                                                                            <div class="text-xs text-slate-500 font-mono flex items-center gap-1.5">
+                                                                                <span x-text="'NIP: ' + emp.nip"></span>
+                                                                                <template x-if="emp.position">
+                                                                                    <span class="text-slate-400 font-sans" x-text="'&bull; ' + emp.position"></span>
+                                                                                </template>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ml-2"
+                                                                          :class="highlightedIndex === index ? 'bg-indigo-200 text-indigo-900' : 'bg-slate-100 text-slate-600'"
+                                                                          x-text="emp.unit">
+                                                                    </span>
+                                                                </div>
+                                                            </template>
+
+                                                            {{-- Jika Pencarian Kosong --}}
+                                                            <div x-show="filteredEmployees.length === 0" class="p-5 text-center text-slate-400">
+                                                                <svg class="w-8 h-8 mx-auto text-slate-300 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                                                </svg>
+                                                                <p class="text-xs font-semibold text-slate-600">Tidak ada pegawai yang cocok</p>
+                                                                <p class="text-[11px] text-slate-400 mt-0.5">Pastikan ejaan nama atau NIP sudah benar</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
                                     @endif
                                     @error('employee_id')
                                         <p class="text-xs text-rose-600 mt-1 font-semibold">{{ $message }}</p>

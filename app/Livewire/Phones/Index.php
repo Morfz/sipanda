@@ -446,8 +446,8 @@ class Index extends Component
         $totalRevokedOrRejected = Phone::whereIn('status', [PhoneStatus::REVOKED->value, PhoneStatus::REJECTED->value])->count();
         $currentLimit = Setting::maxPhonesPerEmployee();
 
-        // Daftar pegawai aktif untuk dropdown pendaftaran
-        $employeesList = Employee::active()->orderBy('full_name')->get(['id', 'nip', 'full_name', 'unit']);
+        // Daftar pegawai aktif untuk pemilihan pegawai pendaftaran (lengkap dengan NIP, unit, jabatan)
+        $employeesList = Employee::active()->orderBy('full_name')->get(['id', 'nip', 'full_name', 'position', 'unit']);
 
         // Daftar unit
         $availableUnits = ['KPLP', 'Kamtib', 'Binadik', 'Giatja', 'Tata Usaha'];
