@@ -134,7 +134,7 @@ Sistem operasi Windows menandai berkas yang diunduh dari internet dengan label "
 #### Cara 1: Menggunakan PowerShell (Paling Cepat)
 Buka PowerShell di folder Downloads, lalu jalankan:
 ```powershell
-Unblock-File -Path "$env:USERPROFILE\Downloads\spion-release.zip"
+Unblock-File -Path "$env:USERPROFILE\Downloads\sipanda-release.zip"
 ```
 
 #### Cara 2: Melalui File Explorer

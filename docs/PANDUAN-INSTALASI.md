@@ -1,8 +1,8 @@
-# Panduan Instalasi SPION Offline (Windows)
-### Sistem Pengawasan Internal Handphone Pegawai
+# Panduan Instalasi SIPANDA Offline (Windows)
+### Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai
 **Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
 
-Dokumen ini ditujukan bagi petugas atau tim pengelola teknologi informasi Lapas untuk melakukan instalasi aplikasi SPION secara mandiri di komputer server lokal tanpa memerlukan koneksi internet (*100% Full Offline*).
+Dokumen ini ditujukan bagi petugas atau tim pengelola teknologi informasi Lapas untuk melakukan instalasi aplikasi SIPANDA secara mandiri di komputer server lokal tanpa memerlukan koneksi internet (*100% Full Offline*).
 
 ---
 
@@ -22,13 +22,13 @@ Sebelum memulai instalasi, pastikan komputer server Lapas memenuhi kriteria beri
 
 > [!TIP]
 > **Pemeriksaan Kelayakan Otomatis:**
-> Sebelum memasang, Anda dapat menjalankan skrip pemeriksa prasyarat `cek-prasyarat.bat` yang tersedia di dalam paket instalasi. Skrip ini akan otomatis memeriksa RAM, ruang disk, versi Windows, port, dan menghasilkan file ringkasan `LAPORAN-KELAYAKAN-SPION.txt` langsung di Desktop Anda.
+> Sebelum memasang, Anda dapat menjalankan skrip pemeriksa prasyarat `cek-prasyarat.bat` yang tersedia di dalam paket instalasi. Skrip ini akan otomatis memeriksa RAM, ruang disk, versi Windows, port, dan menghasilkan file ringkasan `LAPORAN-PRASYARAT-SIPANDA.txt` langsung di Desktop Anda.
 
 ---
 
 ## 2. Peringatan Keamanan Windows (SmartScreen & Defender)
 
-Karena pemasang SPION dikompilasi khusus untuk keperluan dinas internal Lapas dan tidak menggunakan sertifikat berbayar komersial (*code-signing certificate*), Windows Defender SmartScreen kemungkinan akan memunculkan jendela proteksi biru:
+Karena pemasang SIPANDA dikompilasi khusus untuk keperluan dinas internal Lapas dan tidak menggunakan sertifikat berbayar komersial (*code-signing certificate*), Windows Defender SmartScreen kemungkinan akan memunculkan jendela proteksi biru:
 
 ```text
 +-------------------------------------------------------+
@@ -48,7 +48,7 @@ Karena pemasang SPION dikompilasi khusus untuk keperluan dinas internal Lapas da
 ### Verifikasi Keaslian Berkas (SHA-256 Checksum):
 Untuk memastikan berkas instalasi tidak rusak atau dimodifikasi, Anda dapat memverifikasi nilai hash SHA-256 melalui PowerShell:
 ```powershell
-Get-FileHash -Path ".\SPION-Setup-v1.0.0.exe" -Algorithm SHA256
+Get-FileHash -Path ".\SIPANDA-Setup-v1.0.0.exe" -Algorithm SHA256
 ```
 Cocokkan nilai hash yang muncul dengan nilai hash resmi yang tercantum pada berkas `CHECKSUM-SHA256.txt` di paket pengiriman.
 
@@ -56,11 +56,11 @@ Cocokkan nilai hash yang muncul dengan nilai hash resmi yang tercantum pada berk
 
 ## 3. Langkah Instalasi Berpandu (Wizard 5 Layar)
 
-Jalankan berkas `SPION-Setup-v1.0.0.exe` dengan cara **Klik Kanan → Run as administrator**.
+Jalankan berkas `SIPANDA-Setup-v1.0.0.exe` dengan cara **Klik Kanan → Run as administrator**.
 
 ```
 +------------------------------------------------------------------------+
-|                      PANDUAN WIZARD INSTALASI SPION                    |
+|                     PANDUAN WIZARD INSTALASI SIPANDA                   |
 |                                                                        |
 |  [Layar 1] Selamat Datang & Informasi Sistem                           |
 |       ↓                                                                |
@@ -68,14 +68,14 @@ Jalankan berkas `SPION-Setup-v1.0.0.exe` dengan cara **Klik Kanan → Run as adm
 |       ↓                                                                |
 |  [Layar 3] Pengaturan Instansi & Kata Sandi Administrator              |
 |       ↓                                                                |
-|  [Layar 4] Pemilihan Lokasi Folder Data (Default C:\SPION-Data)        |
+|  [Layar 4] Pemilihan Lokasi Folder Data (Default C:\SIPANDA-Data)      |
 |       ↓                                                                |
 |  [Layar 5] Pemasangan Selesai & Pembuatan Pintasan Desktop             |
 +------------------------------------------------------------------------+
 ```
 
 ### Layar 1: Selamat Datang
-* Pemasang menampilkan informasi ringkas mengenai aplikasi SPION Lapas Narkotika Cirebon.
+* Pemasang menampilkan informasi ringkas mengenai aplikasi SIPANDA Lapas Narkotika Cirebon.
 * Klik tombol **Lanjut >**.
 
 ### Layar 2: Deteksi Port & Alamat IP Jaringan
@@ -90,13 +90,13 @@ Jalankan berkas `SPION-Setup-v1.0.0.exe` dengan cara **Klik Kanan → Run as adm
 * **Nama Instansi:** Bawaan terisi `Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon`.
 * **Kata Sandi Super Administrator:** Masukkan kata sandi administrator awal (minimal 10 karakter).
   > [!IMPORTANT]
-  > Catat kata sandi ini dengan aman. Kata sandi ini digunakan untuk login perdana dengan username/email: `admin` / `admin@spion.local`.
+  > Catat kata sandi ini dengan aman. Kata sandi ini digunakan untuk login perdana dengan username/email: `admin` / `admin@sipanda.local`.
 
 ### Layar 4: Pemilihan Folder Penyimpanan Data
-* **Folder Data Utama:** Standar adalah `C:\SPION-Data`.
+* **Folder Data Utama:** Standar adalah `C:\SIPANDA-Data`.
   - Berisi basis data SQLite (`database\database.sqlite`), berkas log sistem, foto pegawai, dan folder cadangan (`backups\`).
-  - Folder data sengaja dipisahkan dari folder program aplikasi (`C:\Program Files\SPION`) agar **data tetap utuh dan aman** saat aplikasi diperbarui atau dicopot.
-* **Folder Cadangan Kedua (Opsional):** Disarankan mengarahkan ke drive eksternal atau flashdisk (misal: `D:\SPION-Backup`).
+  - Folder data sengaja dipisahkan dari folder program aplikasi (`C:\SIPANDA`) agar **data tetap utuh dan aman** saat aplikasi diperbarui atau dicopot.
+* **Folder Cadangan Kedua (Opsional):** Disarankan mengarahkan ke drive eksternal atau flashdisk (misal: `D:\SIPANDA-Backup`).
 * Klik **Lanjut >** lalu klik **Pasang**.
 
 ### Layar 5: Pemasangan Selesai
@@ -104,22 +104,22 @@ Jalankan berkas `SPION-Setup-v1.0.0.exe` dengan cara **Klik Kanan → Run as adm
   1. Mengekstrak berkas aplikasi Laravel 11, web server Apache 2.4 Win64, dan runtime PHP 8.3 ZTS.
   2. Mengonfigurasi berkas lingkungan `.env` dan membangkitkan `APP_KEY` unik.
   3. Menjalankan migrasi skema tabel basis data SQLite (mode WAL).
-  4. Mendaftarkan dan mengaktifkan Windows Service **SPION-Web** (berjalan otomatis di latar belakang saat komputer hidup).
+  4. Mendaftarkan dan mengaktifkan Windows Service **SIPANDA-Web** (berjalan otomatis di latar belakang saat komputer hidup).
   5. Mendaftarkan **Task Scheduler** untuk auto-run scheduler per menit dan backup otomatis harian tiap pukul 02:00 WIB.
   6. Menambahkan aturan izin masuk pada **Windows Firewall** untuk port HTTP yang dipilih.
-  7. Membuat berkas `ALAMAT-SPION.txt` serta 4 pintasan mandiri di Desktop komputer.
-* Centang opsi *"Buka SPION di Peramban Web Sekarang"* dan klik **Selesai**.
+  7. Membuat berkas `ALAMAT-SIPANDA.txt` serta 4 pintasan mandiri di Desktop komputer.
+* Centang opsi *"Buka SIPANDA di Peramban Web Sekarang"* dan klik **Selesai**.
 
 ---
 
-## 4. Berkas `ALAMAT-SPION.txt` & Akses Pos Jaga P2U
+## 4. Berkas `ALAMAT-SIPANDA.txt` & Akses Pos Jaga P2U
 
-Setelah instalasi selesai, sebuah berkas teks bernama `ALAMAT-SPION.txt` akan dibuat secara otomatis di Desktop komputer server. Berkas ini memuat:
+Setelah instalasi selesai, sebuah berkas teks bernama `ALAMAT-SIPANDA.txt` akan dibuat secara otomatis di Desktop komputer server. Berkas ini memuat:
 
 ```text
 ===============================================================================
-                  ALAMAT AKSES APLIKASI SPION (LAN POS JAGA)                   
-              Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon               
+                 ALAMAT AKSES APLIKASI SIPANDA (LAN POS JAGA)                  
+               Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon               
 ===============================================================================
 
 Alamat untuk PC ini (Server)   : http://localhost (atau http://localhost:8080)
@@ -127,7 +127,7 @@ Alamat untuk PC Pos Jaga (P2U) : http://192.168.1.XX (atau :8080)
 Alamat Layar Scan Langsung     : http://192.168.1.XX/scan
 
 Kredensial Super Admin Awal:
-- Username / Email : admin / admin@spion.local
+- Username / Email : admin / admin@sipanda.local
 - Password         : (Sesuai kata sandi yang diisi saat instalasi)
 
 CARA MENGAKSES DARI PC POS JAGA / KLIEN LAIN:
@@ -144,8 +144,8 @@ CARA MENGAKSES DARI PC POS JAGA / KLIEN LAIN:
 
 Pemasang menyediakan pintasan resmi di Desktop untuk kemudahan operasional:
 
-1. **Buka SPION:** Membuka dashboard utama sistem di peramban web.
-2. **Layar Scan SPION:** Membuka langsung antarmuka pemindaian Pos P2U mode layar penuh.
-3. **Perbaiki SPION (`perbaiki-spion.bat`):** Alat diagnostik mandiri 1-klik untuk memeriksa keutuhan basis data (`PRAGMA integrity_check`), ruang disk, dan merestart layanan otomatis jika terhenti.
-4. **Pulihkan SPION dari Cadangan (`pulihkan-backup.bat`):** Wizard pemulihan mandiri untuk merestore data dari berkas ZIP cadangan.
-5. **Kirim Diagnosa SPION (`kirim-diagnosa.bat`):** Mengumpulkan berkas ZIP diagnosa teknis di Desktop (bebas dari data pribadi pegawai) untuk dikirimkan ke pihak pendamping teknis jika diperlukan.
+1. **Buka SIPANDA:** Membuka dashboard utama sistem di peramban web.
+2. **Layar Scan SIPANDA:** Membuka langsung antarmuka pemindaian Pos P2U mode layar penuh.
+3. **Perbaiki SIPANDA (`perbaiki-sipanda.bat`):** Alat diagnostik mandiri 1-klik untuk memeriksa keutuhan basis data (`PRAGMA integrity_check`), ruang disk, dan merestart layanan otomatis jika terhenti.
+4. **Pulihkan SIPANDA dari Cadangan (`pulihkan-backup.bat`):** Wizard pemulihan mandiri untuk merestore data dari berkas ZIP cadangan.
+5. **Kirim Diagnosa SIPANDA (`kirim-diagnosa.bat`):** Mengumpulkan berkas ZIP diagnosa teknis di Desktop (bebas dari data pribadi pegawai) untuk dikirimkan ke pihak pendamping teknis jika diperlukan.

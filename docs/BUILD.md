@@ -1,14 +1,14 @@
 # Panduan Build Pemasang Windows & Integritas Rantai Pasok (BUILD.md)
-**Sistem Pengawasan Internal Handphone Pegawai (SPION)**  
+**Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai (SIPANDA)**  
 **Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
 
-Dokumen ini memuat spesifikasi komponen vendor pihak ketiga, rekam jejak integritas kriptografis (SHA-256), ketentuan lisensi, serta prosedur perakitan (*build*) pemasang offline Windows (`SPION-Setup-vX.Y.Z.exe`).
+Dokumen ini memuat spesifikasi komponen vendor pihak ketiga, rekam jejak integritas kriptografis (SHA-256), ketentuan lisensi, serta prosedur perakitan (*build*) pemasang offline Windows (`SIPANDA-Setup-vX.Y.Z.exe`).
 
 ---
 
 ## 1. Daftar Komponen Biner Pihak Ketiga (Third-Party Vendors)
 
-Semua biner vendor yang dibundel ke dalam pemasang SPION wajib berasal dari sumber resmi terpercaya dan diverifikasi menggunakan hash SHA-256 sebelum proses pengemasan Inno Setup.
+Semua biner vendor yang dibundel ke dalam pemasang SIPANDA wajib berasal dari sumber resmi terpercaya dan diverifikasi menggunakan hash SHA-256 sebelum proses pengemasan Inno Setup.
 
 | Komponen | Nama Berkas | Versi | Sumber Resmi | Hash SHA-256 Resmi | Lisensi |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -51,15 +51,15 @@ Skrip build `deploy/windows/build-installer.ps1` secara otomatis memvalidasi has
 
 ---
 
-## 4. Prosedur Menjalankan Build Pemasang SPION
+## 4. Prosedur Menjalankan Build Pemasang SIPANDA
 
 1. Buka PowerShell sebagai Administrator.
 2. Navigasi ke direktori root proyek:
    ```powershell
-   cd "d:\Project 2026\spion"
+   cd "path\ke\folder\sipanda"
    ```
 3. Eksekusi skrip build:
    ```powershell
    powershell -ExecutionPolicy Bypass -File deploy\windows\build-installer.ps1 -Version "1.0.0"
    ```
-4. Output installer akan tersimpan di `deploy/windows/Output/SPION-Setup-v1.0.0.exe` disertai pencatatan hash SHA-256 rilis.
+4. Output installer akan tersimpan di `deploy/windows/Output/SIPANDA-Setup-v1.0.0.exe` disertai pencatatan hash SHA-256 rilis.

@@ -88,7 +88,7 @@ class WhatsappService
         $scanTime = $result->log?->scanned_at ? $result->log->scanned_at->format('H:i:s') : now()->format('H:i:s');
         $scanDate = $result->log?->scanned_at ? $result->log->scanned_at->format('Y-m-d') : now()->format('Y-m-d');
 
-        // Format pesan persis sesuai standar grup monitoring WhatsApp Lapas (contoh grup Spion Gintung)
+        // Format pesan persis sesuai standar grup monitoring WhatsApp Lapas Gintung
         $message = "Status : {$statusLabel}, Jam : {$scanTime}, Nama : {$nameWithUnit}, NIP:{$employee->nip}, HP : {$deviceName}, Jenis : {$osType}, Warna {$deviceColor}, Di Cek Oleh : {$officerName}, Tanggal : {$scanDate}";
 
         if ($result->hasAnomaly() && $result->anomalyType) {

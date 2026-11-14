@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Gate;
 class NavigationService
 {
     /**
-     * Definisi seluruh item menu sistem SPION (Single Source of Truth).
+     * Definisi seluruh item menu sistem SIPANDA (Single Source of Truth).
      *
      * @return array<string, array{
      *     id: string,

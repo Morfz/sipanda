@@ -86,17 +86,16 @@
     <div class="mt-6 pt-5 border-t border-slate-100">
         <details class="text-xs text-slate-500 group">
             <summary class="cursor-pointer font-semibold text-slate-600 hover:text-indigo-600 transition flex items-center justify-between select-none">
-                <span>Daftar Akun Peran (Demo Seeder)</span>
+                <span>Daftar Akun Peran (Demo Seeder SIPANDA)</span>
                 <span class="text-slate-400 group-open:rotate-180 transition-transform duration-150">&darr;</span>
             </summary>
             <div class="mt-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 text-[11px] font-mono">
-                <div><strong class="text-slate-700">super_admin:</strong> admin@spion.local</div>
-                <div><strong class="text-slate-700">admin_spion:</strong> operator@spion.local</div>
-                <div><strong class="text-slate-700">petugas_p2u:</strong> p2u@spion.local</div>
-                <div><strong class="text-slate-700">validator:</strong> validator@spion.local</div>
-                <div><strong class="text-slate-700">pimpinan:</strong> kalapas@spion.local</div>
-                <div><strong class="text-slate-700">pegawai:</strong> pegawai@spion.local</div>
-                <div class="text-slate-400 pt-1 italic font-sans">Kata sandi seluruh akun: PasswordSPION2026!</div>
+                <div><strong class="text-slate-700">Super Administrator:</strong> superadmin</div>
+                <div><strong class="text-slate-700">Administrator SIPANDA:</strong> operator</div>
+                <div><strong class="text-slate-700">Petugas P2U:</strong> p2u</div>
+                <div><strong class="text-slate-700">Validator (Ka.KPLP):</strong> validator</div>
+                <div><strong class="text-slate-700">Pimpinan (Kalapas):</strong> kalapas</div>
+                <div class="text-slate-400 pt-1 italic font-sans">Kata sandi seluruh akun demo: PasswordSIPANDA2026!</div>
             </div>
         </details>
     </div>

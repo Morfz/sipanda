@@ -1,8 +1,8 @@
 @echo off
-title SPION — Build Installer Offline
+title SIPANDA — Build Installer Offline
 color 0B
 echo ===============================================================================
-echo               BUILD PEMASANG WINDOWS OFFLINE SPION (INNO SETUP)
+echo              BUILD PEMASANG WINDOWS OFFLINE SIPANDA (INNO SETUP)
 echo              Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 echo ===============================================================================
 echo.
@@ -15,7 +15,7 @@ set BUILD_EXIT=%ERRORLEVEL%
 
 echo.
 if %BUILD_EXIT% equ 0 (
-    echo [SELESAI] Installer SPION berhasil dibuat di folder: deploy\windows\Output\
+    echo [SELESAI] Installer SIPANDA berhasil dibuat di folder: deploy\windows\Output\
 ) else (
     echo [GAGAL] Terjadi kesalahan dalam proses build installer.
 )

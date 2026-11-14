@@ -35,7 +35,7 @@ class BackupService
     }
 
     /**
-     * Buat berkas cadangan data SPION (basis data + berkas publik + metadata).
+     * Buat berkas cadangan data SIPANDA (basis data + berkas publik + metadata).
      */
     public function createBackup(?string $customName = null): array
     {

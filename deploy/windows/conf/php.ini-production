@@ -1,6 +1,6 @@
 [PHP]
 ; ===============================================================================
-; SPION - Production PHP 8.3 Configuration
+; SIPANDA - Production PHP 8.3 Configuration
 ; Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 ; ===============================================================================
 
@@ -59,7 +59,7 @@ enable_dl = Off
 [Date]
 date.timezone = Asia/Jakarta
 
-; Ekstensi Aktif Sesuai Kebutuhan SPION
+; Ekstensi Aktif Sesuai Kebutuhan SIPANDA
 extension=curl
 extension=fileinfo
 extension=gd
@@ -81,7 +81,7 @@ session.save_handler = files
 session.use_strict_mode = 1
 session.use_cookies = 1
 session.use_only_cookies = 1
-session.name = SPIONSESSID
+session.name = SIPANDASESSID
 session.auto_start = 0
 session.cookie_lifetime = 0
 session.cookie_path = /

@@ -50,7 +50,7 @@ class RoleAndUserSeeder extends Seeder
                 'role' => UserRole::SUPER_ADMIN->value,
             ],
             [
-                'name' => 'Admin Operator SPION',
+                'name' => 'Admin Operator SIPANDA',
                 'username' => 'operator',
                 'nip' => '198502022008011002',
                 'email' => 'operator@spion.local',

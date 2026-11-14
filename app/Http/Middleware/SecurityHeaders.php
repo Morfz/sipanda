@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 class SecurityHeaders
 {
     /**
-     * Tambahkan header keamanan HTTP standar pada seluruh respons aplikasi SPION (T-08).
+     * Tambahkan header keamanan HTTP standar pada seluruh respons aplikasi SIPANDA (T-08).
      * Mengamankan aplikasi dari clickjacking (X-Frame-Options), MIME sniffing (X-Content-Type-Options),
      * dan kebocoran referrer (Referrer-Policy).
      *

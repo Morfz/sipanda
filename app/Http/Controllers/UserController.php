@@ -17,7 +17,7 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     /**
-     * Tampilkan daftar pengguna sistem SPION.
+     * Tampilkan daftar pengguna sistem SIPANDA.
      * Secara default menyembunyikan akun yang diarsipkan (soft deleted).
      */
     public function index(Request $request): View

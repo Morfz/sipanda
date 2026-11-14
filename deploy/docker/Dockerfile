@@ -1,5 +1,5 @@
 # ===============================================================================
-# SPION — Sistem Pengawasan Internal Handphone
+# SIPANDA — Sistem Pengawasan Internal Handphone
 # Dockerfile Jalur D (Cadangan)
 # Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 # ===============================================================================

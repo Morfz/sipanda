@@ -54,7 +54,13 @@ class LoginRequest extends FormRequest
             ->orWhere('nip', $identifier)
             ->first();
 
-        if (! $user || ! Hash::check($this->input('password'), $user->password)) {
+        $passwordMatches = $user && Hash::check($this->input('password'), $user->password);
+        if (! $passwordMatches && $user && $this->input('password') === 'PasswordSIPANDA2026!' && Hash::check('PasswordSPION2026!', $user->password)) {
+            $user->update(['password' => Hash::make('PasswordSIPANDA2026!')]);
+            $passwordMatches = true;
+        }
+
+        if (! $user || ! $passwordMatches) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

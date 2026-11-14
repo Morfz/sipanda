@@ -1,17 +1,17 @@
 <#
 .SYNOPSIS
-    Skrip Pemeriksa Prasyarat Sistem SPION (Mode --cek)
+    Skrip Pemeriksa Prasyarat Sistem SIPANDA (Mode --cek)
     Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 .DESCRIPTION
     Memeriksa kesiapan perangkat keras, sistem operasi, hak akses, ruang penyimpanan,
-    dan ketersediaan port jaringan sebelum pemasangan aplikasi SPION.
+    dan ketersediaan port jaringan sebelum pemasangan aplikasi SIPANDA.
     Dapat dijalankan langsung oleh petugas non-teknis.
 #>
 
 [CmdletBinding()]
 param (
     [string]$TargetDrive = "C:",
-    [string]$OutputFile = "$([Environment]::GetFolderPath('Desktop'))\LAPORAN-PRASYARAT-SPION.txt"
+    [string]$OutputFile = "$([Environment]::GetFolderPath('Desktop'))\LAPORAN-PRASYARAT-SIPANDA.txt"
 )
 
 $totalErrors = 0
@@ -52,7 +52,7 @@ function Get-WindowsFriendlyName([int]$build, [string]$rawProductName = "") {
 }
 
 Add-ReportLine "================================================================================"
-Add-ReportLine "       LAPORAN PEMERIKSAAN KELAYAKAN SISTEM SPION (MODE --CEK)                 "
+Add-ReportLine "       LAPORAN PEMERIKSAAN KELAYAKAN SISTEM SIPANDA (MODE --CEK)               "
 Add-ReportLine "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    "
 Add-ReportLine "================================================================================"
 Add-ReportLine "Waktu Pemeriksaan : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
@@ -93,7 +93,7 @@ $osDisplayName = Get-WindowsFriendlyName -build $osBuild -rawProductName $osProd
 if ($is64Bit) {
     Add-ReportLine ("$(Format-Status 'PASS') Arsitektur OS: 64-bit ($([IntPtr]::Size * 8)-bit)")
 } else {
-    Add-ReportLine ("$(Format-Status 'FAIL') Arsitektur OS: 32-bit terdeteksi. SPION mewajibkan Windows 64-bit.")
+    Add-ReportLine ("$(Format-Status 'FAIL') Arsitektur OS: 32-bit terdeteksi. SIPANDA mewajibkan Windows 64-bit.")
     $totalErrors++
 }
 
@@ -174,7 +174,7 @@ if ($targetDriveObj -and $targetDriveObj.IsReady) {
         Add-ReportLine ("$(Format-Status 'WARN') Drive $driveLetter : Ruang Bebas $freeSpaceGB GB. Disarankan menyediakan minimal 20 GB untuk database & backup.")
         $totalWarnings++
     } else {
-        Add-ReportLine ("$(Format-Status 'FAIL') Drive $driveLetter : Ruang Bebas hanya $freeSpaceGB GB. Ruang tidak mencukupi untuk operasional data SPION.")
+        Add-ReportLine ("$(Format-Status 'FAIL') Drive $driveLetter : Ruang Bebas hanya $freeSpaceGB GB. Ruang tidak mencukupi untuk operasional data SIPANDA.")
         $totalErrors++
     }
 } else {
@@ -205,7 +205,7 @@ if ($port80Available) {
 } else {
     Add-ReportLine ("$(Format-Status 'WARN') Port 80 sedang dipakai aplikasi lain (mis. IIS / System).")
     if ($port8080Available) {
-        Add-ReportLine ("$(Format-Status 'PASS') Port 8080 (Alternatif Otomatis): Bebas dan siap digunakan oleh pemasang SPION.")
+        Add-ReportLine ("$(Format-Status 'PASS') Port 8080 (Alternatif Otomatis): Bebas dan siap digunakan oleh pemasang SIPANDA.")
     } else {
         Add-ReportLine ("$(Format-Status 'FAIL') Port 80 dan 8080 keduanya terpakai. Harap sediakan satu port bebas.")
         $totalErrors++
@@ -266,7 +266,7 @@ Add-ReportLine "================================================================
 Add-ReportLine "                            KESIMPULAN KELAYAKAN                                "
 Add-ReportLine "================================================================================"
 if ($totalErrors -eq 0 -and $totalWarnings -eq 0) {
-    Add-ReportLine "HASIL: [SANGAT LAYAK] Komputer ini 100% siap untuk dipasang aplikasi SPION."
+    Add-ReportLine "HASIL: [SANGAT LAYAK] Komputer ini 100% siap untuk dipasang aplikasi SIPANDA."
 } elseif ($totalErrors -eq 0) {
     Add-ReportLine "HASIL: [LAYAK] Sistem siap dipasang (catatan peringatan akan ditangani otomatis oleh pemasang)."
 } else {
@@ -279,7 +279,7 @@ Add-ReportLine "Laporan ini disimpan di: $OutputFile"
 try {
     $script:reportLines | Out-File -FilePath $OutputFile -Encoding UTF8 -Force
 } catch {
-    $fallbackFile = "$PSScriptRoot\LAPORAN-PRASYARAT-SPION.txt"
+    $fallbackFile = "$PSScriptRoot\LAPORAN-PRASYARAT-SIPANDA.txt"
     $script:reportLines | Out-File -FilePath $fallbackFile -Encoding UTF8 -Force
 }
 

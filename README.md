@@ -35,7 +35,7 @@ Untuk menghindari kesalahpahaman dan mematuhi **UU PDP No. 27 Tahun 2022**:
 ## 📂 Struktur Folder Utama
 
 ```text
-spion/
+sipanda/
 ├── app/                  # Controller, Livewire Components, Enums, Models, Services
 ├── config/               # Konfigurasi aplikasi, database WAL, permission, activitylog
 ├── database/             # Migrasi netral DB, seeders, factories, SQLite storage
@@ -65,8 +65,8 @@ spion/
 
 ```bash
 # 1. Clone repositori
-git clone https://github.com/Morfz/spion.git
-cd spion
+git clone https://github.com/Morfz/sipanda.git
+cd sipanda
 
 # 2. Salin konfigurasi lingkungan
 cp .env.example .env

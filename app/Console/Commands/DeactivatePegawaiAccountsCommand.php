@@ -60,7 +60,7 @@ class DeactivatePegawaiAccountsCommand extends Command
 
             activity('users')
                 ->performedOn($user)
-                ->log("Akun pengguna ber-role pegawai dinonaktifkan otomatis sesuai batasan MVP SPION (ID: {$user->id})");
+                ->log("Akun pengguna ber-role pegawai dinonaktifkan otomatis sesuai batasan MVP SIPANDA (ID: {$user->id})");
 
             $deactivatedCount++;
         }

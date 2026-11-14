@@ -1,8 +1,8 @@
 @echo off
-title SPION — Pemeriksa Kelayakan Sistem
+title SIPANDA — Pemeriksa Kelayakan Sistem
 color 1F
 echo ===============================================================================
-echo            PEMERIKSA KELAYAKAN SISTEM SPION (MODE --CEK)
+echo            PEMERIKSA KELAYAKAN SISTEM SIPANDA (MODE --CEK)
 echo             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 echo ===============================================================================
 echo.
@@ -17,10 +17,10 @@ echo.
 echo ===============================================================================
 if %EXIT_CODE% equ 0 (
     echo [SELESAI] Pemeriksaan selesai dengan sukses.
-    echo Salinan laporan teks telah dibuat di Desktop Anda: LAPORAN-PRASYARAT-SPION.txt
+    echo Salinan laporan teks telah dibuat di Desktop Anda: LAPORAN-PRASYARAT-SIPANDA.txt
 ) else (
     echo [PERHATIAN] Ditemukan catatan/hambatan kelayakan pada sistem ini.
-    echo Silakan periksa berkas laporan di Desktop: LAPORAN-PRASYARAT-SPION.txt
+    echo Silakan periksa berkas laporan di Desktop: LAPORAN-PRASYARAT-SIPANDA.txt
 )
 echo ===============================================================================
 echo.

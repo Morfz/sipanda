@@ -25,7 +25,7 @@ class SystemHealthService
                     'badge' => 'Merah',
                     'title' => 'Koneksi Terputus',
                     'description' => 'Aplikasi tidak dapat terhubung ke basis data utama.',
-                    'action' => 'Periksa izin berkas database.sqlite atau mulai ulang layanan SPION.',
+                    'action' => 'Periksa izin berkas database.sqlite atau mulai ulang layanan SIPANDA.',
                     'details' => [
                         'Driver' => $driver,
                         'Status Koneksi' => 'Gagal',
@@ -67,7 +67,7 @@ class SystemHealthService
                         'badge' => 'Kuning',
                         'title' => 'Integritas Baik, Mode WAL Non-Aktif',
                         'description' => 'Integritas data baik, namun mode WAL belum aktif. Konkurensi multi-user pos jaga mungkin melambat.',
-                        'action' => 'Jalankan skrip Perbaiki SPION untuk mengaktifkan kembali mode WAL.',
+                        'action' => 'Jalankan skrip Perbaiki SIPANDA untuk mengaktifkan kembali mode WAL.',
                         'details' => [
                             'Mesin Basis Data' => 'SQLite 3',
                             'Pemeriksaan Integritas' => 'Lulus (OK)',
@@ -135,7 +135,7 @@ class SystemHealthService
                 'status' => 'warning',
                 'badge' => 'Kuning',
                 'title' => 'Belum Ada Cadangan Data',
-                'description' => 'Sistem belum pernah membuat berkas cadangan data SPION.',
+                'description' => 'Sistem belum pernah membuat berkas cadangan data SIPANDA.',
                 'action' => 'Klik tombol "Buat Cadangan Sekarang" untuk mengamankan data pertama kali.',
                 'last_backup_at' => null,
                 'last_backup_text' => 'Belum pernah dicadangkan',

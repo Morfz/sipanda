@@ -61,7 +61,7 @@ foreach ($item in $sourceItems) {
 
 # 3b. Pastikan build produksi memakai composer install --no-dev --optimize-autoloader
 if (!(Get-Command composer -ErrorAction SilentlyContinue)) {
-    throw "Composer CLI tidak ditemukan di PATH sistem. Build installer produksi SPION mewajibkan Composer untuk mengeksekusi 'composer install --no-dev --optimize-autoloader'."
+    throw "Composer CLI tidak ditemukan di PATH sistem. Build installer produksi SIPANDA mewajibkan Composer untuk mengeksekusi 'composer install --no-dev --optimize-autoloader'."
 }
 
 Write-Host "Menjalankan composer install --no-dev --optimize-autoloader pada direktori bundel..." -ForegroundColor Cyan

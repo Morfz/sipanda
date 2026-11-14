@@ -227,7 +227,7 @@ class Index extends Component
     }
 
     /**
-     * Render antarmuka dashboard monitoring SPION.
+     * Render antarmuka dashboard monitoring SIPANDA.
      */
     public function render(): View
     {

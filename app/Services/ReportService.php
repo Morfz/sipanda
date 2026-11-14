@@ -105,7 +105,7 @@ class ReportService
 
         return [
             'type' => $type,
-            'type_name' => $typeNames[$type] ?? 'Laporan Pengawasan SPION',
+            'type_name' => $typeNames[$type] ?? 'Laporan Pengawasan SIPANDA',
             'date_from' => $dateFrom,
             'date_to' => $dateTo,
             'period_label' => $periodLabel,
@@ -131,7 +131,7 @@ class ReportService
             'filter_employee' => $targetEmployee,
             'filter_unit' => $unit,
             'printed_at' => now()->translatedFormat('d F Y, H:i') . ' WIB',
-            'printed_by' => auth()->user()?->name ?? 'Sistem Otomatis SPION',
+            'printed_by' => auth()->user()?->name ?? 'Sistem Otomatis SIPANDA',
         ];
     }
 

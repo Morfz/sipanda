@@ -12,7 +12,7 @@ class EnsureNotPegawai
 {
     /**
      * Pastikan pengguna yang sedang login bukan akun dengan peran Pegawai.
-     * Pada MVP SPION, pegawai hanya merupakan data operasional dan tidak memiliki akses akun.
+     * Pada MVP SIPANDA, pegawai hanya merupakan data operasional dan tidak memiliki akses akun.
      * Jika terdeteksi sesi pegawai pada rute login atau logout, bersihkan sesi secara otomatis.
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next

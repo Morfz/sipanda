@@ -1,14 +1,14 @@
-# Panduan Pengguna SPION Berdasarkan Peran (Role)
-### Sistem Pengawasan Internal Handphone Pegawai
+# Panduan Pengguna SIPANDA Berdasarkan Peran (Role)
+### Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai
 **Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
 
 ---
 
 ## 1. Ikhtisar Hak Akses Peran
 
-SPION menerapkan Otorisasi Berbasis Peran (*Role-Based Access Control / RBAC*) yang ketat sesuai dengan tugas kedinasan di Lapas:
+SIPANDA menerapkan Otorisasi Berbasis Peran (*Role-Based Access Control / RBAC*) yang ketat sesuai dengan tugas kedinasan di Lapas:
 
-| Fitur / Modul | Petugas P2U | Admin SPION | Ka.KPLP (Validator) | Kalapas (Pimpinan) | Super Admin (IT) |
+| Fitur / Modul | Petugas P2U | Admin SIPANDA | Ka.KPLP (Validator) | Kalapas (Pimpinan) | Super Admin (IT) |
 |---|:---:|:---:|:---:|:---:|:---:|
 | **Layar Scan P2U (`/scan`)** | ✅ Utama | ✅ | ❌ | ❌ | ✅ |
 | **Data Pegawai (`/employees`)** | ❌ | ✅ Utama | ❌ | ❌ | ✅ |
@@ -28,7 +28,7 @@ SPION menerapkan Otorisasi Berbasis Peran (*Role-Based Access Control / RBAC*) y
 ## 2. Panduan Operasional Petugas Pos Jaga P2U
 
 ### A. Membuka Layar Scan
-1. Buka peramban di PC Pos Jaga dan akses alamat: `http://IP-SERVER/scan` (atau klik pintasan **Layar Scan SPION** di Desktop).
+1. Buka peramban di PC Pos Jaga dan akses alamat: `http://IP-SERVER/scan` (atau klik pintasan **Layar Scan SIPANDA** di Desktop).
 2. Masuk menggunakan akun regu jaga (Username: `p2u`).
 3. Layar scan dirancang *fullscreen* dengan fokus kursor otomatis (*auto-focus*) siap menerima input barcode scanner.
 
@@ -60,7 +60,7 @@ Jika stiker QR tergores, basah, atau scanner USB mengalami gangguan:
 
 ---
 
-## 3. Panduan Admin SPION (Kepegawaian & Registrasi HP)
+## 3. Panduan Admin SIPANDA (Kepegawaian & Registrasi HP)
 
 ### A. Mengelola Data Master Pegawai (`/employees`)
 1. **Tambah Pegawai Manual:** Klik tombol *"Tambah Pegawai"*, isi NIP, Nama Lengkap, Jabatan, Unit Kerja, Nomor HP, dan unggah pasfoto (opsional).
@@ -133,7 +133,7 @@ Sesuai SOP Lapas, Kepala Kesatuan Pengamanan Lapas (Ka.KPLP) wajib memeriksa dan
 ## 6. Panduan Super Admin / Tim TI (Kelola Akun, Audit, & Sistem)
 
 ### A. Manajemen Pengguna Sistem (`/users`)
-* **Membuat Akun Baru:** Pilih role yang sesuai (`admin_spion`, `petugas_p2u`, `validator`, `pimpinan`). Peran pegawai biasa dilarang memiliki akun login di SPION.
+* **Membuat Akun Baru:** Pilih role yang sesuai (Administrator SIPANDA, Petugas P2U, Validator, Pimpinan). Peran pegawai biasa dilarang memiliki akun login di SIPANDA.
 * **Penghapusan Cerdas & Pengarsipan (Soft Delete):**
   - Menghapus akun wajib memasukkan konfirmasi kata sandi akun Anda sendiri.
   - Jika akun belum memiliki riwayat operasional: Dihapus permanen (*forceDelete*).

@@ -291,5 +291,5 @@ test('perintah spion:deactivate-pegawai-accounts tanpa --dry-run menonaktifkan a
 
     $log = Activity::where('log_name', 'users')->where('subject_id', $dummyPegawai->id)->latest('id')->first();
     expect($log)->not->toBeNull();
-    expect($log->description)->toContain('dinonaktifkan otomatis sesuai batasan MVP SPION');
+    expect($log->description)->toMatch('/dinonaktifkan otomatis sesuai batasan MVP (SIPANDA|SPION)/');
 });

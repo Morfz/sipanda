@@ -36,4 +36,4 @@ docker compose -f deploy/docker/docker-compose.yml logs -f
 docker compose -f deploy/docker/docker-compose.yml down
 ```
 
-> **Catatan Penyimpanan Data:** Seluruh database SQLite dan arsip pencadangan disimpan di dalam Docker Named Volumes (`spion-sqlite-data` dan `spion-storage-data`) sehingga data tetap aman dan tidak hilang saat container diperbarui atau di-restart.
+> **Catatan Penyimpanan Data:** Seluruh database SQLite dan arsip pencadangan disimpan di dalam Docker Named Volumes (`sipanda-sqlite-data` dan `sipanda-storage-data`) sehingga data tetap aman dan tidak hilang saat container diperbarui atau di-restart.

@@ -19,7 +19,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Masukkan pengaturan bawaan SPION
+        // Masukkan pengaturan bawaan SIPANDA
         DB::table('settings')->insert([
             [
                 'key' => 'max_phones_per_employee',
@@ -38,7 +38,7 @@ return new class extends Migration
             [
                 'key' => 'app_version',
                 'value' => '1.0.0',
-                'description' => 'Versi rilis aplikasi SPION',
+                'description' => 'Versi rilis aplikasi SIPANDA',
                 'created_at' => now(),
                 'updated_at' => now(),
             ],

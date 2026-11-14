@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 class DashboardChartController extends Controller
 {
     /**
-     * Sajikan data analitik grafik dashboard SPION dalam format JSON.
+     * Sajikan data analitik grafik dashboard SIPANDA dalam format JSON.
      * Menggunakan agregasi SQL teroptimasi dengan cache 30 detik.
      */
     public function data(Request $request): JsonResponse

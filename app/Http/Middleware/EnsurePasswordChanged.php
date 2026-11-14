@@ -10,7 +10,7 @@ class EnsurePasswordChanged
 {
     /**
      * Pastikan pengguna yang wajib mengganti kata sandi (must_change_password = true)
-     * dialihkan ke form ganti kata sandi sebelum dapat mengakses fitur operasional sistem SPION.
+     * dialihkan ke form ganti kata sandi sebelum dapat mengakses fitur operasional sistem SIPANDA.
      * Rute yang dikecualikan: form profil/ganti sandi, aksi update kata sandi, logout, /up, dan aset.
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next

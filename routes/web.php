@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes SPION
+| Web Routes SIPANDA
 | Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
 |--------------------------------------------------------------------------
 */
@@ -34,7 +34,7 @@ Route::get('/', function () {
 Route::get('/dashboard', DashboardIndex::class)->middleware('auth')->name('dashboard');
 Route::get('/dashboard/charts-data', [DashboardChartController::class, 'data'])->middleware('auth')->name('dashboard.charts.data');
 
-// Sajian Foto Pegawai Terotorisasi dari Disk Private (Semua Role Berwenang SPION)
+// Sajian Foto Pegawai Terotorisasi dari Disk Private (Semua Role Berwenang SIPANDA)
 Route::get('/employees/{employee}/photo', [EmployeeController::class, 'showPhoto'])
     ->middleware('auth')
     ->name('employees.photo');

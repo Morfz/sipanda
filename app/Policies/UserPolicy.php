@@ -58,7 +58,7 @@ class UserPolicy
                 ->count();
 
             if ($target->is_active && $activeSuperAdminCount <= 1) {
-                return Response::deny('Tidak dapat menghapus Super Administrator aktif terakhir pada sistem SPION.');
+                return Response::deny('Tidak dapat menghapus Super Administrator aktif terakhir pada sistem SIPANDA.');
             }
         }
 
@@ -67,15 +67,15 @@ class UserPolicy
             return Response::allow();
         }
 
-        // 4. Admin SPION hanya boleh menghapus petugas_p2u, validator, pimpinan
+        // 4. Admin SIPANDA hanya boleh menghapus petugas_p2u, validator, pimpinan
         // (TIDAK BOLEH menghapus super_admin maupun admin_spion)
         if ($actor->hasRole(UserRole::ADMIN_SPION->value)) {
             if ($target->hasRole(UserRole::SUPER_ADMIN->value)) {
-                return Response::deny('Admin SPION tidak diizinkan menghapus akun Super Administrator.');
+                return Response::deny('Admin SIPANDA tidak diizinkan menghapus akun Super Administrator.');
             }
 
             if ($target->hasRole(UserRole::ADMIN_SPION->value)) {
-                return Response::deny('Admin SPION tidak diizinkan menghapus sesama akun Admin SPION.');
+                return Response::deny('Admin SIPANDA tidak diizinkan menghapus sesama akun Admin SIPANDA.');
             }
 
             $allowedRoles = [
@@ -88,7 +88,7 @@ class UserPolicy
                 return Response::allow();
             }
 
-            return Response::deny('Admin SPION hanya diizinkan menghapus akun Petugas P2U, Validator, dan Pimpinan.');
+            return Response::deny('Admin SIPANDA hanya diizinkan menghapus akun Petugas P2U, Validator, dan Pimpinan.');
         }
 
         return Response::deny('Anda tidak memiliki wewenang untuk menghapus akun pengguna.');

@@ -11,7 +11,7 @@ use Illuminate\Support\ServiceProvider;
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Daftarkan layanan aplikasi SPION.
+     * Daftarkan layanan aplikasi SIPANDA.
      */
     public function register(): void
     {
@@ -19,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap layanan aplikasi SPION.
+     * Bootstrap layanan aplikasi SIPANDA.
      * Menegakkan mode SQLite WAL, sinkronisasi normal, dan busy timeout 60 detik (D-014).
      */
     public function boot(): void
