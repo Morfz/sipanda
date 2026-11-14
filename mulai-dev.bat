@@ -113,6 +113,9 @@ echo.
 echo     * Web SIPANDA (Laravel) : http://127.0.0.1:8000
 echo     * Service WhatsApp      : http://127.0.0.1:3721
 echo.
+echo   Ingin membagikan link ke PC P2U / Ka. KPLP tanpa kabel?
+echo   Jalankan file: bagikan-link.bat
+echo.
 echo   Jendela peluncur ini akan tertutup otomatis dalam 3 detik...
 echo =====================================================
 timeout /t 3 /nobreak >nul
