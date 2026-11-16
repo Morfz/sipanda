@@ -40,7 +40,6 @@
 /storage/framework/views/*
 /public/storage
 /public/hot
-/public/build
 
 # Testing & Cache
 /.phpunit.cache
