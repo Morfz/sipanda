@@ -28,6 +28,64 @@
         </div>
     </div>
 
+    <!-- Banner Status Validasi Hari Ini (Tindakan Kilat Ka.KPLP) -->
+    @if ($todayValidation)
+        @if ($todayValidation->isValidated())
+            <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center space-x-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-200/80 text-emerald-800 mb-1">
+                            Status Hari Ini: Sah & Terkunci
+                        </div>
+                        <h2 class="text-base sm:text-lg font-black text-emerald-950">
+                            Rekapitulasi Hari Ini ({{ today()->translatedFormat('l, d F Y') }}) Telah Divalidasi
+                        </h2>
+                        <p class="text-xs text-emerald-700 mt-0.5">
+                            Divalidasi oleh <strong>{{ $todayValidation->validator?->name ?? 'Ka.KPLP' }}</strong> pada {{ $todayValidation->validated_at?->format('H:i') }} WIB. Seluruh data log scan terkunci permanen.
+                        </p>
+                    </div>
+                </div>
+                <button type="button" 
+                        wire:click="openReviewModal({{ $todayValidation->id }})"
+                        class="px-4 py-2 text-xs font-bold rounded-xl text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 transition shrink-0 self-start sm:self-center">
+                    Lihat Rincian Validasi
+                </button>
+            </div>
+        @else
+            <div class="p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 shadow-md shadow-amber-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center space-x-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-200 text-amber-800 mb-1">
+                            Tindakan Diperlukan Hari Ini
+                        </div>
+                        <h2 class="text-base sm:text-lg font-black text-slate-900">
+                            Rekapitulasi Pos P2U Hari Ini ({{ today()->translatedFormat('l, d F Y') }}) Menunggu Validasi
+                        </h2>
+                        <p class="text-xs text-amber-800 mt-0.5">
+                            Silakan lakukan peninjauan keluar-masuk handphone dan sahkan validasi harian untuk menutup rekapitulasi.
+                        </p>
+                    </div>
+                </div>
+                <button type="button" 
+                        wire:click="openReviewModal({{ $todayValidation->id }})"
+                        class="px-5 py-2.5 text-xs font-black rounded-xl text-white bg-amber-600 hover:bg-amber-700 shadow-md shadow-amber-600/30 transition shrink-0 self-start sm:self-center flex items-center space-x-1.5">
+                    <span>Tinjau & Validasi Hari Ini</span>
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        @endif
+    @endif
+
     <!-- Flash Message Notification -->
     @if (session('status'))
         <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between">

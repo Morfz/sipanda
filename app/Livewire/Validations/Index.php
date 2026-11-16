@@ -352,11 +352,17 @@ class Index extends Component
             'total_rejected' => DailyValidation::where('status', ValidationStatus::REJECTED->value)->count(),
         ];
 
+        // Validasi harian khusus hari ini untuk tindakan kilat Ka.KPLP
+        $todayValidation = DailyValidation::with(['validator'])
+            ->whereDate('date', today()->toDateString())
+            ->first();
+
         return view('livewire.validations.index', [
             'validations' => $validations,
             'scanStats' => $scanStats,
             'modalDetails' => $modalDetails,
             'summary' => $summary,
+            'todayValidation' => $todayValidation,
         ]);
     }
 }

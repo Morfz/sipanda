@@ -491,21 +491,35 @@
                             </div>
 
                             <div class="space-y-4">
-                                <div class="p-3.5 bg-indigo-50/60 rounded-xl border border-indigo-100 text-xs text-indigo-900 leading-relaxed">
-                                    <p class="font-bold mb-1">Petunjuk Impor Data:</p>
-                                    <ul class="list-disc list-inside space-y-0.5 text-indigo-800">
-                                        <li>Pastikan berkas memuat kolom: <span class="font-mono font-bold">NIP</span>, <span class="font-mono font-bold">Nama Lengkap</span>, <span class="font-mono font-bold">Jabatan</span>, dan <span class="font-mono font-bold">Unit</span>.</li>
-                                        <li>NIP wajib unik (data dengan NIP yang sudah ada akan dilaporkan gagal).</li>
-                                        <li>Disarankan mengunduh format contoh terlebih dahulu agar susunan kolom sesuai.</li>
-                                    </ul>
-                                    <div class="mt-2.5">
-                                        <a href="{{ route('employees.template') }}" class="font-bold underline text-indigo-700 hover:text-indigo-900 inline-flex items-center">
-                                            <svg class="w-3.5 h-3.5 me-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <div class="p-4 bg-indigo-50/70 rounded-2xl border border-indigo-100 text-xs text-indigo-950 space-y-3">
+                                    <div class="flex items-center justify-between pb-2 border-b border-indigo-200/60">
+                                        <span class="font-bold text-indigo-900 flex items-center gap-1.5">
+                                            <svg class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                            3 Langkah Mudah Impor Data Pegawai:
+                                        </span>
+                                        <a href="{{ route('employees.template') }}" class="font-extrabold text-indigo-700 hover:text-indigo-900 inline-flex items-center bg-white px-2.5 py-1 rounded-lg border border-indigo-200 shadow-xs hover:bg-indigo-50 transition">
+                                            <svg class="w-3.5 h-3.5 me-1 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                                             </svg>
-                                            Unduh Template Excel Rujukan
+                                            Unduh Format Excel
                                         </a>
                                     </div>
+                                    <ol class="space-y-1.5 text-indigo-900/90 pl-1">
+                                        <li class="flex items-start gap-2">
+                                            <span class="w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">1</span>
+                                            <span><strong>Unduh format Excel rujukan</strong> melalui tombol di atas agar susunan kolom sesuai standar.</span>
+                                        </li>
+                                        <li class="flex items-start gap-2">
+                                            <span class="w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">2</span>
+                                            <span>Buka file Excel, lalu isi data pegawai: <span class="font-mono font-bold bg-white px-1 rounded border border-indigo-200">NIP</span> (wajib unik), <span class="font-mono font-bold bg-white px-1 rounded border border-indigo-200">Nama</span>, <span class="font-mono font-bold bg-white px-1 rounded border border-indigo-200">Jabatan</span>, dan <span class="font-mono font-bold bg-white px-1 rounded border border-indigo-200">Unit</span>.</span>
+                                        </li>
+                                        <li class="flex items-start gap-2">
+                                            <span class="w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">3</span>
+                                            <span>Pilih berkas Excel yang sudah diisi di bawah, lalu klik <strong>Mulai Impor Data</strong>.</span>
+                                        </li>
+                                    </ol>
                                 </div>
 
                                 <div>

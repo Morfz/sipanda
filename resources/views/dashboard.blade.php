@@ -23,7 +23,7 @@
                 </p>
             </div>
 
-            @hasanyrole('super_admin|admin_spion|petugas_p2u')
+            @if (Auth::user()->hasAnyRole(['super_admin', 'admin_spion', 'petugas_p2u']))
             <div class="shrink-0">
                 <a href="{{ route('scan') }}" 
                    class="inline-flex items-center px-5 py-3 rounded-xl bg-white text-indigo-700 font-bold text-sm hover:bg-indigo-50 shadow-md transition transform hover:-translate-y-0.5">
@@ -33,7 +33,27 @@
                     Buka Layar Scan P2U
                 </a>
             </div>
-            @endhasanyrole
+            @elseif (Auth::user()->hasRole('validator'))
+            <div class="shrink-0">
+                <a href="{{ route('validations') }}" 
+                   class="inline-flex items-center px-5 py-3 rounded-xl bg-amber-400 text-slate-900 font-bold text-sm hover:bg-amber-300 shadow-md transition transform hover:-translate-y-0.5">
+                    <svg class="w-5 h-5 me-2 text-slate-900" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Buka Validasi Harian Ka.KPLP
+                </a>
+            </div>
+            @elseif (Auth::user()->hasRole('pimpinan'))
+            <div class="shrink-0">
+                <a href="{{ route('reports') }}" 
+                   class="inline-flex items-center px-5 py-3 rounded-xl bg-purple-400 text-slate-900 font-bold text-sm hover:bg-purple-300 shadow-md transition transform hover:-translate-y-0.5">
+                    <svg class="w-5 h-5 me-2 text-slate-900" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Buka Laporan Eksekutif
+                </a>
+            </div>
+            @endif
         </div>
 
         <!-- Role Action Cards Grid -->

@@ -143,7 +143,9 @@
             console.log('AudioContext tidak didukung atau diblokir:', e);
         }
     }
-}" class="max-w-7xl mx-auto">
+}" 
+@keydown.window.f2.prevent="$wire.openManualModal()"
+class="max-w-7xl mx-auto">
 
     {{-- Overlay Layar Penuh Sesi Berakhir (419 / 401 / Nonaktif) --}}
     <div x-show="sessionExpired" 
@@ -223,11 +225,12 @@
 
                 <button type="button" 
                         wire:click="openManualModal"
+                        title="Tekan F2 di keyboard atau klik untuk cari manual jika barcode rusak"
                         class="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition">
                     <svg class="w-3.5 h-3.5 me-1 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
-                    Cari Manual
+                    Cari Manual <kbd class="ms-1.5 px-1.5 py-0.5 text-[10px] font-mono font-bold bg-white border border-slate-300 rounded shadow-xs">F2</kbd>
                 </button>
             </div>
         </div>
@@ -238,6 +241,36 @@
             </p>
         @enderror
     </form>
+
+    {{-- Bilah Pintasan Keyboard & Status Pembantu untuk Petugas P2U --}}
+    <div class="mt-1 mb-6 flex flex-wrap items-center justify-between text-xs text-slate-500 px-3.5 py-2.5 bg-slate-100/80 border border-slate-200/90 rounded-2xl gap-2 shadow-xs">
+        <div class="flex items-center space-x-3">
+            <span class="inline-flex items-center space-x-1.5">
+                <kbd class="px-1.5 py-0.5 font-mono text-[11px] bg-white border border-slate-300 rounded text-slate-700 font-bold shadow-xs">F2</kbd>
+                <span class="font-medium text-slate-700">Pencarian Manual (Barcode Rusak)</span>
+            </span>
+            <span class="text-slate-300">&bull;</span>
+            <span class="inline-flex items-center space-x-1.5">
+                <kbd class="px-1.5 py-0.5 font-mono text-[11px] bg-white border border-slate-300 rounded text-slate-700 font-bold shadow-xs">F11</kbd>
+                <span class="font-medium text-slate-700">Layar Penuh (Fullscreen)</span>
+            </span>
+        </div>
+        <div class="flex items-center space-x-3 text-slate-500 text-[11px]">
+            <span class="inline-flex items-center text-emerald-700 font-semibold">
+                <svg class="w-3.5 h-3.5 text-emerald-600 me-1 inline-block shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+                Scanner USB Siap Digunakan
+            </span>
+            <span class="text-slate-300">&bull;</span>
+            <span class="inline-flex items-center text-slate-600">
+                <svg class="w-3.5 h-3.5 text-slate-400 me-1 inline-block shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                Bel Suara Aktif
+            </span>
+        </div>
+    </div>
 
     {{-- ========================================================================= --}}
     {{-- PANEL GALAT HTTP / OTORISASI / JARINGAN (TANGKAPAN LIVEWIRE HOOK) --}}
@@ -647,7 +680,10 @@
     {{-- MODAL FALLBACK PENCARIAN MANUAL (JIKA QR RUSAK) --}}
     {{-- ========================================================================= --}}
     @if ($showManualModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 z-50 overflow-y-auto" 
+             role="dialog" 
+             aria-modal="true"
+             @keydown.window.escape.prevent="$wire.set('showManualModal', false)">
             <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
                 <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
                      wire:click="$set('showManualModal', false)"></div>
@@ -659,9 +695,9 @@
                         <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
                             <div>
                                 <h3 class="text-base font-bold text-slate-900">Pencarian Scan Manual</h3>
-                                <p class="text-xs text-slate-500">Gunakan bila stiker QR rusak, buram, atau tidak dapat terbaca</p>
+                                <p class="text-xs text-slate-500">Gunakan bila stiker QR rusak, buram, atau barcode scanner bermasalah</p>
                             </div>
-                            <button type="button" wire:click="$set('showManualModal', false)" class="text-slate-400 hover:text-slate-600 p-1">
+                            <button type="button" wire:click="$set('showManualModal', false)" class="text-slate-400 hover:text-slate-600 p-1" title="Tutup [Esc]">
                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
@@ -674,6 +710,7 @@
                                 Ketik Nama Lengkap atau NIP Pegawai
                             </label>
                             <input type="text" 
+                                   autofocus
                                    wire:model.live.debounce.250ms="manualSearch"
                                    placeholder="Contoh: Budi Santoso atau 1985..."
                                    class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -728,8 +765,9 @@
                     <div class="bg-slate-50 px-6 py-3.5 flex items-center justify-end border-t border-slate-100">
                         <button type="button" 
                                 wire:click="$set('showManualModal', false)"
-                                class="px-4 py-2 text-xs font-semibold rounded-xl text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition">
-                            Tutup
+                                class="inline-flex items-center px-4 py-2 text-xs font-semibold rounded-xl text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition shadow-xs">
+                            <span>Tutup</span>
+                            <kbd class="ms-1.5 px-1.5 py-0.5 text-[10px] font-mono bg-slate-100 border border-slate-300 rounded text-slate-600">Esc</kbd>
                         </button>
                     </div>
                 </div>

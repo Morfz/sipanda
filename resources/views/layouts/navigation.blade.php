@@ -42,6 +42,12 @@
                         </x-nav-link>
                     @endhasanyrole
 
+                    @hasanyrole('super_admin|validator')
+                        <x-nav-link :href="route('validations')" :active="request()->routeIs('validations*')">
+                            {{ __('Validasi Ka.KPLP') }}
+                        </x-nav-link>
+                    @endhasanyrole
+
                     @hasanyrole('super_admin|admin_spion|validator|pimpinan')
                         <x-nav-link :href="route('reports')" :active="request()->routeIs('reports*')">
                             {{ __('Laporan') }}
@@ -132,6 +138,12 @@
             @hasanyrole('super_admin|admin_spion|validator|pimpinan|petugas_p2u')
                 <x-responsive-nav-link :href="route('logs')" :active="request()->routeIs('logs*')">
                     {{ __('Log & Anomali') }}
+                </x-responsive-nav-link>
+            @endhasanyrole
+
+            @hasanyrole('super_admin|validator')
+                <x-responsive-nav-link :href="route('validations')" :active="request()->routeIs('validations*')">
+                    {{ __('Validasi Ka.KPLP') }}
                 </x-responsive-nav-link>
             @endhasanyrole
 
