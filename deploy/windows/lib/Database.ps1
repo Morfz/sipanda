@@ -85,6 +85,30 @@ function Invoke-DatabaseMigration {
         else { throw "PHP CLI tidak ditemukan di '$PhpExe'." }
     }
 
+    # Pastikan direktori vendor/autoload.php tersedia sebelum menjalankan artisan
+    $autoloadPhp = "$AppDir\vendor\autoload.php"
+    if (!(Test-Path $autoloadPhp)) {
+        Write-SipandaLog -Message "Berkas vendor\autoload.php belum ditemukan. Menyiapkan dependensi PHP..." -Level "WARNING"
+        $composerBat = "$AppDir\php\composer.bat"
+        $composerPhar = "$AppDir\php\composer.phar"
+        
+        if (Test-Path $composerBat) {
+            Write-SipandaLog -Message "Menjalankan composer install via php\composer.bat..." -Level "INFO"
+            & $composerBat install --no-dev --optimize-autoloader 2>&1 | Out-Null
+        } elseif (Test-Path $composerPhar) {
+            Write-SipandaLog -Message "Menjalankan composer install via php\composer.phar..." -Level "INFO"
+            & $PhpExe $composerPhar install --no-dev --optimize-autoloader 2>&1 | Out-Null
+        } else {
+            $compCmd = Get-Command composer -ErrorAction SilentlyContinue
+            if ($compCmd) {
+                Write-SipandaLog -Message "Menjalankan composer install via Composer sistem..." -Level "INFO"
+                & composer install --no-dev --optimize-autoloader 2>&1 | Out-Null
+            } else {
+                throw "Pustaka 'vendor' belum ada dan Composer tidak ditemukan. Pastikan folder 'vendor' disertakan dalam paket instalasi."
+            }
+        }
+    }
+
     Write-SipandaLog -Message "Menjalankan migrasi skema basis data (artisan migrate --force)..." -Level "INFO"
     $artisan = "$AppDir\artisan"
 
