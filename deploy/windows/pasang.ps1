@@ -64,12 +64,12 @@ try {
     Write-Host "Berkas Catatan Log : $logFile"
     Write-Host ""
 
-    # Jika bukan upgrade dan password admin belum diberikan, minta input interaktif aman
+    # Jika bukan upgrade dan password admin belum diberikan, minta input interaktif
     if (-not $IsUpgrade -and [string]::IsNullOrEmpty($AdminPassword) -and (-not $DryRun)) {
         Write-Host "Masukkan kata sandi awal untuk akun Super Administrator (admin@sipanda.local):" -ForegroundColor Yellow
-        $securePass = Read-Host -AsSecureString
-        $BSTR = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePass)
-        $AdminPassword = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($BSTR)
+        Write-Host "(Karakter ditampilkan secara jelas agar Anda dapat memeriksa ketikan sebelum menekan Enter)" -ForegroundColor Gray
+        $rawPass = Read-Host "Kata Sandi"
+        $AdminPassword = if ($rawPass) { $rawPass.Trim() } else { "" }
 
         if ([string]::IsNullOrEmpty($AdminPassword) -or $AdminPassword.Length -lt 8) {
             Write-Host "Kata sandi kosong atau kurang dari 8 karakter. Menggunakan sandi default: 'PasswordSIPANDA2026!'" -ForegroundColor Yellow
