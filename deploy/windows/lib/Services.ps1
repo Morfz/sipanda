@@ -85,12 +85,15 @@ function Install-ApacheService {
     Ensure-ApacheBinaries -AppDir $AppDir
 
     # Salin dependensi runtime PHP ke apache\bin agar resolusi DLL Windows selalu berhasil
-    $phpDepDlls = @("libsqlite3.dll", "libcrypto-3-x64.dll", "libssl-3-x64.dll", "php8ts.dll")
+    $phpDepDlls = @("libsqlite3.dll", "libcrypto-3-x64.dll", "libssl-3-x64.dll", "libssh2.dll", "nghttp2.dll", "php8ts.dll")
     foreach ($dll in $phpDepDlls) {
         $srcDll = "$AppDir\php\$dll"
         if (Test-Path $srcDll) {
             Copy-Item -Path $srcDll -Destination "$AppDir\apache\bin" -Force -ErrorAction SilentlyContinue
         }
+    }
+    Get-ChildItem -Path "$AppDir\php\icu*.dll" -ErrorAction SilentlyContinue | ForEach-Object {
+        Copy-Item -Path $_.FullName -Destination "$AppDir\apache\bin" -Force -ErrorAction SilentlyContinue
     }
 
     $httpdExe = "$AppDir\apache\bin\httpd.exe"
