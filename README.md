@@ -1,6 +1,18 @@
 # SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 
-**SIPANDA** (*Sistem Informasi Pengawasan dan Administrasi Perangkat*) adalah aplikasi web pencatatan, pengawasan, dan administrasi keluar-masuk handphone pribadi milik **pegawai** di Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin (Kantor Wilayah Kementerian Hukum dan HAM / Kementerian Imigrasi dan Pemasyarakatan Kalimantan Selatan). Sistem menggunakan teknologi barcode/QR Code yang dipindai di Pos Pintu Utama (P2U) untuk mencatat lalu lintas perangkat secara real-time pada jaringan lokal (LAN) instansi dengan zona waktu **WITA (Asia/Makassar)**.
+**SIPANDA** (*Sistem Informasi Pengawasan dan Administrasi Perangkat*) adalah aplikasi web pencatatan, pengawasan, dan administrasi keluar-masuk handphone pribadi milik **pegawai** di Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin (Kantor Wilayah Kementerian Imigrasi dan Pemasyarakatan Kalimantan Selatan). Sistem menggunakan teknologi barcode/QR Code yang dipindai di Pos Pintu Utama (P2U) untuk mencatat lalu lintas perangkat secara real-time pada jaringan lokal (LAN) maupun daring dengan zona waktu resmi **WITA (Asia/Makassar)**.
+
+---
+
+## ⚡ CARA CEPAT: 1-KLIK LANGSUNG BERJALAN (TANPA RIBET)
+
+Bagi pengguna atau petugas yang ingin langsung mencoba aplikasi setelah mengunduh/mengekstrak berkas ZIP repositori, SIPANDA telah dilengkapi dengan **skrip otomatis 1-klik** pada folder utama:
+
+| Berkas Peluncur | Fungsi Utama | Cara Penggunaan |
+|---|---|---|
+| 🟢 **`mulai-dev.bat`** | **1-Klik Mulai & Jalankan Sistem:**<br>Otomatis mendeteksi PHP & Node.js (baik versi sistem maupun portable), menyiapkan konfigurasi `.env`, memasang dependensi WhatsApp bila belum ada, lalu menyalakan **Web Server SIPANDA (Port 8000)** dan **Layanan WhatsApp Gateway (Port 3721)** secara bersamaan di jendela terpisah. | **Cukup klik ganda (dobel klik) `mulai-dev.bat`** setelah mengekstrak folder aplikasi. |
+| 🌐 **`bagikan-link.bat`** | **1-Klik Bagikan Link Online (Cloudflare Tunnel):**<br>Menghubungkan SIPANDA ke jaringan Cloudflare Tunnel secara instan. Menghasilkan **tautan HTTPS publik resmi & QR Code di terminal**, sehingga aplikasi bisa langsung diakses dari HP pegawai, laptop pimpinan, atau PC Pos P2U **tanpa kabel LAN, tanpa konfigurasi router, dan tanpa IP publik**. | **Klik ganda `bagikan-link.bat`** saat aplikasi sedang berjalan. Salin URL publik atau pindai QR Code yang tampil. |
+| 🔴 **`berhenti-dev.bat`** | **1-Klik Hentikan Semua Layanan:**<br>Secara otomatis mematikan proses Laravel Server (Port 8000), WhatsApp Service (Port 3721), dan Cloudflare Tunnel (`cloudflared`) dengan bersih dan aman. | **Klik ganda `berhenti-dev.bat`** saat ingin mengakhiri sesi penggunaan. |
 
 ---
 
@@ -27,196 +39,160 @@ Untuk menghindari kesalahpahaman dan mematuhi **UU Pelindungan Data Pribadi (UU 
 | **Pencadangan Data** | `spatie/laravel-backup` |
 | **Generator QR & Dokumen** | `simplesoftwareio/simple-qrcode`, `barryvdh/laravel-dompdf`, `maatwebsite/excel` |
 | **WhatsApp Gateway** | Node.js + `@whiskeysockets/baileys` (Multi-device, lokal mandiri) |
-| **Pengujian Otomatis** | Pest 3 / PHPUnit 11 (274 tests, 1.666 assertions) |
-| **Distribusi & Deploy** | **Jalur I (Utama):** Installer Windows offline (.exe via Inno Setup + Windows Service)<br>**Jalur D (Cadangan):** Docker Compose |
+| **Konektivitas Jaringan** | Cloudflare Tunnel (`cloudflared`) untuk akses daring instan tanpa port-forwarding |
+| **Pengujian Otomatis** | Pest 3 / PHPUnit 11 (274 tests, 1.666 assertions 100% lulus) |
+| **Distribusi & Deploy** | **Jalur Cepat:** Ekstrak ZIP + `mulai-dev.bat`<br>**Jalur Windows Service (Utama):** Installer .exe / `deploy\windows\pasang.bat`<br>**Jalur Cadangan:** Docker Compose |
 
 ---
 
 ## 📥 1. Panduan Instalasi (Install)
 
-### A. Prasyarat Sistem
-Pastikan komputer server atau mesin pengembang telah terpasang:
-- **PHP 8.3** (dengan ekstensi wajib: `pdo_sqlite`, `sqlite3`, `curl`, `fileinfo`, `gd`, `mbstring`, `openssl`, `zip`)
-- **Composer 2.x**
-- **Node.js 20+** & **npm**
-- **Git**
+SIPANDA menyediakan 2 jalur instalasi sesuai kebutuhan:
 
-### B. Langkah Instalasi Langkah demi Langkah
+### Jalur A: Cepat 1-Klik (Rekomendasi Pengguna / Evaluator)
+1. Unduh repositori dalam bentuk berkas **ZIP** dari GitHub (tombol hijau *Code* ➔ *Download ZIP*) atau klon dengan Git.
+2. Ekstrak berkas ZIP ke komputer Anda (misal di `D:\SIPANDA` atau `C:\SIPANDA`).
+3. Pastikan PHP dan Node.js sudah terpasang di komputer Anda *(atau letakkan folder runtime portable di `php\` dan `services\whatsapp\bin\`)*.
+4. Salin berkas `.env.example` menjadi `.env`.
+5. Buka terminal di folder proyek, lalu jalankan:
+   ```bash
+   composer install
+   npm install
+   php artisan key:generate
+   php artisan migrate --seed
+   php artisan storage:link
+   npm run build
+   ```
+   *(Setelah langkah awal ini, selanjutnya Anda **cukup klik ganda `mulai-dev.bat`** tanpa perlu membuka terminal lagi).*
 
-```bash
-# 1. Klon repositori dari GitHub
-git clone https://github.com/Morfz/sipanda.git
-cd sipanda
-
-# 2. Siapkan berkas konfigurasi lingkungan (.env)
-cp .env.example .env
-
-# 3. Pasang seluruh dependensi PHP (Backend)
-composer install
-
-# 4. Pasang seluruh dependensi JavaScript (Frontend)
-npm install
-
-# 5. Pasang dependensi layanan WhatsApp Gateway (Lokal)
-cd services/whatsapp
-npm install
-cd ../..
-
-# 6. Buat kunci enkripsi aplikasi (Application Key)
-php artisan key:generate
-
-# 7. Siapkan basis data SQLite awal
-# Opsi A (Produksi / Database Bersih - Direkomendasikan):
-php artisan migrate --seed
-
-# Opsi B (Pengujian / Mengisi Data Demo Pegawai & Riwayat Dummy):
-php artisan migrate --seed --demo
-
-# 8. Buat tautan simbolis penyimpanan publik (Storage Link)
-php artisan storage:link
-
-# 9. Kompilasi aset frontend (CSS & JS)
-npm run build
-```
-
-> [!NOTE]
-> Untuk instalasi lingkungan produksi Windows menggunakan installer berpandu tanpa command line (*Wizard Installer .exe*), silakan merujuk ke panduan terpisah di [docs/PANDUAN-INSTALASI.md](file:///docs/PANDUAN-INSTALASI.md).
+### Jalur B: Server Produksi Windows (Layanan Otomatis / Apache Service)
+Untuk komputer server tetap di Lapas yang ingin berjalan 24/7 sebagai Windows Service latar belakang:
+1. Buka folder `deploy\windows\`.
+2. Klik kanan pada berkas **`pasang.bat`**, lalu pilih **Run as administrator**.
+3. Pemasang akan otomatis:
+   - Membuat direktori data terpisah yang aman di `C:\SIPANDA-Data` (data tidak akan terhapus walau aplikasi diinstal ulang).
+   - Memasang server web Apache 2.4 dan modul PHP 8.3 sebagai Windows Service.
+   - Mendaftarkan tugas terjadwal otomatis (Task Scheduler) untuk pencadangan setiap malam dan pengingat WA.
+   - Membuka port Windows Firewall dan membuat pintasan di Desktop.
 
 ---
 
 ## ▶️ 2. Panduan Memulai (Memulai / Start)
 
-Aplikasi SIPANDA terdiri dari **Web Server (Laravel)**, **Layanan WhatsApp Gateway**, dan **Pemeriksa Jadwal Otomatis (Scheduler)**. Jalankan komponen berikut:
+### A. Memulai Aplikasi dengan 1-Klik:
+1. **Klik ganda berkas `mulai-dev.bat`** di folder utama SIPANDA.
+2. Dua jendela terminal akan otomatis terbuka dan memantau layanan:
+   - Jendela 1: **Layanan WhatsApp Baileys** (`http://127.0.0.1:3721`)
+   - Jendela 2: **Web Server SIPANDA** (`http://127.0.0.1:8000`)
+3. Buka peramban (Google Chrome / Edge) dan kunjungi alamat:
+   👉 **`http://localhost:8000`** *(atau gunakan IP LAN komputer server, contoh: `http://192.168.1.10:8000`)*.
+4. **Pindai QR WhatsApp:** Pada jendela Layanan WhatsApp, pindai QR Code yang tampil menggunakan nomor WhatsApp dinas instansi agar notifikasi dan pengingat aktif.
 
-### A. Menjalankan Server Utama Web
-Buka terminal dan jalankan:
-```bash
-php artisan serve
-```
-Aplikasi web dapat langsung diakses melalui browser pada alamat:
-👉 **`http://localhost:8000`** *(atau gunakan IP komputer lokal server pada jaringan LAN, contoh: `http://192.168.1.10:8000`)*.
+---
 
-### B. Menjalankan Layanan Notifikasi WhatsApp (Opsional / Dianjurkan)
-Untuk mengaktifkan pengiriman notifikasi pemindaian, pengingat validator, dan pengiriman rekap PDF otomatis ke WhatsApp:
-```bash
-cd services/whatsapp
-npm start
-```
-*Pada terminal WhatsApp akan muncul QR Code interaktif. Pindai QR Code tersebut menggunakan aplikasi WhatsApp di ponsel pengirim resmi instansi.*
+### B. Membagikan Link Online (Cloudflare Tunnel 1-Klik):
+Jika Anda ingin aplikasi dapat diakses langsung oleh pegawai/pimpinan melalui smartphone mereka, atau menghubungkan PC Pos Jaga P2U yang berada di gedung terpisah tanpa menarik kabel LAN:
+1. **Klik ganda berkas `bagikan-link.bat`**.
+2. Skrip akan mendeteksi server SIPANDA yang sedang aktif, lalu memanggil `cloudflared.exe`.
+3. Terminal akan menampilkan **Tautan Publik Resmi HTTPS** (contoh: `https://contoh-acak.trycloudflare.com`) beserta **Barcode / QR Code**.
+4. Bagikan link tersebut ke pengguna atau pindai QR Code langsung dari kamera smartphone.
 
-### C. Menjalankan Penjadwal Otomatis (*Scheduler*)
-Agar pengingat validator harian dan pengiriman laporan harian otomatis dikirim sesuai jam yang diatur di menu Pengaturan:
-```bash
-php artisan schedule:work
-```
-*(Pada lingkungan server Windows produksi, jadwal ini didaftarkan via Windows Task Scheduler).*
+---
 
-### D. Akun Masuk Bawaan (*Default Login Credentials*)
+### C. Akun Masuk Bawaan (*Default Login Credentials*)
 
-Setelah migrasi awal, akun bawaan berikut siap digunakan:
+Setelah basis data terpasang, gunakan akun berikut untuk masuk:
 
 | Peran (*Role*) | Username | Password Bawaan | Hak Akses Utama |
 |---|---|---|---|
-| **Super Admin** | `superadmin` | `password` | Pengaturan instansi, kelola pengguna, audit log, backup, reset data demo |
-| **Admin SIPANDA** | `admin` | `password` | Master pegawai, registrasi & persetujuan HP, cetak stiker QR, laporan |
-| **Petugas P2U** | `p2u` | `password` | Layar pemindaian QR masuk/keluar, pencarian manual darurat (F2) |
-| **Validator Harian** | `validator` | `password` | Pengesahan rekapitulasi harian (Ka. KPLP), penanganan anomali |
-| **Pimpinan** | `pimpinan` | `password` | Dashboard eksekutif, rekapitulasi, dan monitoring berkala (Kalapas) |
+| **Super Admin** | `superadmin` | `password` | Pengaturan instansi, kelola akun pengguna, audit log, backup/restore, pembersihan data demo |
+| **Admin SIPANDA** | `admin` | `password` | Master pegawai, registrasi & persetujuan HP, cetak stiker QR, laporan eksekutif |
+| **Petugas P2U** | `p2u` | `password` | Layar pemindaian barcode/QR masuk-keluar & fitur pencarian manual F2 |
+| **Validator Harian** | `validator` | `password` | Pengesahan rekapitulasi harian (Ka. KPLP), penanganan kasus anomali |
+| **Pimpinan** | `pimpinan` | `password` | Dashboard eksekutif, rekapitulasi & monitoring pengawasan (Kalapas) |
 
 > [!IMPORTANT]
-> Segera ganti kata sandi bawaan pada saat pertama kali sistem diimplementasikan di lingkungan produksi melalui menu **Profil**.
+> Segera ubah kata sandi bawaan pada saat implementasi operasional pertama kali melalui menu **Profil**.
 
 ---
 
 ## 📱 3. Panduan Menggunakan (Menggunakan / Alur Operasional)
 
-### Alur Kerja Operasional Harian:
+### Alur Kerja Operasional Kedinasan:
 
 ```
-[1. PENGATURAN INSTANSI] ──> Lengkapi nama Lapas, Kanwil Kalsel, logo, NIP pejabat, jam reminder WA
+[1. PENGATURAN INSTANSI] ──> Lengkapi nama Lapas Banjarmasin, Kanwil Kalsel, logo dinas, NIP pejabat, jam reminder WA
           │
-[2. DATA PEGAWAI & HP]  ──> Input pegawai & perangkat HP ──> Setujui (Approve) ──> Cetak Stiker QR
+[2. DATA PEGAWAI & HP]  ──> Input pegawai & handphone ──> Setujui (Approve) ──> Cetak Stiker QR (Satuan / Lembar A4)
           │
-[3. POS JAGA P2U]       ──> Pegawai datang/pulang ──> Scan QR HP (Masuk/Keluar) ──> Feedback Suara
+[3. POS JAGA P2U]       ──> Pegawai melintas ──> Scan QR HP (Masuk/Keluar) ──> Feedback Suara Chime/Buzzer
           │
-[4. PENGAWASAN ANOMALI] ──> Deteksi otomatis: Over Limit, Double Scan, HP Belum Keluar
+[4. PENGAWASAN ANOMALI] ──> Deteksi real-time: Over Limit, Double Scan, HP Belum Keluar
           │
-[5. VALIDASI KA. KPLP]  ──> Validator menerima notifikasi WA ──> Periksa & Sahkan Rekap Harian (Kunci Log)
+[5. VALIDASI KA. KPLP]  ──> Validator terima pengingat WA ──> Periksa & Sahkan Rekap Harian (Kunci Log Otomatis)
           │
-[6. LAPORAN & REKAP]    ──> Otomatis terkirim ke WA Kalapas/Grup + Cetak Naskah Dinas PDF / Excel
+[6. LAPORAN & REKAP]    ──> Terkirim otomatis ke WA Kalapas + Ekspor Naskah Dinas PDF Kop Resmi / Excel
 ```
 
-### Rincian Penggunaan Fitur Utama:
+### Panduan Ringkas Penggunaan Fitur:
 
-1. **Pengaturan Instansi Fleksibel (`/system/settings`)**:
-   - Dapat diakses oleh `super_admin`.
+1. **Pengaturan Instansi & Personalisasi (`/system/settings`)**:
+   - Khusus `super_admin`.
    - Mengatur hierarki kementerian (*Kementerian Imigrasi dan Pemasyarakatan*), Kantor Wilayah (*Kalimantan Selatan*), Nama Lapas (*Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin*), alamat, nomor telepon, logo instansi, serta NIP dan nama pejabat penandatangan.
-   - Mengatur **jam pengiriman reminder validator** dan **jam pengiriman laporan harian otomatis**.
-   - Menyediakan fitur **Pembersihan Data Demo** dengan konfirmasi kata sandi untuk mengosongkan data transaksi uji coba tanpa merusak akun login sistem.
+   - Mengatur **jam pengingat otomatis validator** dan **jam pengiriman rekap harian ke WhatsApp**.
+   - **Fitur Pembersihan Data Demo:** Menghapus seluruh data pengujian (pegawai, HP, log) menjadi bersih 0 tanpa menghapus akun login sistem.
 
-2. **Pendaftaran Pegawai & Registrasi Handphone (`/employees` & `/phones`)**:
-   - Daftarkan pegawai secara manual atau melalui impor massal Excel.
-   - Daftarkan perangkat handphone pegawai (Merek, Tipe, Warna, IMEI).
-   - Setujui (*Approve*) perangkat dan cetak stiker QR:
-     - **Cetak Satuan:** Ukuran saku label 64mm × 38mm.
-     - **Cetak Massal A4:** Memuat 15 label per lembar lengkap dengan garis potong.
+2. **Master Pegawai & Registrasi Handphone (`/employees` & `/phones`)**:
+   - Daftarkan pegawai manual atau gunakan fitur **Impor Excel/CSV**.
+   - Daftarkan handphone pegawai (Merek, Tipe, Warna, IMEI opsional).
+   - Klik **Setujui (Approve)** dan cetak kode QR stiker:
+     - **Cetak Satuan:** Label saku ukuran 64mm × 38mm.
+     - **Cetak Massal A4:** Memuat 15 stiker per lembar lengkap dengan garis potong putus-putus.
 
-3. **Layar Pemindaian Pos Pintu Utama (`/scan`)**:
-   - Petugas P2U membuka layar pemindaian dalam mode layar penuh (*fullscreen*).
-   - Arahkan barcode scanner USB ke stiker QR handphone pegawai:
-     - 🟢 **Hijau (Berhasil):** Nada chime ganda berbunyi, arah MASUK/KELUAR tercatat otomatis, kartu pegawai ditampilkan.
-     - 🔴 **Merah (Anomali/Ditolak):** Nada buzzer peringatan berbunyi (QR tidak dikenal, izin ditolak/dicabut, atau pemindaian ganda).
-   - **Pencarian Manual (F2):** Fitur cadangan jika kode QR stiker rusak atau scanner terkendala.
+3. **Layar Scan Pos Pintu Utama (`/scan`)**:
+   - Buka `/scan` dalam mode layar penuh di PC Pos Jaga.
+   - Pindai stiker QR handphone pegawai dengan barcode scanner USB:
+     - 🟢 **Hijau (SUKSES):** Nada chime ganda berbunyi, arah MASUK/KELUAR tercatat otomatis, foto & profil pegawai muncul.
+     - 🔴 **Merah (ANOMALI):** Nada buzzer peringatan berbunyi jika stiker tidak dikenal, izin dicabut, atau pemindaian ganda.
+   - **Pencarian Manual (F2):** Tekan tombol F2 jika stiker QR fisik rusak atau scanner berkendala.
 
-4. **Validasi Harian & Penanganan Anomali (`/validations` & `/violations`)**:
-   - Setiap akhir hari operasional, Ka. KPLP memeriksa statistik harian.
-   - Menekan tombol **Sahkan Validasi** untuk mengunci log pada tanggal tersebut agar tidak dapat diubah kembali.
-   - Menindaklanjuti temuan anomali atau HP yang belum keluar saat jam dinas berakhir.
+4. **Validasi Harian & Anomali (`/validations` & `/violations`)**:
+   - Ka. KPLP memeriksa rekapitulasi harian pada pergantian hari.
+   - Klik **Sahkan Validasi** untuk **mengunci seluruh log scan hari tersebut** dari manipulasi data.
+   - Tangani kasus anomali (misal HP belum keluar) dengan mencatat berita acara pemeriksaan.
 
 5. **Laporan & Distribusi WhatsApp (`/reports`)**:
-   - Mengunduh laporan rekapitulasi berkala dalam format **PDF Resmi** (lengkap dengan kop surat dinas dan barcode verifikasi) atau format **Excel (.xlsx)**.
-   - Menekan tombol **Kirim Rekap ke WhatsApp** untuk mengirim ringkasan teks lengkap dengan **lampiran berkas PDF laporan** secara langsung ke nomor validator atau grup dinas.
+   - Cetak naskah dinas resmi format **PDF** (lengkap dengan kop instansi, barcode verifikasi, dan blok tanda tangan) atau **Excel (.xlsx)**.
+   - Tekan tombol **Kirim Rekap ke WhatsApp** untuk mengirim ringkasan teks beserta **lampiran berkas PDF resmi** secara langsung ke nomor validator atau grup dinas.
 
 ---
 
 ## ⏹️ 4. Panduan Mengakhiri (Mengakhiri / Stop & Pemeliharaan)
 
-### A. Menghentikan Layanan Aplikasi
-Jika Anda menjalankan aplikasi dalam mode pengembangan lokal:
-1. Pindah ke jendela terminal tempat `php artisan serve` berjalan, lalu tekan:
-   ```
-   Ctrl + C
-   ```
-2. Pindah ke jendela terminal layanan WhatsApp Gateway dan Scheduler, lalu tekan:
-   ```
-   Ctrl + C
-   ```
-*(Jika menggunakan installer Windows Service, layanan berjalan di latar belakang secara otomatis dan dapat dikelola melalui menu `services.msc` atau pintasan Kontrol Layanan SIPANDA).*
+### A. Menghentikan Layanan dengan 1-Klik:
+- **Cukup klik ganda berkas `berhenti-dev.bat`**.
+- Skrip akan secara otomatis mematikan server web Laravel (Port 8000), layanan WhatsApp (Port 3721), dan koneksi Cloudflare Tunnel secara serentak dan bersih.
 
-### B. Prosedur Keluar Akun (*Logout*) yang Aman
-- Klik nama akun Anda pada sudut kanan atas bilah navigasi.
-- Pilih menu **Keluar (Logout)**.
-- Tindakan ini akan mengakhiri sesi aktif (*session flush*) dan mencegah akses tidak sah oleh petugas lain pada komputer bersama.
+*(Jika menjalankan terminal manual, Anda dapat menekan kombinasi tombol `Ctrl + C` pada masing-masing jendela terminal).*
 
-### C. Pencadangan Data Mandiri Sebelum Mematikan / Pembaruan (*Backup*)
-Sebelum melakukan pembaruan kode atau mematikan server dalam waktu lama, sangat disarankan melakukan pencadangan:
+### B. Prosedur Keluar Akun (*Logout*)
+- Klik nama akun pada pojok kanan atas bilah navigasi, lalu pilih **Keluar (Logout)** untuk memastikan sesi Anda ditutup sebelum meninggalkan komputer bersama.
+
+### C. Pencadangan Mandiri Data (*Backup*)
+Sebelum mematikan server atau melakukan pembaruan berkala:
 ```bash
-# Melalui terminal:
 php artisan sipanda:backup
-
-# Atau melalui peramban:
-# Masuk sebagai Super Admin -> Menu Pengaturan / Status Sistem -> Klik "Mulai Pencadangan Manual"
 ```
-Berkas cadangan berupa arsip ZIP berisi basis data SQLite dan berkas konfigurasi akan tersimpan aman di direktori `storage/app/backups/`.
+*(Atau masuk sebagai Super Admin ➔ menu Status Sistem ➔ klik **Mulai Pencadangan Manual**).*
 
 ### D. Pemulihan Data (*Restore*)
-Jika dibutuhkan pemulihan data dari berkas cadangan:
+Untuk memulihkan data dari berkas arsip ZIP cadangan:
 ```bash
 php artisan sipanda:restore {nama-berkas-backup.zip}
 ```
 
-### E. Pembersihan Cache (*Cache Optimization*)
-Jika terjadi perubahan konfigurasi atau pembaruan kode aplikasi:
+### E. Pembersihan Cache Framework
+Jika ada pembaruan tampilan atau berkas konfigurasi:
 ```bash
 php artisan optimize:clear
 ```
@@ -225,26 +201,24 @@ php artisan optimize:clear
 
 ## 🧪 Menjalankan Pengujian Otomatis
 
-Aplikasi ini dilengkapi pengujian menyeluruh dengan standar integritas tinggi:
+Aplikasi ini memiliki rangkaian pengujian unit dan fitur komprehensif:
 
 ```bash
-# Jalankan seluruh rangkaian 274 pengujian fitur dan unit
 php -d memory_limit=512M artisan test
 ```
-
-Seluruh pengujian dirancang mencakup otorisasi peran (RBAC), alur scan P2U, deteksi anomali, validasi harian, integrasi WhatsApp, ekspor dokumen, pengamanan audit trail, hingga skenario pencadangan dan pemulihan.
+**Status: 274 passed (1.666 assertions) 100% Lulus.**
 
 ---
 
-## 📑 Dokumentasi & Referensi Lanjutan
+## 📑 Dokumentasi & Referensi Lengkap
 
-Informasi teknis dan panduan operasional lebih mendalam tersedia pada direktori [`docs/`](file:///docs):
-- [docs/PANDUAN-PENGGUNA.md](file:///docs/PANDUAN-PENGGUNA.md): Buku panduan operasional lengkap untuk masing-masing peran pengguna (*Petugas P2U, Admin, Ka.KPLP, Kalapas, Super Admin*).
-- [docs/PANDUAN-INSTALASI.md](file:///docs/PANDUAN-INSTALASI.md): Panduan instalasi mandiri offline untuk server Windows (Inno Setup & Apache Service).
-- [docs/PANDUAN-BACKUP-PULIHKAN.md](file:///docs/PANDUAN-BACKUP-PULIHKAN.md): Prosedur standar operasional (SOP) pencadangan darurat dan pemulihan bencana.
+- [docs/PANDUAN-PENGGUNA.md](file:///docs/PANDUAN-PENGGUNA.md): Buku panduan operasional per peran (*Petugas P2U, Admin, Ka.KPLP, Kalapas, Super Admin*).
+- [docs/PANDUAN-INSTALASI.md](file:///docs/PANDUAN-INSTALASI.md): Panduan instalasi offline Windows (.exe installer & Apache Service).
+- [docs/PANDUAN-INSTALASI-GIT.md](file:///docs/PANDUAN-INSTALASI-GIT.md): Panduan instalasi dan pemeliharaan Jalur B (Git & ZIP).
+- [docs/PANDUAN-BACKUP-PULIHKAN.md](file:///docs/PANDUAN-BACKUP-PULIHKAN.md): Prosedur standar operasional (SOP) cadangan dan pemulihan data.
 - [docs/BRIEF.md](file:///docs/BRIEF.md): Kerangka acuan kerja (*Terms of Reference*) dan arsitektur sistem.
 - [docs/CONVENTIONS.md](file:///docs/CONVENTIONS.md): Standar kode, konvensi penamaan, dan aturan bisnis.
-- [docs/CHANGELOG.md](file:///docs/CHANGELOG.md): Catatan riwayat rilis dan penambahan fitur pada setiap sprint.
+- [docs/CHANGELOG.md](file:///docs/CHANGELOG.md): Catatan rilis dan evolusi fitur tiap sprint.
 
 ---
 
