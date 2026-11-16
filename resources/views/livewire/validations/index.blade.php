@@ -111,11 +111,13 @@
         </div>
     @endif
 
-    <!-- 3 Kartu Ringkasan Status Validasi -->
+    <!-- 3 Kartu Ringkasan Status Validasi (Dapat Diklik Sebagai Filter) -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
 
         <!-- Kartu 1: Menunggu Validasi -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative overflow-hidden">
+        <div wire:click="$set('filterStatus', 'PENDING')" 
+             title="Klik untuk memfilter hanya tanggal yang menunggu validasi"
+             class="bg-white rounded-2xl p-5 border shadow-sm relative overflow-hidden cursor-pointer hover:shadow-md transition {{ $filterStatus === 'PENDING' ? 'border-amber-400 ring-2 ring-amber-300' : 'border-slate-200' }}">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Menunggu Validasi</span>
                 <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
@@ -128,12 +130,14 @@
                 <span class="text-3xl font-black text-amber-600 tracking-tight">{{ $summary['total_pending'] }}</span>
                 <span class="text-xs text-slate-400 font-medium">hari</span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1">Perlu ditinjau dan divalidasi oleh Ka.KPLP</p>
+            <p class="text-[11px] text-slate-500 mt-1">Perlu ditinjau dan divalidasi oleh Ka.KPLP (Klik untuk filter)</p>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-amber-500"></div>
         </div>
 
         <!-- Kartu 2: Divalidasi / Terkunci -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative overflow-hidden">
+        <div wire:click="$set('filterStatus', 'VALIDATED')" 
+             title="Klik untuk memfilter hanya tanggal yang telah divalidasi"
+             class="bg-white rounded-2xl p-5 border shadow-sm relative overflow-hidden cursor-pointer hover:shadow-md transition {{ $filterStatus === 'VALIDATED' ? 'border-emerald-400 ring-2 ring-emerald-300' : 'border-slate-200' }}">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Telah Divalidasi</span>
                 <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
@@ -146,12 +150,14 @@
                 <span class="text-3xl font-black text-emerald-600 tracking-tight">{{ $summary['total_validated'] }}</span>
                 <span class="text-xs text-slate-400 font-medium">hari</span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1">Data terkunci permanen untuk integritas barang bukti</p>
+            <p class="text-[11px] text-slate-500 mt-1">Data terkunci permanen untuk integritas barang bukti (Klik untuk filter)</p>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-emerald-500"></div>
         </div>
 
         <!-- Kartu 3: Ditolak -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative overflow-hidden">
+        <div wire:click="$set('filterStatus', 'REJECTED')" 
+             title="Klik untuk memfilter hanya tanggal yang ditolak"
+             class="bg-white rounded-2xl p-5 border shadow-sm relative overflow-hidden cursor-pointer hover:shadow-md transition {{ $filterStatus === 'REJECTED' ? 'border-rose-400 ring-2 ring-rose-300' : 'border-slate-200' }}">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Ditolak Ka.KPLP</span>
                 <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
@@ -164,7 +170,7 @@
                 <span class="text-3xl font-black text-rose-600 tracking-tight">{{ $summary['total_rejected'] }}</span>
                 <span class="text-xs text-slate-400 font-medium">hari</span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1">Memerlukan tindak lanjut atau klarifikasi oleh regu pengamanan</p>
+            <p class="text-[11px] text-slate-500 mt-1">Memerlukan tindak lanjut oleh regu pengamanan (Klik untuk filter)</p>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-rose-500"></div>
         </div>
 
@@ -211,6 +217,19 @@
         </div>
     </div>
 
+    <!-- Petunjuk Interaktif -->
+    <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+        <div class="flex items-center gap-1.5 text-slate-700 bg-indigo-50/80 px-3 py-1.5 rounded-xl border border-indigo-100">
+            <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span><strong>Cara Memvalidasi:</strong> Klik langsung baris tanggal yang ingin divalidasi (atau klik tombol <em>Tinjau & Validasi</em>) untuk membuka rekapitulasi hari tersebut.</span>
+        </div>
+        <div class="text-xs text-slate-400 hidden sm:block">
+            Menampilkan <strong>{{ $validations->total() }}</strong> tanggal
+        </div>
+    </div>
+
     <!-- Tabel Daftar Rekapitulasi Harian -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
@@ -218,13 +237,13 @@
                 <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
                     <tr>
                         <th class="py-3.5 px-4">Tanggal Rekapitulasi</th>
-                        <th class="py-3.5 px-3 text-center">Masuk (IN)</th>
-                        <th class="py-3.5 px-3 text-center">Keluar (OUT)</th>
-                        <th class="py-3.5 px-3 text-center">Total Scan</th>
+                        <th class="py-3.5 px-3 text-center">Masuk</th>
+                        <th class="py-3.5 px-3 text-center">Keluar</th>
+                        <th class="py-3.5 px-3 text-center">Total</th>
                         <th class="py-3.5 px-3 text-center">Anomali</th>
                         <th class="py-3.5 px-4 text-center">Status Validasi</th>
-                        <th class="py-3.5 px-4">Validator & Stempel</th>
-                        <th class="py-3.5 px-4">Catatan</th>
+                        <th class="py-3.5 px-3 hidden lg:table-cell">Validator</th>
+                        <th class="py-3.5 px-3 hidden xl:table-cell">Catatan</th>
                         <th class="py-3.5 px-4 text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -235,9 +254,11 @@
                             $stats = $scanStats[$dKey] ?? ['in' => 0, 'out' => 0, 'total' => 0, 'anomalies' => 0];
                             $isLocked = $item->isValidated();
                         @endphp
-                        <tr class="hover:bg-slate-50/70 transition">
+                        <tr wire:click="openReviewModal({{ $item->id }})" 
+                            title="Klik untuk membuka & validasi rekapitulasi tanggal {{ $item->date->translatedFormat('d F Y') }}"
+                            class="hover:bg-indigo-50/70 transition cursor-pointer group">
                             <td class="py-3.5 px-4 whitespace-nowrap">
-                                <span class="font-bold text-slate-900 block text-sm">
+                                <span class="font-bold text-slate-900 group-hover:text-indigo-600 transition block text-sm">
                                     {{ $item->date->translatedFormat('l, d F Y') }}
                                 </span>
                                 <span class="text-[10px] text-slate-400 font-mono">{{ $dKey }}</span>
@@ -275,38 +296,38 @@
                                         <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
                                             <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
                                         </svg>
-                                        Divalidasi (Terkunci)
+                                        Divalidasi
                                     </span>
                                 @elseif($item->status === \App\Enums\ValidationStatus::REJECTED)
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
                                         Ditolak
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 group-hover:bg-amber-200 transition">
                                         Menunggu Validasi
                                     </span>
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-4 whitespace-nowrap">
+                            <td class="py-3.5 px-3 hidden lg:table-cell whitespace-nowrap">
                                 @if($item->validator)
-                                    <div class="font-bold text-slate-900">{{ $item->validator->trashed() ? $item->validator->name . ' (diarsipkan)' : $item->validator->name }}</div>
+                                    <div class="font-bold text-slate-900 text-[11px]">{{ $item->validator->trashed() ? $item->validator->name . ' (diarsipkan)' : $item->validator->name }}</div>
                                     <div class="text-[10px] text-slate-400">
-                                        {{ $item->validated_at ? $item->validated_at->format('d/m/Y H:i:s') : '-' }}
+                                        {{ $item->validated_at ? $item->validated_at->format('d/m/Y H:i') : '-' }}
                                     </div>
                                 @else
                                     <span class="text-slate-400 italic text-xs">Belum ditinjau</span>
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-4 max-w-xs truncate text-[11px] text-slate-600" title="{{ $item->notes }}">
+                            <td class="py-3.5 px-3 hidden xl:table-cell max-w-xs truncate text-[11px] text-slate-600" title="{{ $item->notes }}">
                                 {{ $item->notes ?: '-' }}
                             </td>
 
                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                 <button type="button" 
-                                        wire:click="openReviewModal({{ $item->id }})" 
-                                        class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm {{ $isLocked ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-indigo-600 text-white hover:bg-indigo-700' }}">
+                                        wire:click.stop="openReviewModal({{ $item->id }})" 
+                                        class="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-sm {{ $isLocked ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-100' }}">
                                     @if($isLocked)
                                         <svg class="w-3.5 h-3.5 me-1 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
