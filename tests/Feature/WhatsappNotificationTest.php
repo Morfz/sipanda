@@ -290,7 +290,10 @@ test('komponen livewire laporan dapat memicu kirim rekap ke whatsapp', function 
 
     Http::assertSent(function ($request) {
         return $request->url() === 'http://127.0.0.1:3721/send'
-            && str_contains($request['message'], 'REKAPITULASI PENGAWASAN HP');
+            && str_contains($request['message'], 'REKAPITULASI PENGAWASAN HP')
+            && !empty($request['file_base64'])
+            && str_ends_with($request['file_name'], '.pdf')
+            && $request['mimetype'] === 'application/pdf';
     });
 });
 
@@ -318,4 +321,10 @@ test('komponen livewire validasi dapat mengirim rekap ke whatsapp', function () 
         ->call('sendWhatsAppDailyRecap')
         ->assertSet('waFlashType', 'success')
         ->assertSee('berhasil dikirim ke grup WhatsApp');
+
+    Http::assertSent(function ($request) {
+        return $request->url() === 'http://127.0.0.1:3721/send'
+            && !empty($request['file_base64'])
+            && str_ends_with($request['file_name'], '.pdf');
+    });
 });

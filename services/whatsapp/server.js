@@ -129,7 +129,7 @@ function authMiddleware(req, res, next) {
 
 // ─── Express server ──────────────────────────────────────────────────────────
 const app = express();
-app.use(express.json({ limit: '64kb' }));
+app.use(express.json({ limit: '25mb' }));
 
 /** GET /status — cek status koneksi */
 app.get('/status', authMiddleware, (req, res) => {
@@ -173,15 +173,21 @@ app.get('/groups', authMiddleware, async (req, res) => {
 });
 
 /**
- * POST /send — kirim pesan
+ * POST /send — kirim pesan teks atau berkas dokumen (PDF, gambar, dll)
  * Body JSON:
- *   { "to": "<nomor_atau_group_id>", "message": "<teks>" }
+ *   { 
+ *     "to": "<nomor_atau_group_id>", 
+ *     "message": "<teks/caption>", 
+ *     "file_base64": "<base64_data>", 
+ *     "file_name": "<nama_file.pdf>",
+ *     "mimetype": "application/pdf"
+ *   }
  */
 app.post('/send', authMiddleware, async (req, res) => {
-    const { to, message } = req.body || {};
+    const { to, message, file_base64, file_path, file_name, filename, mimetype } = req.body || {};
 
-    if (!to || !message) {
-        return res.status(400).json({ success: false, error: 'Parameter "to" dan "message" wajib diisi.' });
+    if (!to || (!message && !file_base64 && !file_path)) {
+        return res.status(400).json({ success: false, error: 'Parameter "to" dan ("message" atau "file_base64"/"file_path") wajib diisi.' });
     }
 
     if (connectionState !== 'connected') {
@@ -198,12 +204,42 @@ app.post('/send', authMiddleware, async (req, res) => {
     }
 
     try {
+        const docName = file_name || filename || 'Laporan-SIPANDA.pdf';
+        const docMime = mimetype || 'application/pdf';
+
+        // 1. Kirim dokumen via base64 buffer
+        if (file_base64) {
+            const buffer = Buffer.from(file_base64, 'base64');
+            await sock.sendMessage(jid, {
+                document: buffer,
+                mimetype: docMime,
+                fileName: docName,
+                caption: message || '',
+            });
+            logger.info({ to: jid, fileName: docName, bytes: buffer.length }, 'Dokumen terkirim (base64)');
+            return res.json({ success: true, message: 'Dokumen berhasil dikirim ke WhatsApp.', to: jid, fileName: docName });
+        }
+
+        // 2. Kirim dokumen via file path lokal
+        if (file_path && fs.existsSync(file_path)) {
+            const buffer = fs.readFileSync(file_path);
+            await sock.sendMessage(jid, {
+                document: buffer,
+                mimetype: docMime,
+                fileName: docName || path.basename(file_path),
+                caption: message || '',
+            });
+            logger.info({ to: jid, filePath: file_path }, 'Dokumen terkirim (file_path)');
+            return res.json({ success: true, message: 'Dokumen berhasil dikirim ke WhatsApp.', to: jid, fileName: docName });
+        }
+
+        // 3. Kirim pesan teks standar
         await sock.sendMessage(jid, { text: message });
-        logger.info({ to: jid, length: message.length }, 'Pesan terkirim');
+        logger.info({ to: jid, length: message.length }, 'Pesan teks terkirim');
         res.json({ success: true, message: 'Pesan berhasil dikirim.', to: jid });
     } catch (err) {
-        logger.error({ err, to: jid }, 'Gagal mengirim pesan');
-        res.status(500).json({ success: false, error: err.message || 'Gagal mengirim pesan.' });
+        logger.error({ err, to: jid }, 'Gagal mengirim pesan/dokumen');
+        res.status(500).json({ success: false, error: err.message || 'Gagal mengirim pesan/dokumen.' });
     }
 });
 

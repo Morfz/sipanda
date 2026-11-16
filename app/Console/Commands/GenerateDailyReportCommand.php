@@ -47,9 +47,10 @@ class GenerateDailyReportCommand extends Command
                         'date_to' => $targetDate,
                     ]);
                     $waService = app(WhatsappService::class);
-                    $waResult = $waService->sendRecap($reportData);
+                    $pdfBytes = file_exists($filePath) ? file_get_contents($filePath) : null;
+                    $waResult = $waService->sendRecap($reportData, $pdfBytes);
                     if ($waResult['success'] ?? false) {
-                        $this->info("✓ Rekapitulasi harian berhasil dikirim ke grup WhatsApp.");
+                        $this->info("✓ Rekapitulasi harian beserta berkas PDF berhasil dikirim ke grup WhatsApp.");
                     } else {
                         $this->warn("! Gagal mengirim rekap ke WhatsApp: " . ($waResult['error'] ?? 'Layanan tidak merespons'));
                     }

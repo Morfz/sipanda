@@ -160,15 +160,99 @@ class WhatsappService
     }
 
     /**
-     * Kirim rekapitulasi ke WhatsApp.
+     * Kirim berkas dokumen (PDF, xlsx, dll) ke WhatsApp beserta pesan caption.
      *
-     * @param array $reportData
+     * @param string $message Keterangan/caption pesan
+     * @param string $fileBase64 Konten berkas base64
+     * @param string $fileName Nama berkas tampilan di WhatsApp
+     * @param string $mimetype Tipe MIME berkas
      * @param string|null $overrideTo
      * @return array{success: bool, error?: string}
      */
-    public function sendRecap(array $reportData, ?string $overrideTo = null): array
+    public function sendDocument(
+        string $message,
+        string $fileBase64,
+        string $fileName = 'Laporan-SIPANDA.pdf',
+        string $mimetype = 'application/pdf',
+        ?string $overrideTo = null
+    ): array {
+        $to = $overrideTo ?? $this->groupId;
+
+        if (empty($to)) {
+            return ['success' => false, 'error' => 'ID grup/nomor tujuan belum dikonfigurasi.'];
+        }
+
+        try {
+            $response = Http::withHeaders($this->buildHeaders())
+                ->timeout(30)
+                ->post("{$this->nodeUrl}/send", [
+                    'to'          => $to,
+                    'message'     => $message,
+                    'file_base64' => $fileBase64,
+                    'file_name'   => $fileName,
+                    'mimetype'    => $mimetype,
+                ]);
+
+            $data = $response->json();
+
+            if ($response->successful() && ($data['success'] ?? false)) {
+                return ['success' => true];
+            }
+
+            $error = $data['error'] ?? "HTTP {$response->status()}";
+            Log::warning("[WhatsApp] Gagal kirim dokumen: {$error}", ['to' => $to]);
+
+            return ['success' => false, 'error' => $error];
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            Log::warning('[WhatsApp] Service tidak terjangkau saat kirim dokumen', ['error' => $e->getMessage()]);
+            return ['success' => false, 'error' => 'Service WhatsApp tidak terjangkau. Pastikan service sudah berjalan.'];
+        } catch (\Throwable $e) {
+            Log::error('[WhatsApp] Galat kirim dokumen', ['error' => $e->getMessage()]);
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Kirim rekapitulasi ke WhatsApp beserta lampiran dokumen PDF resmi.
+     *
+     * @param array $reportData Data rekapitulasi dari ReportService
+     * @param string|null $pdfBytes Binary data berkas PDF jika sudah dibuat
+     * @param string|null $overrideTo
+     * @return array{success: bool, error?: string}
+     */
+    public function sendRecap(array $reportData, ?string $pdfBytes = null, ?string $overrideTo = null): array
     {
         $message = $this->formatRecapMessage($reportData);
+
+        // Jika bytes PDF belum dipasok, buatkan otomatis menggunakan ReportService
+        if ($pdfBytes === null) {
+            try {
+                $reportService = app(ReportService::class);
+                $filters = [
+                    'type' => $reportData['type'] ?? 'daily',
+                    'date_from' => $reportData['date_from'] ?? now()->format('Y-m-d'),
+                    'date_to' => $reportData['date_to'] ?? now()->format('Y-m-d'),
+                    'employee_id' => $reportData['filter_employee']?->id ?? null,
+                    'unit' => $reportData['filter_unit'] ?? null,
+                ];
+                $pdf = $reportService->generatePdf($filters);
+                $pdfBytes = $pdf->output();
+            } catch (\Throwable $e) {
+                Log::warning('[WhatsApp] Gagal membuat PDF untuk lampiran rekap: ' . $e->getMessage());
+            }
+        }
+
+        $dateLabel = ($reportData['date_from'] ?? now()->format('Y-m-d'));
+        if (!empty($reportData['date_to']) && $reportData['date_to'] !== $dateLabel) {
+            $dateLabel .= '_sd_' . $reportData['date_to'];
+        }
+        $fileName = 'SIPANDA_Rekap_' . $dateLabel . '.pdf';
+
+        if (!empty($pdfBytes)) {
+            return $this->sendDocument($message, base64_encode($pdfBytes), $fileName, 'application/pdf', $overrideTo);
+        }
+
+        // Fallback kirim pesan teks jika pembuatan PDF terkendala
         return $this->sendRaw($message, $overrideTo);
     }
 
