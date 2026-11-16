@@ -49,31 +49,42 @@ Untuk menghindari kesalahpahaman dan mematuhi **UU Pelindungan Data Pribadi (UU 
 
 SIPANDA menyediakan 2 jalur instalasi sesuai kebutuhan:
 
-### Jalur A: Cepat 1-Klik (Rekomendasi Pengguna / Evaluator)
-1. Unduh repositori dalam bentuk berkas **ZIP** dari GitHub (tombol hijau *Code* ➔ *Download ZIP*) atau klon dengan Git.
-2. Ekstrak berkas ZIP ke komputer Anda (misal di `D:\SIPANDA` atau `C:\SIPANDA`).
-3. Pastikan PHP dan Node.js sudah terpasang di komputer Anda *(atau letakkan folder runtime portable di `php\` dan `services\whatsapp\bin\`)*.
-4. Salin berkas `.env.example` menjadi `.env`.
-5. Buka terminal di folder proyek, lalu jalankan:
-   ```bash
-   composer install
-   npm install
-   php artisan key:generate
-   php artisan migrate --seed
-   php artisan storage:link
-   npm run build
-   ```
-   *(Setelah langkah awal ini, selanjutnya Anda **cukup klik ganda `mulai-dev.bat`** tanpa perlu membuka terminal lagi).*
+### Jalur A: Cepat 1-Klik Tanpa Terminal (Rekomendasi Pengguna / Evaluator)
+Metode ini adalah cara paling praktis dan cepat untuk langsung menjalankan aplikasi tanpa perlu mengetik perintah terminal atau repot mengatur konfigurasi:
+1. **Unduh repositori** dalam bentuk berkas **ZIP** dari GitHub (klik tombol hijau **Code** ➔ **Download ZIP**).
+2. **Ekstrak berkas ZIP** ke folder manapun di komputer Anda (misal `D:\SIPANDA`).
+3. **Klik ganda (dobel klik) berkas `mulai-dev.bat`** di folder utama.
+   - *Skrip peluncur otomatis menangani segalanya:* mendeteksi PHP & Node.js, menyiapkan berkas konfigurasi `.env`, menyiapkan database SQLite, menghubungkan folder penyimpanan, serta menyalakan Web Server SIPANDA (Port 8000) dan Layanan WhatsApp Baileys (Port 3721) secara serentak.
+4. Buka peramban web (Google Chrome / Edge) di alamat: **`http://localhost:8000`**. Selesai!
 
-### Jalur B: Server Produksi Windows (Layanan Otomatis / Apache Service)
-Untuk komputer server tetap di Lapas yang ingin berjalan 24/7 sebagai Windows Service latar belakang:
+---
+
+### Jalur B: Server Produksi Windows (Layanan Otomatis / Windows Service)
+Untuk komputer server tetap di Lapas yang membutuhkan sistem berjalan otomatis 24/7 di latar belakang tanpa jendela terminal terbuka:
 1. Buka folder `deploy\windows\`.
 2. Klik kanan pada berkas **`pasang.bat`**, lalu pilih **Run as administrator**.
-3. Pemasang akan otomatis:
-   - Membuat direktori data terpisah yang aman di `C:\SIPANDA-Data` (data tidak akan terhapus walau aplikasi diinstal ulang).
-   - Memasang server web Apache 2.4 dan modul PHP 8.3 sebagai Windows Service.
+3. Pemasang otomatis:
+   - Membuat direktori data terpisah yang aman di `C:\SIPANDA-Data` (data tidak akan terhapus walau aplikasi diperbarui/dicopot).
+   - Memasang server web Apache 2.4 dan modul PHP 8.3 sebagai Windows Service resmi.
    - Mendaftarkan tugas terjadwal otomatis (Task Scheduler) untuk pencadangan setiap malam dan pengingat WA.
    - Membuka port Windows Firewall dan membuat pintasan di Desktop.
+
+---
+
+### 🔧 Opsi Manual Pengembang (Khusus Developer / Terminal CLI)
+Bagi pengembang yang ingin memodifikasi kode sumber dari scratch via terminal:
+```bash
+git clone https://github.com/Morfz/sipanda.git
+cd sipanda
+cp .env.example .env
+composer install
+npm install
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+npm run build
+php artisan serve
+```
 
 ---
 

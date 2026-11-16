@@ -63,7 +63,26 @@ if "%NODE_CMD%"=="" (
     exit /b 1
 )
 
-:: 3. Periksa file .env WhatsApp (auto-copy jika belum ada)
+:: 3. Periksa konfigurasi dasar Laravel (.env, database, storage)
+if not exist "%~dp0.env" (
+    if exist "%~dp0.env.example" (
+        echo [INFO] Menyiapkan file .env utama dari .env.example...
+        copy "%~dp0.env.example" "%~dp0.env" >nul
+        call %PHP_CMD% artisan key:generate --force >nul 2>&1
+    )
+)
+
+if not exist "%~dp0database\database.sqlite" (
+    echo [INFO] Menyiapkan database SQLite awal...
+    type nul > "%~dp0database\database.sqlite"
+    call %PHP_CMD% artisan migrate --seed --force >nul 2>&1
+)
+
+if not exist "%~dp0public\storage" (
+    call %PHP_CMD% artisan storage:link >nul 2>&1
+)
+
+:: 4. Periksa file .env WhatsApp (auto-copy jika belum ada)
 if not exist "%~dp0services\whatsapp\.env" (
     if exist "%~dp0services\whatsapp\.env.example" (
         echo [INFO] Membuat file services\whatsapp\.env dari contoh...
@@ -71,7 +90,7 @@ if not exist "%~dp0services\whatsapp\.env" (
     )
 )
 
-:: 4. Periksa node_modules WhatsApp
+:: 5. Periksa node_modules WhatsApp
 if not exist "%~dp0services\whatsapp\node_modules" (
     echo [INFO] Dependensi WhatsApp belum ada. Memasang via npm...
     pushd "%~dp0services\whatsapp"
@@ -95,14 +114,14 @@ if not exist "%~dp0services\whatsapp\node_modules" (
     echo.
 )
 
-:: 5. Buka Layanan WhatsApp Baileys di jendela terpisah
+:: 6. Buka Layanan WhatsApp Baileys di jendela terpisah
 echo [1/2] Menjalankan WhatsApp Baileys (port 3721)...
 start "SIPANDA - Layanan WhatsApp" /D "%~dp0services\whatsapp" "%~dp0services\whatsapp\start-wa.bat"
 
 :: Beri jeda 2 detik agar service WhatsApp siap
 timeout /t 2 /nobreak >nul
 
-:: 6. Buka Laravel Dev Server di jendela terpisah
+:: 7. Buka Laravel Dev Server di jendela terpisah
 echo [2/2] Menjalankan Laravel Dev Server (port 8000)...
 start "SIPANDA - Laravel Dev Server" /D "%~dp0" cmd /k "title SIPANDA - Laravel Dev Server && %PHP_CMD% artisan serve --host=127.0.0.1 --port=8000"
 
