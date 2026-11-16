@@ -75,13 +75,9 @@
             return;
         }
 
-        // Debounce 150 ms tanpa ketikan baru bila input tidak kosong
+        // Hentikan timer debounce agar pengetikan manual (huruf per huruf) tidak terpotong di tengah jalan.
+        // Petugas/pengguna dapat mengetik kode dengan tenang, lalu menekan tombol Enter atau klik tombol Scan.
         clearTimeout(this.debounceTimer);
-        if (val.trim().length > 0) {
-            this.debounceTimer = setTimeout(() => {
-                this.triggerSubmit();
-            }, 150);
-        }
     },
 
     triggerSubmit() {
@@ -216,6 +212,16 @@ class="max-w-7xl mx-auto">
                    class="flex-1 border-0 bg-transparent text-base sm:text-lg font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0">
 
             <div class="flex items-center space-x-2">
+                <template x-if="scanValue.trim().length > 0">
+                    <button type="button"
+                            @click="triggerSubmit"
+                            title="Klik atau tekan tombol Enter untuk memproses pemindaian"
+                            class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">
+                        <span>Scan</span>
+                        <kbd class="ms-1.5 px-1.5 py-0.5 text-[10px] font-mono bg-indigo-800/60 rounded">Enter</kbd>
+                    </button>
+                </template>
+
                 <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold"
                       :class="isSubmitting ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'">
                     <span class="w-2 h-2 rounded-full me-1.5"
