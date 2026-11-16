@@ -86,7 +86,7 @@ class AuditLog extends Component
             'event' => $activity->event ?? 'custom',
             'causer_name' => $activity->causer?->name ?? 'Sistem / Scheduler',
             'causer_email' => $activity->causer?->email ?? '-',
-            'created_at' => $activity->created_at->translatedFormat('d F Y, H:i:s') . ' WIB',
+            'created_at' => $activity->created_at->translatedFormat('d F Y, H:i:s') . ' ' . \App\Models\Setting::timezoneAbbr(),
             'properties' => $activity->properties?->toArray() ?? [],
             'subject_type' => $activity->subject_type ? class_basename($activity->subject_type) : '-',
             'subject_id' => $activity->subject_id ?? '-',

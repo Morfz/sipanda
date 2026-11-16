@@ -13,8 +13,8 @@ test('aplikasi berjalan dengan status 200', function () {
     $response->assertStatus(200);
 });
 
-test('zona waktu dan locale sesuai standar brief (Asia/Jakarta dan id)', function () {
-    expect(config('app.timezone'))->toBe('Asia/Jakarta');
+test('zona waktu dan locale sesuai standar brief (Asia/Makassar dan id)', function () {
+    expect(config('app.timezone'))->toBe('Asia/Makassar');
     expect(config('app.locale'))->toBe('id');
 });
 

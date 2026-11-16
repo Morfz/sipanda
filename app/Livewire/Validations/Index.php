@@ -82,7 +82,7 @@ class Index extends Component
         }
 
         // 2. Periksa tanggal aktivitas log dalam 60 hari terakhir (agregasi SQL netral, kolom turunan scanned_date)
-        $thresholdDate = now('Asia/Jakarta')->subDays(60)->toDateString();
+        $thresholdDate = now(config('app.timezone', 'Asia/Makassar'))->subDays(60)->toDateString();
         $recentLogDates = PhoneLog::where('scanned_date', '>=', $thresholdDate)
             ->distinct()
             ->pluck('scanned_date');

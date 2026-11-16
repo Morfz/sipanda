@@ -25,8 +25,9 @@ class DashboardChartController extends Controller
         }
 
         $data = Cache::remember('dashboard.charts_data', 30, function () {
-            $startDate = Carbon::today('Asia/Jakarta')->subDays(29)->toDateString();
-            $endDate = Carbon::today('Asia/Jakarta')->toDateString();
+            $tz = config('app.timezone', 'Asia/Makassar');
+            $startDate = Carbon::today($tz)->subDays(29)->toDateString();
+            $endDate = Carbon::today($tz)->toDateString();
 
             // 1. Tren Harian 30 Hari Terakhir (Masuk & Keluar)
             $trendCounts = DB::table('phone_logs')
@@ -55,7 +56,7 @@ class DashboardChartController extends Controller
             ];
 
             for ($i = 29; $i >= 0; $i--) {
-                $date = Carbon::today('Asia/Jakarta')->subDays($i);
+                $date = Carbon::today($tz)->subDays($i);
                 $key = $date->toDateString();
                 $trendLabels[] = $date->format('d') . ' ' . ($indonesianMonths[(int)$date->format('n')] ?? '');
                 $masuk[] = $inMap[$key] ?? 0;
@@ -85,8 +86,8 @@ class DashboardChartController extends Controller
                 }
             }
 
-            // 3. Distribusi Jam Tersibuk di Pos P2U (06:00 - 20:00 WIB, 30 hari terakhir)
-            $startDateStr = Carbon::today('Asia/Jakarta')->subDays(30)->toDateString();
+            // 3. Distribusi Jam Tersibuk di Pos P2U (06:00 - 20:00, 30 hari terakhir)
+            $startDateStr = Carbon::today($tz)->subDays(30)->toDateString();
             $hourCountsRaw = DB::table('phone_logs')
                 ->select('scanned_hour', DB::raw('COUNT(*) as total'))
                 ->where('scanned_date', '>=', $startDateStr)
@@ -121,7 +122,7 @@ class DashboardChartController extends Controller
                     'labels' => $hourLabels,
                     'values' => $hourValues,
                 ],
-                'generated_at' => Carbon::now('Asia/Jakarta')->toIso8601String(),
+                'generated_at' => Carbon::now($tz)->toIso8601String(),
             ];
         });
 

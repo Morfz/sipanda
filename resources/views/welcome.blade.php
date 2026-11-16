@@ -102,7 +102,7 @@
                         </div>
                         <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                             <span class="text-slate-600 font-medium">Zona Waktu & Bahasa</span>
-                            <span class="font-mono font-semibold text-slate-900">Asia/Jakarta (id)</span>
+                            <span class="font-mono font-semibold text-slate-900">{{ config('app.timezone', 'Asia/Makassar') }} (id)</span>
                         </div>
                     </div>
 

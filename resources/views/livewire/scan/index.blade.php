@@ -300,7 +300,7 @@ class="max-w-7xl mx-auto">
                     <span class="bg-black/30 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider block">
                         PEMERIKSAAN DITOLAK
                     </span>
-                    <span class="text-xs text-rose-200 block mt-1">Waktu: {{ now()->format('H:i:s') }} WIB</span>
+                    <span class="text-xs text-rose-200 block mt-1">Waktu: {{ now()->format('H:i:s') }} {{ \App\Models\Setting::timezoneAbbr() }}</span>
                 </div>
             </div>
 
@@ -385,7 +385,7 @@ class="max-w-7xl mx-auto">
                         <span class="inline-block bg-white/20 px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wide">
                             {{ $resultData['message'] }}
                         </span>
-                        <span class="text-xs text-white/80 block mt-1">Waktu: {{ $resultData['timestamp'] }} WIB</span>
+                        <span class="text-xs text-white/80 block mt-1">Waktu: {{ $resultData['timestamp'] }} {{ \App\Models\Setting::timezoneAbbr() }}</span>
                     </div>
                 </div>
 
@@ -493,7 +493,7 @@ class="max-w-7xl mx-auto">
                         <span class="bg-black/30 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider block">
                             {{ ($resultData['anomalyLabel'] ?? null) ?: 'PEMERIKSAAN DITOLAK' }}
                         </span>
-                        <span class="text-xs text-rose-200 block mt-1">Waktu: {{ $resultData['timestamp'] ?? now()->format('H:i:s') }} WIB</span>
+                        <span class="text-xs text-rose-200 block mt-1">Waktu: {{ $resultData['timestamp'] ?? now()->format('H:i:s') }} {{ \App\Models\Setting::timezoneAbbr() }}</span>
                     </div>
                 </div>
 

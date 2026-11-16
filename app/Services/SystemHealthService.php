@@ -172,12 +172,14 @@ class SystemHealthService
 
         $hoursDiff = $carbonLast->diffInHours(now());
 
+        $tzAbbr = \App\Models\Setting::timezoneAbbr();
+
         if ($lastStatus === 'failed') {
             return [
                 'status' => 'critical',
                 'badge' => 'Merah',
                 'title' => 'Pencadangan Terakhir Gagal',
-                'description' => "Proses pencadangan terakhir mengalami kegagalan pada {$carbonLast->translatedFormat('d F Y, H:i')} WIB.",
+                'description' => "Proses pencadangan terakhir mengalami kegagalan pada {$carbonLast->translatedFormat('d F Y, H:i')} {$tzAbbr}.",
                 'action' => 'Periksa ruang disk yang tersisa dan jalankan pencadangan manual.',
                 'last_backup_at' => $carbonLast->toDateTimeString(),
                 'last_backup_text' => $carbonLast->diffForHumans(),
@@ -192,8 +194,8 @@ class SystemHealthService
                 'status' => 'healthy',
                 'badge' => 'Hijau',
                 'title' => 'Cadangan Data Mutakhir',
-                'description' => "Cadangan data terakhir berhasil dibuat pada {$carbonLast->translatedFormat('d F Y, H:i')} WIB ({$carbonLast->diffForHumans()}).",
-                'action' => 'Pencadangan berjalan otomatis setiap hari pukul 02:00 WIB.',
+                'description' => "Cadangan data terakhir berhasil dibuat pada {$carbonLast->translatedFormat('d F Y, H:i')} {$tzAbbr} ({$carbonLast->diffForHumans()}).",
+                'action' => "Pencadangan berjalan otomatis setiap hari pukul 02:00 {$tzAbbr}.",
                 'last_backup_at' => $carbonLast->toDateTimeString(),
                 'last_backup_text' => $carbonLast->diffForHumans(),
                 'size_formatted' => $sizeFormatted,
@@ -207,7 +209,7 @@ class SystemHealthService
                 'status' => 'warning',
                 'badge' => 'Kuning',
                 'title' => 'Cadangan Perlu Diperbarui (>24 Jam)',
-                'description' => "Cadangan terakhir dibuat {$carbonLast->diffForHumans()} ({$carbonLast->translatedFormat('d F Y, H:i')} WIB). Belum ada cadangan hari ini.",
+                'description' => "Cadangan terakhir dibuat {$carbonLast->diffForHumans()} ({$carbonLast->translatedFormat('d F Y, H:i')} {$tzAbbr}). Belum ada cadangan hari ini.",
                 'action' => 'Klik tombol "Buat Cadangan Sekarang" untuk memastikan data hari ini terlindungi.',
                 'last_backup_at' => $carbonLast->toDateTimeString(),
                 'last_backup_text' => $carbonLast->diffForHumans(),
@@ -221,7 +223,7 @@ class SystemHealthService
             'status' => 'critical',
             'badge' => 'Merah',
             'title' => 'Cadangan Kedaluwarsa (>48 Jam)',
-            'description' => "Cadangan data terakhir sudah lebih dari 48 jam yang lalu ({$carbonLast->translatedFormat('d F Y, H:i')} WIB). Berisiko kehilangan data.",
+            'description' => "Cadangan data terakhir sudah lebih dari 48 jam yang lalu ({$carbonLast->translatedFormat('d F Y, H:i')} {$tzAbbr}). Berisiko kehilangan data.",
             'action' => 'Segera buat cadangan data baru sekarang dan pastikan Task Scheduler server aktif.',
             'last_backup_at' => $carbonLast->toDateTimeString(),
             'last_backup_text' => $carbonLast->diffForHumans(),
@@ -320,8 +322,8 @@ class SystemHealthService
             'app_version' => 'v' . $appVersion,
             'php_version' => 'PHP ' . $phpVersion,
             'web_server' => $webServer,
-            'server_time' => $now->translatedFormat('d F Y, H:i:s') . ' WIB',
-            'timezone' => config('app.timezone', 'Asia/Jakarta'),
+            'server_time' => $now->translatedFormat('d F Y, H:i:s') . ' ' . \App\Models\Setting::timezoneAbbr(),
+            'timezone' => config('app.timezone', 'Asia/Makassar'),
             'os' => PHP_OS_FAMILY . ' (' . php_uname('s') . ' ' . php_uname('r') . ')',
         ];
     }

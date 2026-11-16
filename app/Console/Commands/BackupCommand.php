@@ -38,7 +38,7 @@ class BackupCommand extends Command
             $this->info("✓ Cadangan data berhasil dibuat: {$result['filename']}");
             $this->line("  Lokasi: {$result['path']}");
             $this->line("  Ukuran: {$result['size_formatted']}");
-            $this->line("  Waktu : {$result['created_at']} WIB");
+            $this->line("  Waktu : {$result['created_at']} " . \App\Models\Setting::timezoneAbbr());
 
             return Command::SUCCESS;
         } catch (Exception $e) {

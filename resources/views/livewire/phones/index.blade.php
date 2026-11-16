@@ -336,7 +336,7 @@
                             <td class="px-5 py-4 text-xs text-slate-500">
                                 @if ($phone->isApproved() && $phone->approver)
                                     <span class="font-semibold text-slate-800 block">{{ $phone->approver->name }}</span>
-                                    <span class="text-[11px] text-slate-400">{{ $phone->approved_at?->format('d/m/Y H:i') }} WIB</span>
+                                    <span class="text-[11px] text-slate-400">{{ $phone->approved_at?->format('d/m/Y H:i') }} {{ \App\Models\Setting::timezoneAbbr() }}</span>
                                 @elseif ($phone->isPending())
                                     <span class="italic text-amber-600">Menunggu Verifikasi</span>
                                 @else

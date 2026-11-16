@@ -149,7 +149,7 @@ class WhatsappService
             $msg .= "\n";
         }
 
-        $printedAt = $reportData['printed_at'] ?? now()->translatedFormat('d/m/Y H:i') . ' WIB';
+        $printedAt = $reportData['printed_at'] ?? now()->translatedFormat('d/m/Y H:i') . ' ' . Setting::timezoneAbbr();
         $printedBy = $reportData['printed_by'] ?? (auth()->user()?->name ?? 'Sistem Otomatis SIPANDA');
 
         $msg .= "🕒 Diterbitkan: {$printedAt}\n";
@@ -292,7 +292,7 @@ class WhatsappService
             . "Mohon kesediaan Bapak/Ibu untuk meninjau dan mengesahkan Berita Acara Rekapitulasi Harian melalui aplikasi SIPANDA.\n\n"
             . "🔗 *Tautan Langsung Menu Validasi:*\n"
             . "{$validationsUrl}\n\n"
-            . "_Pesan pengingat otomatis diterbitkan oleh Sistem SIPANDA pada pukul " . now()->format('H:i') . " WIB._";
+            . "_Pesan pengingat otomatis diterbitkan oleh Sistem SIPANDA pada pukul " . now()->format('H:i') . " " . Setting::timezoneAbbr() . "._";
     }
 
     /**

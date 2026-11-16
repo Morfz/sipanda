@@ -306,7 +306,7 @@
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h2 class="text-base font-bold text-slate-900 tracking-tight">Distribusi Jam Tersibuk di Pos P2U</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Akumulasi volume pemindaian barcode berdasarkan jam operasional (06:00 s.d. 20:00 WIB)</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Akumulasi volume pemindaian barcode berdasarkan jam operasional (06:00 s.d. 20:00 {{ \App\Models\Setting::timezoneAbbr() }})</p>
                 </div>
                 <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
                     Data 30 Hari Terakhir

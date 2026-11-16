@@ -75,7 +75,7 @@ Log-Line "======================================================================
 Log-Line "          LAPORAN VERIFIKASI & AUDIT SISTEM VM PRODUKSI SIPANDA                "
 Log-Line "             Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                 "
 Log-Line "================================================================================"
-Log-Line "Waktu Verifikasi : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') WIB"
+Log-Line "Waktu Verifikasi : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') WITA"
 Log-Line "Nama Mesin Host  : $env:COMPUTERNAME"
 Log-Line "Akun Pelaksana   : $env:USERNAME"
 Log-Line "Direktori SIPANDA: $appDir"

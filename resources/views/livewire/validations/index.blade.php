@@ -46,7 +46,7 @@
                             Rekapitulasi Hari Ini ({{ today()->translatedFormat('l, d F Y') }}) Telah Divalidasi
                         </h2>
                         <p class="text-xs text-emerald-700 mt-0.5">
-                            Divalidasi oleh <strong>{{ $todayValidation->validator?->name ?? 'Ka.KPLP' }}</strong> pada {{ $todayValidation->validated_at?->format('H:i') }} WIB. Seluruh data log scan terkunci permanen.
+                            Divalidasi oleh <strong>{{ $todayValidation->validator?->name ?? 'Ka.KPLP' }}</strong> pada {{ $todayValidation->validated_at?->format('H:i') }} {{ \App\Models\Setting::timezoneAbbr() }}. Seluruh data log scan terkunci permanen.
                         </p>
                     </div>
                 </div>
@@ -314,7 +314,7 @@
                                         {{ $item->validator->trashed() ? $item->validator->name . ' (diarsipkan)' : $item->validator->name }}
                                     </div>
                                     <div class="text-[10px] text-slate-400 mt-0.5">
-                                        {{ $item->validated_at ? $item->validated_at->format('d/m/Y H:i') : '-' }} WIB
+                                        {{ $item->validated_at ? $item->validated_at->format('d/m/Y H:i') : '-' }} {{ \App\Models\Setting::timezoneAbbr() }}
                                     </div>
                                     @if($item->notes)
                                         <div class="text-[10px] text-slate-500 italic truncate max-w-[170px] mt-0.5" title="{{ $item->notes }}">
@@ -470,7 +470,7 @@
                                 </svg>
                                 Telah Divalidasi oleh Ka.KPLP: {{ $selectedValidation->validator ? ($selectedValidation->validator->trashed() ? $selectedValidation->validator->name . ' (diarsipkan)' : $selectedValidation->validator->name) : 'Validator' }}
                             </div>
-                            <div>Waktu Validasi: <strong>{{ $selectedValidation->validated_at ? $selectedValidation->validated_at->translatedFormat('d F Y, H:i:s') . ' WIB' : '-' }}</strong></div>
+                            <div>Waktu Validasi: <strong>{{ $selectedValidation->validated_at ? $selectedValidation->validated_at->translatedFormat('d F Y, H:i:s') . ' ' . \App\Models\Setting::timezoneAbbr() : '-' }}</strong></div>
                             <div>Catatan Berita Acara: <em class="text-slate-700">"{{ $selectedValidation->notes }}"</em></div>
                         </div>
                     @elseif($selectedValidation->isRejected())
@@ -504,7 +504,7 @@
                                                     {{ \App\Enums\AnomalyType::tryFrom($violation->type)?->label() ?? $violation->type }}
                                                 </span>
                                                 <span class="text-[10px] text-slate-500 font-mono">
-                                                    {{ $violation->created_at ? $violation->created_at->format('H:i:s') : '-' }} WIB
+                                                    {{ $violation->created_at ? $violation->created_at->format('H:i:s') : '-' }} {{ \App\Models\Setting::timezoneAbbr() }}
                                                 </span>
                                             </div>
                                             <p class="font-semibold text-slate-800">{{ $violation->description }}</p>

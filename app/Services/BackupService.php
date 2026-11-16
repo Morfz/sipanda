@@ -225,7 +225,7 @@ class BackupService
                     'path' => $file->getRealPath(),
                     'size' => $file->getSize(),
                     'size_formatted' => $this->formatBytes($file->getSize()),
-                    'created_at' => now()->createFromTimestamp($file->getMTime())->translatedFormat('d F Y, H:i:s') . ' WIB',
+                    'created_at' => now()->createFromTimestamp($file->getMTime())->translatedFormat('d F Y, H:i:s') . ' ' . Setting::timezoneAbbr(),
                     'timestamp' => $file->getMTime(),
                 ];
             }
@@ -413,7 +413,7 @@ class BackupService
                 "===========================================================",
                 " LAPORAN DIAGNOSA MANDIRI SISTEM SIPANDA (M10)",
                 " Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
-                " Waktu Pembuatan: " . now()->translatedFormat('l, d F Y H:i:s') . ' WIB',
+                " Waktu Pembuatan: " . now()->translatedFormat('l, d F Y H:i:s') . ' ' . Setting::timezoneAbbr(),
                 "===========================================================",
                 "",
                 "[1. IDENTITAS & LINGKUNGAN APLIKASI]",
@@ -421,7 +421,7 @@ class BackupService
                 "Versi PHP         : " . PHP_VERSION . ' (' . PHP_SAPI . ')',
                 "Sistem Operasi    : " . PHP_OS_FAMILY . ' (' . php_uname('s') . ' ' . php_uname('r') . ')',
                 "Web Server        : " . ($_SERVER['SERVER_SOFTWARE'] ?? 'Windows Service / Apache 2.4'),
-                "Zona Waktu        : " . config('app.timezone', 'Asia/Jakarta'),
+                "Zona Waktu        : " . config('app.timezone', 'Asia/Makassar'),
                 "Waktu Server      : " . now()->toIso8601String(),
                 "",
                 "[2. KESEHATAN BASIS DATA]",

@@ -50,5 +50,17 @@ class AppServiceProvider extends ServiceProvider
                 // Abaikan bila koneksi belum siap (misal saat inisialisasi awal)
             }
         }
+
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
+                $tz = \App\Models\Setting::get('app_timezone', config('app.timezone', 'Asia/Makassar'));
+                if ($tz) {
+                    config(['app.timezone' => $tz]);
+                    date_default_timezone_set($tz);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Abaikan bila database belum siap
+        }
     }
 }

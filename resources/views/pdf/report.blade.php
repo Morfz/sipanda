@@ -283,7 +283,7 @@
         <thead>
             <tr>
                 <th style="width: 25px;">No</th>
-                <th style="width: 105px;">Waktu (WIB)</th>
+                <th style="width: 105px;">Waktu ({{ \App\Models\Setting::timezoneAbbr() }})</th>
                 <th>Nama Pegawai</th>
                 <th style="width: 110px;">NIP</th>
                 <th style="width: 80px;">Unit</th>

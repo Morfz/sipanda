@@ -140,7 +140,7 @@ class ReportService
             'logo_base64' => $this->getLogoBase64(),
             'filter_employee' => $targetEmployee,
             'filter_unit' => $unit,
-            'printed_at' => now()->translatedFormat('d F Y, H:i') . ' WIB',
+            'printed_at' => now()->translatedFormat('d F Y, H:i') . ' ' . Setting::timezoneAbbr(),
             'printed_by' => auth()->user()?->name ?? 'Sistem Otomatis SIPANDA',
         ];
     }
@@ -162,7 +162,7 @@ class ReportService
     }
 
     /**
-     * Simpan laporan harian otomatis pada jam 23:55 WIB ke penyimpanan disk lokal.
+     * Simpan laporan harian otomatis pada jam 23:55 WITA ke penyimpanan disk lokal.
      */
     public function saveDailyPdfReport(?string $date = null): string
     {

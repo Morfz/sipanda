@@ -101,7 +101,7 @@
                             <tr class="hover:bg-slate-50/80 transition-colors">
                                 <!-- Waktu -->
                                 <td class="px-6 py-3.5 whitespace-nowrap text-slate-600 font-mono text-[11px]">
-                                    {{ $act->created_at->translatedFormat('d M Y, H:i:s') }} WIB
+                                    {{ $act->created_at->translatedFormat('d M Y, H:i:s') }} {{ \App\Models\Setting::timezoneAbbr() }}
                                 </td>
 
                                 <!-- Aktor -->

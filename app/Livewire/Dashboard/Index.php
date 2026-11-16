@@ -47,7 +47,8 @@ class Index extends Component
     public function getMetrics(): array
     {
         return Cache::remember('dashboard.metrics', 30, function () {
-            $today = Carbon::today('Asia/Jakarta')->toDateString();
+            $tz = config('app.timezone', 'Asia/Makassar');
+            $today = Carbon::today($tz)->toDateString();
 
             // 1. HP sedang di dalam area Lapas
             $insideCount = Phone::approved()->where('current_location', 'inside')->count();
@@ -101,8 +102,9 @@ class Index extends Component
     public function getDailyTrendData(): array
     {
         return Cache::remember('dashboard.daily_trend', 30, function () {
-            $startDate = Carbon::today('Asia/Jakarta')->subDays(29)->toDateString();
-            $endDate = Carbon::today('Asia/Jakarta')->toDateString();
+            $tz = config('app.timezone', 'Asia/Makassar');
+            $startDate = Carbon::today($tz)->subDays(29)->toDateString();
+            $endDate = Carbon::today($tz)->toDateString();
 
             // Agregasi SQL murni, database-agnostic (ANSI SQL GROUP BY)
             $trendCounts = DB::table('phone_logs')
@@ -134,7 +136,7 @@ class Index extends Component
             ];
 
             for ($i = 29; $i >= 0; $i--) {
-                $date = Carbon::today('Asia/Jakarta')->subDays($i);
+                $date = Carbon::today($tz)->subDays($i);
                 $key = $date->toDateString();
                 $labels[] = $date->format('d') . ' ' . ($indonesianMonths[(int)$date->format('n')] ?? '');
                 $inSeries[] = $inMap[$key] ?? 0;
@@ -195,7 +197,8 @@ class Index extends Component
     {
         return Cache::remember('dashboard.busiest_hours', 30, function () {
             // Analisis log 30 hari terakhir untuk menemukan pola jam sibuk
-            $startDateStr = Carbon::today('Asia/Jakarta')->subDays(30)->toDateString();
+            $tz = config('app.timezone', 'Asia/Makassar');
+            $startDateStr = Carbon::today($tz)->subDays(30)->toDateString();
 
             $hourCountsRaw = DB::table('phone_logs')
                 ->select('scanned_hour', DB::raw('COUNT(*) as total'))

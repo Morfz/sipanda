@@ -204,7 +204,7 @@
 
             <div class="mt-4 pt-3 border-t border-slate-100">
                 <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Zona Waktu:</p>
-                <p class="text-xs font-medium text-slate-700 mt-0.5">{{ $serverEnv['timezone'] ?? 'Asia/Jakarta' }} (WIB)</p>
+                <p class="text-xs font-medium text-slate-700 mt-0.5">{{ $serverEnv['timezone'] ?? 'Asia/Makassar' }} ({{ \App\Models\Setting::timezoneAbbr() }})</p>
             </div>
         </div>
 

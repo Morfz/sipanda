@@ -15,6 +15,8 @@ return [
 
     'app_name' => env('APP_NAME', 'SIPANDA'),
 
+    'timezone' => env('APP_TIMEZONE', 'Asia/Makassar'),
+
     'institution_ministry' => env('SIPANDA_INSTITUTION_MINISTRY', 'KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN REPUBLIK INDONESIA'),
 
     'institution_regional_office' => env('SIPANDA_INSTITUTION_REGIONAL_OFFICE', 'KANTOR WILAYAH KALIMANTAN SELATAN'),

@@ -50,22 +50,23 @@ class PhoneLog extends Model
     }
 
     /**
-     * Pastikan scanned_at selalu tersimpan dalam format standar Asia/Jakarta
+     * Pastikan scanned_at selalu tersimpan dalam format standar zona waktu sistem
      * dan otomatis mengisi kolom turunan scanned_date serta scanned_hour.
      */
     public function setScannedAtAttribute($value): void
     {
+        $tz = config('app.timezone', 'Asia/Makassar');
         if ($value instanceof \DateTimeInterface) {
-            $jakarta = Carbon::instance($value)->setTimezone('Asia/Jakarta');
+            $carbon = Carbon::instance($value)->setTimezone($tz);
         } elseif (!empty($value)) {
-            $jakarta = Carbon::parse($value)->setTimezone('Asia/Jakarta');
+            $carbon = Carbon::parse($value)->setTimezone($tz);
         } else {
-            $jakarta = now('Asia/Jakarta');
+            $carbon = now($tz);
         }
 
-        $this->attributes['scanned_at'] = $jakarta->format('Y-m-d H:i:s');
-        $this->attributes['scanned_date'] = $jakarta->toDateString();
-        $this->attributes['scanned_hour'] = (int) $jakarta->format('H');
+        $this->attributes['scanned_at'] = $carbon->format('Y-m-d H:i:s');
+        $this->attributes['scanned_date'] = $carbon->toDateString();
+        $this->attributes['scanned_hour'] = (int) $carbon->format('H');
     }
 
     /**
@@ -75,21 +76,22 @@ class PhoneLog extends Model
     {
         static::creating(function (PhoneLog $log) {
             if (empty($log->scanned_date) || $log->scanned_hour === null) {
+                $tz = config('app.timezone', 'Asia/Makassar');
                 $raw = $log->getAttribute('scanned_at');
                 if ($raw instanceof \DateTimeInterface) {
-                    $jakarta = Carbon::instance($raw)->setTimezone('Asia/Jakarta');
+                    $carbon = Carbon::instance($raw)->setTimezone($tz);
                 } elseif (!empty($raw)) {
-                    $jakarta = Carbon::parse($raw)->setTimezone('Asia/Jakarta');
+                    $carbon = Carbon::parse($raw)->setTimezone($tz);
                 } else {
-                    $jakarta = now('Asia/Jakarta');
+                    $carbon = now($tz);
                 }
 
                 if (empty($log->scanned_date)) {
-                    $log->scanned_date = $jakarta->toDateString();
+                    $log->scanned_date = $carbon->toDateString();
                 }
 
                 if ($log->scanned_hour === null) {
-                    $log->scanned_hour = (int) $jakarta->format('H');
+                    $log->scanned_hour = (int) $carbon->format('H');
                 }
             }
         });

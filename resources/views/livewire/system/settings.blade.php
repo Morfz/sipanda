@@ -415,7 +415,7 @@
                 <p class="text-xs text-slate-500 mt-1">Konfigurasi batasan handphone, retensi cadangan data, dan format kode QR</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <!-- Batas Maksimal HP -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -461,6 +461,21 @@
                            class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
                     @error('qr_prefix') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                     <p class="text-[11px] text-slate-400 mt-1.5">Standar token: <strong>SIPANDA-</strong> (kompatibel penuh dengan stiker SPION-).</p>
+                </div>
+
+                <!-- Zona Waktu Sistem -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Zona Waktu Sistem <span class="text-rose-500">*</span>
+                    </label>
+                    <select wire:model="app_timezone"
+                            class="w-full text-xs font-bold rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
+                        <option value="Asia/Makassar">Asia/Makassar (WITA - UTC+8 / Banjarmasin)</option>
+                        <option value="Asia/Jakarta">Asia/Jakarta (WIB - UTC+7)</option>
+                        <option value="Asia/Jayapura">Asia/Jayapura (WIT - UTC+9)</option>
+                    </select>
+                    @error('app_timezone') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1.5">Standar Banjarmasin: <strong>WITA (Asia/Makassar)</strong>.</p>
                 </div>
             </div>
         </div>
@@ -718,10 +733,10 @@
                                     <input type="time" 
                                            wire:model="whatsapp_reminder_time"
                                            class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 focus:border-amber-500 focus:ring-amber-500 shadow-sm bg-white">
-                                    <span class="text-xs font-bold text-slate-500">WIB</span>
+                                    <span class="text-xs font-bold text-slate-500">{{ \App\Models\Setting::timezoneAbbr() }}</span>
                                 </div>
                                 @error('whatsapp_reminder_time') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
-                                <p class="text-[10px] text-slate-500 mt-1">Standar pergantian regu: <strong>17:00</strong> WIB.</p>
+                                <p class="text-[10px] text-slate-500 mt-1">Standar pergantian regu: <strong>17:00</strong> {{ \App\Models\Setting::timezoneAbbr() }}.</p>
                             </div>
 
                             <!-- Nomor / Grup Override Pengingat -->
@@ -792,10 +807,10 @@
                                     <input type="time" 
                                            wire:model="whatsapp_report_time"
                                            class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm bg-white">
-                                    <span class="text-xs font-bold text-slate-500">WIB</span>
+                                    <span class="text-xs font-bold text-slate-500">{{ \App\Models\Setting::timezoneAbbr() }}</span>
                                 </div>
                                 @error('whatsapp_report_time') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
-                                <p class="text-[10px] text-slate-500 mt-1">Standar tutup buku harian: <strong>23:55</strong> WIB.</p>
+                                <p class="text-[10px] text-slate-500 mt-1">Standar tutup buku harian: <strong>23:55</strong> {{ \App\Models\Setting::timezoneAbbr() }}.</p>
                             </div>
 
                             <!-- Nomor / Grup Override Laporan -->

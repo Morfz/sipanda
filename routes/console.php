@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\Schedule;
 |--------------------------------------------------------------------------
 */
 
-// 1. Cadangan basis data dan berkas SIPANDA otomatis harian tiap pukul 02:00 WIB (M9)
+// 1. Cadangan basis data dan berkas SIPANDA otomatis harian tiap pukul 02:00 WITA (M9)
 Schedule::command('sipanda:backup')->dailyAt('02:00');
 
-// 2. Deteksi harian HP tertinggal di dalam area Lapas (STILL_INSIDE) tiap pukul 21:00 WIB (M5)
+// 2. Deteksi harian HP tertinggal di dalam area Lapas (STILL_INSIDE) tiap pukul 21:00 WITA (M5)
 Schedule::command('sipanda:detect-still-inside')->dailyAt('21:00');
 
 // Ambil konfigurasi jam pengiriman reminder dan laporan dinamis

@@ -253,7 +253,7 @@ test('whatsapp service memformat pesan rekapitulasi dengan benar dan menghasilka
             'validation_status' => 'VALIDATED',
         ],
         'logs' => collect([]),
-        'printed_at' => '16/11/2026 17:00 WIB',
+        'printed_at' => '16/11/2026 17:00 WITA',
         'printed_by' => 'Ka.KPLP',
     ];
 

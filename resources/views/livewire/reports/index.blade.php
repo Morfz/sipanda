@@ -140,7 +140,7 @@
             @else
                 <div class="flex items-end">
                     <div class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200 w-full">
-                        <span class="font-bold text-slate-700">Penjadwalan Otomatis:</span> Laporan harian dibuat tiap <strong>23:55 WIB</strong> dan diarsipkan di server.
+                        <span class="font-bold text-slate-700">Penjadwalan Otomatis:</span> Laporan harian dibuat tiap <strong>23:55 {{ \App\Models\Setting::timezoneAbbr() }}</strong> dan diarsipkan di server.
                     </div>
                 </div>
             @endif
@@ -225,7 +225,7 @@
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
                         <tr>
                             <th class="px-5 py-3">No</th>
-                            <th class="px-5 py-3">Waktu (WIB)</th>
+                            <th class="px-5 py-3">Waktu ({{ \App\Models\Setting::timezoneAbbr() }})</th>
                             <th class="px-5 py-3">Pegawai</th>
                             <th class="px-5 py-3">NIP</th>
                             <th class="px-5 py-3">Unit</th>

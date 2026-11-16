@@ -16,7 +16,7 @@ services:
       APP_NAME: "SIPANDA"
       APP_ENV: "production"
       APP_DEBUG: "false"
-      APP_TIMEZONE: "Asia/Jakarta"
+      APP_TIMEZONE: "Asia/Makassar"
       APP_LOCALE: "id"
       APP_URL: "http://localhost:${SIPANDA_PORT:-${SPION_PORT:-80}}"
       DB_CONNECTION: "sqlite"

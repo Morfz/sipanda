@@ -153,7 +153,7 @@
                         <!-- Jam Ringkas Mobile (< 640px) -->
                         <div class="flex sm:hidden items-center space-x-1.5 text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-1 rounded-lg">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span class="font-mono">{{ now()->format('H:i') }} WIB</span>
+                            <span class="font-mono">{{ now()->format('H:i') }} {{ \App\Models\Setting::timezoneAbbr() }}</span>
                         </div>
 
                         <!-- Jam Lengkap Desktop (>= 640px) -->
@@ -161,7 +161,7 @@
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                             <span>{{ now()->translatedFormat('l, d F Y') }}</span>
                             <span>&bull;</span>
-                            <span class="font-mono text-slate-700">{{ now()->format('H:i') }} WIB</span>
+                            <span class="font-mono text-slate-700">{{ now()->format('H:i') }} {{ \App\Models\Setting::timezoneAbbr() }}</span>
                         </div>
                     </div>
                 </header>

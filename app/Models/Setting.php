@@ -84,6 +84,29 @@ class Setting extends Model
     }
 
     /**
+     * Zona waktu resmi sistem (default: Asia/Makassar - WITA).
+     */
+    public static function timezone(): string
+    {
+        return (string) static::get('app_timezone', config('app.timezone', 'Asia/Makassar'));
+    }
+
+    /**
+     * Singkatan zona waktu resmi (WITA / WIB / WIT).
+     */
+    public static function timezoneAbbr(): string
+    {
+        $tz = static::timezone();
+
+        return match ($tz) {
+            'Asia/Jakarta', 'Asia/Pontianak' => 'WIB',
+            'Asia/Makassar', 'Asia/Ujung_Pandang' => 'WITA',
+            'Asia/Jayapura' => 'WIT',
+            default => 'WITA',
+        };
+    }
+
+    /**
      * Kementerian / Lembaga Induk resmi untuk kop laporan.
      */
     public static function institutionMinistry(): string

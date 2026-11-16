@@ -79,8 +79,8 @@ test('[B1-03] token tidak dikenal memunculkan panel merah anomali UNKNOWN_QR', f
 });
 
 test('[B1-04] tes regresi: scan berhasil di hari Minggu tanpa blokir akhir pekan', function () {
-    // Simulasikan waktu sistem ke hari Minggu, 8 November 2026 pukul 14:00 WIB
-    $sunday = Carbon::parse('2026-11-08 14:00:00', 'Asia/Jakarta');
+    // Simulasikan waktu sistem ke hari Minggu, 8 November 2026 pukul 14:00 WITA
+    $sunday = Carbon::parse('2026-11-08 14:00:00', 'Asia/Makassar');
     Carbon::setTestNow($sunday);
 
     expect(Carbon::now()->isSunday())->toBeTrue();

@@ -27,34 +27,34 @@ beforeEach(function () {
     }
 });
 
-test('PhoneLog automatically populates scanned_date and scanned_hour in Asia/Jakarta timezone', function () {
-    // Uji batas 23:59:59 Asia/Jakarta
+test('PhoneLog automatically populates scanned_date and scanned_hour in Asia/Makassar timezone', function () {
+    // Uji batas 23:59:59 Asia/Makassar
     $logNight = PhoneLog::create([
         'raw_token' => 'SPION-TEST-NIGHT',
         'direction' => Direction::IN,
-        'scanned_at' => Carbon::parse('2026-10-31 23:59:59', 'Asia/Jakarta'),
+        'scanned_at' => Carbon::parse('2026-10-31 23:59:59', 'Asia/Makassar'),
         'inspection_result' => InspectionResult::OK,
     ]);
 
     expect($logNight->scanned_date)->toBe('2026-10-31')
         ->and($logNight->scanned_hour)->toBe(23);
 
-    // Uji batas 00:00:00 Asia/Jakarta (hari berikutnya)
+    // Uji batas 00:00:00 Asia/Makassar (hari berikutnya)
     $logMidnight = PhoneLog::create([
         'raw_token' => 'SPION-TEST-MIDNIGHT',
         'direction' => Direction::OUT,
-        'scanned_at' => Carbon::parse('2026-11-01 00:00:00', 'Asia/Jakarta'),
+        'scanned_at' => Carbon::parse('2026-11-01 00:00:00', 'Asia/Makassar'),
         'inspection_result' => InspectionResult::OK,
     ]);
 
     expect($logMidnight->scanned_date)->toBe('2026-11-01')
         ->and($logMidnight->scanned_hour)->toBe(0);
 
-    // Uji waktu dari UTC: 17:00:00 UTC = 00:00:00 WIB (hari berikutnya)
+    // Uji waktu dari UTC: 16:00:00 UTC = 00:00:00 WITA (hari berikutnya)
     $logUtc = PhoneLog::create([
         'raw_token' => 'SPION-TEST-UTC',
         'direction' => Direction::IN,
-        'scanned_at' => Carbon::parse('2026-10-31 17:00:00', 'UTC'),
+        'scanned_at' => Carbon::parse('2026-10-31 16:00:00', 'UTC'),
         'inspection_result' => InspectionResult::OK,
     ]);
 
@@ -104,7 +104,7 @@ test('Dashboard metrics and trend aggregation calculates accurate counts via SQL
         'current_location' => 'outside',
     ]);
 
-    $todayStr = Carbon::today('Asia/Jakarta')->toDateString();
+    $todayStr = Carbon::today('Asia/Makassar')->toDateString();
 
     // Buat 3 log IN hari ini
     for ($i = 0; $i < 3; $i++) {
@@ -113,7 +113,7 @@ test('Dashboard metrics and trend aggregation calculates accurate counts via SQL
             'employee_id' => $empKplp->id,
             'raw_token' => 'SPION-PHONE-1',
             'direction' => Direction::IN,
-            'scanned_at' => Carbon::today('Asia/Jakarta')->setHour(8)->setMinute(15),
+            'scanned_at' => Carbon::today('Asia/Makassar')->setHour(8)->setMinute(15),
             'inspection_result' => InspectionResult::OK,
         ]);
     }
@@ -125,7 +125,7 @@ test('Dashboard metrics and trend aggregation calculates accurate counts via SQL
             'employee_id' => $empKamtib->id,
             'raw_token' => 'SPION-PHONE-2',
             'direction' => Direction::OUT,
-            'scanned_at' => Carbon::today('Asia/Jakarta')->setHour(17)->setMinute(30),
+            'scanned_at' => Carbon::today('Asia/Makassar')->setHour(17)->setMinute(30),
             'inspection_result' => InspectionResult::OK,
         ]);
     }
@@ -168,7 +168,7 @@ test('Validations syncValidationDates uses scanned_date index without hydrating 
     $validator->assignRole(UserRole::VALIDATOR->value);
 
     // Buat log 5 hari lalu
-    $fiveDaysAgo = Carbon::today('Asia/Jakarta')->subDays(5);
+    $fiveDaysAgo = Carbon::today('Asia/Makassar')->subDays(5);
     PhoneLog::create([
         'raw_token' => 'SPION-PAST-LOG',
         'direction' => Direction::IN,

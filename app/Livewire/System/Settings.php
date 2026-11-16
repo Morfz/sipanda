@@ -45,6 +45,7 @@ class Settings extends Component
     public int $max_phones_per_employee = 2;
     public int $backup_retention_days = 30;
     public string $qr_prefix = 'SIPANDA-';
+    public string $app_timezone = 'Asia/Makassar';
 
     // ─── Bagian 6: Notifikasi & Otomasi WhatsApp ──────────────────────────────
     public bool   $whatsapp_enabled            = false;
@@ -98,6 +99,7 @@ class Settings extends Component
             'max_phones_per_employee'     => ['required', 'integer', 'min:1', 'max:5'],
             'backup_retention_days'       => ['required', 'integer', 'min:1', 'max:365'],
             'qr_prefix'                   => ['required', 'string', 'min:2', 'max:20', 'regex:/^[A-Za-z0-9\-_]+$/'],
+            'app_timezone'                => ['required', 'string', 'in:Asia/Makassar,Asia/Jakarta,Asia/Jayapura'],
 
             'whatsapp_enabled'            => ['boolean'],
             'whatsapp_node_url'           => ['required_if:whatsapp_enabled,true', 'nullable', 'string', 'max:255', 'url'],
@@ -147,6 +149,7 @@ class Settings extends Component
             'backup_retention_days.max'            => 'Masa retensi maksimal adalah 365 hari.',
             'qr_prefix.required'                   => 'Prefiks kode QR wajib diisi.',
             'qr_prefix.regex'                      => 'Prefiks kode QR hanya boleh memuat huruf, angka, tanda strip (-), atau garis bawah (_).',
+            'app_timezone.required'                => 'Zona waktu sistem wajib dipilih.',
 
             'whatsapp_node_url.required_if'        => 'URL service WhatsApp wajib diisi jika notifikasi diaktifkan.',
             'whatsapp_node_url.url'                => 'URL service WhatsApp harus berformat URL yang valid (mis. http://127.0.0.1:3721).',
@@ -186,6 +189,7 @@ class Settings extends Component
         $this->max_phones_per_employee     = Setting::maxPhonesPerEmployee();
         $this->backup_retention_days       = Setting::backupRetentionDays();
         $this->qr_prefix                   = Setting::qrPrefix();
+        $this->app_timezone                = Setting::timezone();
 
         $this->whatsapp_enabled            = Setting::whatsappEnabled();
         $this->whatsapp_node_url           = Setting::whatsappNodeUrl();
@@ -238,6 +242,9 @@ class Settings extends Component
         Setting::set('max_phones_per_employee',     (string) $validated['max_phones_per_employee'], 'Batas maksimal handphone per pegawai');
         Setting::set('backup_retention_days',       (string) $validated['backup_retention_days'],   'Masa retensi berkas cadangan data');
         Setting::set('qr_prefix',                   $validated['qr_prefix'],                        'Prefiks kode QR baru');
+        Setting::set('app_timezone',                $validated['app_timezone'],                     'Zona waktu resmi sistem');
+        config(['app.timezone' => $validated['app_timezone']]);
+        date_default_timezone_set($validated['app_timezone']);
 
         // 4. Unggah Logo Kustom (jika ada berkas baru)
         if ($this->new_logo) {

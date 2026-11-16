@@ -48,7 +48,7 @@ class PhoneReportExport extends ExplicitStringValueBinder implements FromCollect
     {
         return [
             'No',
-            'Waktu Pemindaian (WIB)',
+            'Waktu Pemindaian (' . \App\Models\Setting::timezoneAbbr() . ')',
             'Nama Lengkap Pegawai',
             'NIP Pegawai',
             'Unit Kerja',
