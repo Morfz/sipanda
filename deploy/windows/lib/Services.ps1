@@ -10,19 +10,12 @@
 $libDir = $PSScriptRoot
 . "$libDir\Common.ps1"
 
-function Install-ApacheService {
+function Ensure-ApacheBinaries {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory = $true)]
-        [string]$AppDir,
-        [string]$ServiceName = "SIPANDA-Web",
-        [switch]$DryRun
+        [string]$AppDir
     )
-
-    if ($DryRun) {
-        Write-SipandaLog -Message "[DRY-RUN] Simulasi pemasangan Windows Service $ServiceName (NT AUTHORITY\LocalService)." -Level "INFO"
-        return
-    }
 
     $httpdExe = "$AppDir\apache\bin\httpd.exe"
     if (!(Test-Path $httpdExe)) {
@@ -40,7 +33,25 @@ function Install-ApacheService {
             Remove-Item -Path $tempExtract -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
+}
 
+function Install-ApacheService {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory = $true)]
+        [string]$AppDir,
+        [string]$ServiceName = "SIPANDA-Web",
+        [switch]$DryRun
+    )
+
+    if ($DryRun) {
+        Write-SipandaLog -Message "[DRY-RUN] Simulasi pemasangan Windows Service $ServiceName (NT AUTHORITY\LocalService)." -Level "INFO"
+        return
+    }
+
+    Ensure-ApacheBinaries -AppDir $AppDir
+
+    $httpdExe = "$AppDir\apache\bin\httpd.exe"
     if (!(Test-Path $httpdExe)) {
         throw "Biner Apache httpd.exe tidak ditemukan di: $httpdExe"
     }
@@ -48,20 +59,27 @@ function Install-ApacheService {
     Write-SipandaLog -Message "Menyiapkan dan mendaftarkan Windows Service '$ServiceName'..." -Level "INFO"
 
     # Hentikan dan copot layanan lama jika ada (termasuk warisan SPION-Web)
-    Stop-ApacheService -ServiceName $ServiceName -AppDir $AppDir
-    Stop-ApacheService -ServiceName "SPION-Web" -AppDir $AppDir
-
-    & $httpdExe -k uninstall -n $ServiceName 2>&1 | Out-Null
-    & $httpdExe -k uninstall -n "SPION-Web" 2>&1 | Out-Null
+    foreach ($svcName in @($ServiceName, "SPION-Web")) {
+        Stop-ApacheService -ServiceName $svcName -AppDir $AppDir
+        $svc = Get-Service -Name $svcName -ErrorAction SilentlyContinue
+        if ($svc) {
+            Write-SipandaLog -Message "Mencopot layanan Apache lama '$svcName'..." -Level "INFO"
+            try {
+                & $httpdExe -k uninstall -n $svcName >$null 2>&1
+            } catch {}
+            & sc.exe delete $svcName >$null 2>&1
+        }
+    }
 
     # Pasang layanan baru
     Write-SipandaLog -Message "Memasang layanan Apache via httpd.exe..." -Level "INFO"
-    & $httpdExe -k install -n $ServiceName | Out-Null
+    $httpdConf = "$AppDir\apache\conf\httpd.conf"
+    & $httpdExe -k install -n $ServiceName -f "$httpdConf" >$null 2>&1
 
     # Konfigurasi akun layanan ke NT AUTHORITY\LocalService (Least Privilege)
     Write-SipandaLog -Message "Mengonfigurasi layanan berjalan dengan akun 'NT AUTHORITY\LocalService'..." -Level "INFO"
-    & sc.exe config $ServiceName obj= "NT AUTHORITY\LocalService" password= "" start= auto | Out-Null
-    & sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/5000/restart/10000 | Out-Null
+    & sc.exe config $ServiceName obj= "NT AUTHORITY\LocalService" password= "" start= auto >$null 2>&1
+    & sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/5000/restart/10000 >$null 2>&1
 
     # Jalankan layanan
     Start-ApacheService -ServiceName $ServiceName
@@ -80,8 +98,15 @@ function Stop-ApacheService {
         return
     }
 
-    Write-SipandaLog -Message "Menghentikan layanan '$ServiceName'..." -Level "INFO"
-    & net.exe stop $ServiceName 2>&1 | Out-Null
+    $svc = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
+    if ($svc -and $svc.Status -eq "Running") {
+        Write-SipandaLog -Message "Menghentikan layanan '$ServiceName'..." -Level "INFO"
+        try {
+            Stop-Service -Name $ServiceName -Force -ErrorAction SilentlyContinue
+        } catch {
+            & net.exe stop $ServiceName >$null 2>&1
+        }
+    }
 }
 
 function Start-ApacheService {
@@ -97,9 +122,14 @@ function Start-ApacheService {
     }
 
     Write-SipandaLog -Message "Memulai layanan '$ServiceName'..." -Level "INFO"
-    & net.exe start $ServiceName 2>&1 | Out-Null
+    try {
+        Start-Service -Name $ServiceName -ErrorAction SilentlyContinue
+    } catch {
+        & net.exe start $ServiceName >$null 2>&1
+    }
 
     # Verifikasi status
+    Start-Sleep -Seconds 2
     $svc = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
     if ($svc -and $svc.Status -eq "Running") {
         Write-SipandaLog -Message "Layanan '$ServiceName' aktif dan berjalan (Running)." -Level "SUCCESS"
@@ -121,19 +151,19 @@ function Uninstall-ApacheService {
         return
     }
 
-    Stop-ApacheService -ServiceName $ServiceName
-    Stop-ApacheService -ServiceName "SPION-Web"
-
-    if ($AppDir) {
-        $httpdExe = "$AppDir\apache\bin\httpd.exe"
-        if (Test-Path $httpdExe) {
-            & $httpdExe -k uninstall -n $ServiceName 2>&1 | Out-Null
-            & $httpdExe -k uninstall -n "SPION-Web" 2>&1 | Out-Null
+    foreach ($svcName in @($ServiceName, "SPION-Web")) {
+        Stop-ApacheService -ServiceName $svcName -AppDir $AppDir
+        $svc = Get-Service -Name $svcName -ErrorAction SilentlyContinue
+        if ($svc) {
+            if ($AppDir) {
+                $httpdExe = "$AppDir\apache\bin\httpd.exe"
+                if (Test-Path $httpdExe) {
+                    try { & $httpdExe -k uninstall -n $svcName >$null 2>&1 } catch {}
+                }
+            }
+            & sc.exe delete $svcName >$null 2>&1
         }
     }
-
-    & sc.exe delete $ServiceName 2>&1 | Out-Null
-    & sc.exe delete "SPION-Web" 2>&1 | Out-Null
     Write-SipandaLog -Message "Layanan '$ServiceName' berhasil dicopot dari sistem." -Level "SUCCESS"
 }
 
