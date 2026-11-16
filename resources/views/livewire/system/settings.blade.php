@@ -874,4 +874,112 @@
 
     </form>
 
+    <!-- Bagian 8: Pembersihan Data Demo / Reset Bersih (Super Admin) -->
+    <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-6 shadow-sm space-y-4">
+        <div class="flex items-start justify-between flex-wrap gap-4">
+            <div>
+                <h3 class="text-base font-bold text-rose-950 flex items-center space-x-2">
+                    <span class="w-2 h-5 rounded-full bg-rose-600 inline-block"></span>
+                    <span>Pembersihan Data Demo / Dummy (Reset Basis Data Bersih)</span>
+                </h3>
+                <p class="text-xs text-rose-700 mt-1 leading-relaxed">
+                    Fitur ini digunakan saat sistem siap digunakan secara resmi (go-live). Seluruh data simulasi pengujian (pegawai dummy, handphone dummy, riwayat scan, anomali, dan berita acara) akan dihapus secara permanen sehingga website bersih 100% tanpa isi data percobaan.
+                </p>
+                <div class="mt-2 text-[11px] text-rose-600 font-medium">
+                    ⚠️ <strong>Akun Super Admin</strong>, hak akses peran, dan seluruh <strong>Pengaturan Instansi</strong> yang telah Anda simpan akan tetap dipertahankan.
+                </div>
+            </div>
+
+            <button type="button"
+                    wire:click="openCleanModal"
+                    class="px-5 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded-xl shadow-sm transition flex items-center space-x-2 shrink-0">
+                <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>Bersihkan Seluruh Data Demo</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Pembersihan Data Demo -->
+    @if($showCleanModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+             wire:keydown.escape="closeCleanModal">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden transform transition-all">
+                <div class="p-6 bg-rose-600 text-white flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold">Konfirmasi Pembersihan Data Demo</h3>
+                            <p class="text-xs text-rose-100">Tindakan ini tidak dapat dibatalkan</p>
+                        </div>
+                    </div>
+                    <button type="button" wire:click="closeCleanModal" class="text-rose-200 hover:text-white transition">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    @if($databaseSummary)
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs text-slate-700">
+                            <p class="font-bold text-slate-800 mb-1">Rincian data yang akan dihapus:</p>
+                            <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                <div>• Pegawai Demo: <strong>{{ $databaseSummary['employees'] }} orang</strong></div>
+                                <div>• Handphone Demo: <strong>{{ $databaseSummary['phones'] }} unit</strong></div>
+                                <div>• Log Pemindaian: <strong>{{ $databaseSummary['logs'] }} transaksi</strong></div>
+                                <div>• Berita Acara: <strong>{{ $databaseSummary['validations'] }} tanggal</strong></div>
+                                <div>• Catatan Anomali: <strong>{{ $databaseSummary['violations'] }} kasus</strong></div>
+                            </div>
+                        </div>
+                    @endif
+
+                    <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed">
+                        <strong>Perhatian:</strong> Seluruh tabel pegawai, ponsel, log scan, dan validasi harian akan dikosongkan. Akun Super Admin Anda tetap aman.
+                    </div>
+
+                    <div class="flex items-center space-x-2 pt-1">
+                        <input type="checkbox" id="wipeUsersInClean" wire:model="wipeUsersInClean" class="rounded text-rose-600 focus:ring-rose-500">
+                        <label for="wipeUsersInClean" class="text-xs text-slate-700 font-medium cursor-pointer">
+                            Hapus juga akun pengguna demo tambahan (hanya pertahankan akun Super Admin)
+                        </label>
+                    </div>
+
+                    <div class="pt-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">
+                            Ketik kata <span class="text-rose-600 font-mono font-black">BERSIHKAN</span> untuk konfirmasi:
+                        </label>
+                        <input type="text"
+                               wire:model="cleanConfirmationText"
+                               placeholder="BERSIHKAN"
+                               class="w-full text-xs font-mono font-bold tracking-wider rounded-xl border-slate-300 focus:border-rose-500 focus:ring-rose-500">
+                        @error('cleanConfirmationText')
+                            <span class="text-[11px] text-rose-600 mt-1 block font-semibold">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end space-x-3">
+                    <button type="button"
+                            wire:click="closeCleanModal"
+                            class="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 bg-white border border-slate-200 rounded-xl hover:bg-slate-100 transition">
+                        Batal
+                    </button>
+                    <button type="button"
+                            wire:click="executeCleanDemoData"
+                            wire:loading.attr="disabled"
+                            class="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow transition flex items-center space-x-1.5">
+                        <span wire:loading.remove wire:target="executeCleanDemoData">Ya, Kosongkan Basis Data</span>
+                        <span wire:loading wire:target="executeCleanDemoData">Membersihkan Data...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
 </div>

@@ -13,7 +13,7 @@ return new class extends Migration
         $additionalSettings = [
             [
                 'key' => 'institution_address',
-                'value' => 'Jl. Pangeran Antasari No. 1, Kec. Klangenan, Kab. Banjarmasin, Jawa Barat 45156',
+                'value' => 'Jl. Pangeran Antasari No. 1, Kec. Klangenan, Kab. Banjarmasin, Kalimantan Selatan 45156',
                 'description' => 'Alamat lengkap instansi pemasyarakatan untuk kop laporan resmi',
                 'created_at' => now(),
                 'updated_at' => now(),

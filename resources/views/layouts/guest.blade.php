@@ -25,7 +25,7 @@
                         S
                     </div>
                     <span class="mt-3 text-2xl font-black tracking-tight text-slate-900">SIPANDA</span>
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Lapas Narkotika Kelas IIA Banjarmasin<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></span>
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Lapas Narkotika Kelas IIA Banjarmasin</span>
                 </a>
             </div>
 

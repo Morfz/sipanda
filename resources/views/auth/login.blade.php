@@ -1,7 +1,7 @@
 <x-guest-layout>
     <div class="mb-6 text-center">
         <h2 class="text-xl font-bold text-slate-900 tracking-tight">Masuk ke Sistem SIPANDA</h2>
-        <p class="text-xs text-slate-500 mt-1">Lapas Narkotika Kelas IIA Banjarmasin<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></p>
+        <p class="text-xs text-slate-500 mt-1">Lapas Narkotika Kelas IIA Banjarmasin</p>
     </div>
 
     <!-- Status Sesi / Flash Message -->

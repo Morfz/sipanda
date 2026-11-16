@@ -16,7 +16,7 @@
                 </div>
                 <div>
                     <h2 class="text-xs font-bold text-white tracking-wide uppercase">SIPANDA LAPAS BANJARMASIN</h2>
-                    <p class="text-[10px] text-blue-300">Lapas Narkotika Kelas IIA Banjarmasin<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></p>
+                    <p class="text-[10px] text-blue-300">Lapas Narkotika Kelas IIA Banjarmasin</p>
                 </div>
             </div>
             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-900/80 text-blue-200 border border-blue-700/50">
@@ -52,7 +52,7 @@
             </div>
 
             <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-400">
-                SIPANDA &bull; Lapas Narkotika Kelas IIA Banjarmasin<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --><br>
+                SIPANDA &bull; Lapas Narkotika Kelas IIA Banjarmasin<br>
                 Kementerian Imigrasi dan Pemasyarakatan RI
             </div>
         </div>

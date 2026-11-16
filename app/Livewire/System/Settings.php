@@ -74,6 +74,12 @@ class Settings extends Component
     public ?array $waReminderTestResult = null;
     public ?array $waReportTestResult = null;
 
+    // Pembersihan Data Demo (Database Reset)
+    public bool   $showCleanModal          = false;
+    public string $cleanConfirmationText   = '';
+    public bool   $wipeUsersInClean        = false;
+    public ?array $databaseSummary         = null;
+
     protected function rules(): array
     {
         return [
@@ -396,6 +402,48 @@ class Settings extends Component
     public function selectWhatsappGroup(string $groupId): void
     {
         $this->whatsapp_group_id = $groupId;
+    }
+
+    /** Buka modal konfirmasi pembersihan data demo */
+    public function openCleanModal(): void
+    {
+        Gate::authorize('manage-system-settings');
+        $this->databaseSummary = app(\App\Services\DatabaseCleanupService::class)->getSummary();
+        $this->cleanConfirmationText = '';
+        $this->wipeUsersInClean = false;
+        $this->showCleanModal = true;
+    }
+
+    /** Tutup modal konfirmasi pembersihan */
+    public function closeCleanModal(): void
+    {
+        $this->showCleanModal = false;
+        $this->cleanConfirmationText = '';
+        $this->wipeUsersInClean = false;
+    }
+
+    /** Eksekusi pembersihan seluruh data demo */
+    public function executeCleanDemoData(\App\Services\DatabaseCleanupService $cleanupService): void
+    {
+        Gate::authorize('manage-system-settings');
+        if (! auth()->user()->hasRole('super_admin')) {
+            session()->flash('error', 'Hanya Super Admin yang berwenang membersihkan data sistem.');
+            return;
+        }
+
+        if (trim(strtoupper($this->cleanConfirmationText)) !== 'BERSIHKAN') {
+            $this->addError('cleanConfirmationText', "Ketik kata 'BERSIHKAN' dengan huruf kapital untuk mengonfirmasi.");
+            return;
+        }
+
+        $result = $cleanupService->cleanDemoData($this->wipeUsersInClean);
+
+        $this->showCleanModal = false;
+        $this->cleanConfirmationText = '';
+        $this->wipeUsersInClean = false;
+        $this->databaseSummary = $cleanupService->getSummary();
+
+        session()->flash('success', "Seluruh data demo berhasil dibersihkan ({$result['deleted_employees']} pegawai, {$result['deleted_phones']} HP, {$result['deleted_logs']} log scan). Basis data kini 100% bersih.");
     }
 
     public function render()

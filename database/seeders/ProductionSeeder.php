@@ -37,7 +37,7 @@ class ProductionSeeder extends Seeder
         // 3. Inisialisasi pengaturan default instansi jika belum ada
         $defaultSettings = [
             'institution_name' => 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin',
-            'institution_address' => 'Jl. Pangeran Drajat No. 59, Kesambi, Kota Banjarmasin, Jawa Barat 45133',
+            'institution_address' => 'Jl. Pangeran Drajat No. 59, Kesambi, Kota Banjarmasin, Kalimantan Selatan 45133',
             'institution_phone' => '(0231) 203875',
             'institution_email' => 'lapasnarkotika.banjarmasin@kemenkumham.go.id',
             'institution_website' => 'lapasbanjarmasin.kemenkumham.go.id',

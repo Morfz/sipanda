@@ -15,7 +15,7 @@ Pada hari ini, **................** tanggal **...** bulan **................** t
    **NIP** : ....................................................  
    **Pangkat/Gol** : ....................................................  
    **Jabatan** : Kepala Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin  
-   **Alamat** : Jl. Pangeran Drajat No. 59, Kesambi, Kota Banjarmasin, Jawa Barat  
+   **Alamat** : Jl. Pangeran Drajat No. 59, Kesambi, Kota Banjarmasin, Kalimantan Selatan  
    Bertindak untuk dan atas nama Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin, yang selanjutnya disebut sebagai **PIHAK KEDUA**.
 
 Secara bersama-sama menyatakan bahwa:
