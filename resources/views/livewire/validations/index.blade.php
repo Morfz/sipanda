@@ -236,15 +236,14 @@
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
                     <tr>
-                        <th class="py-3.5 px-4">Tanggal Rekapitulasi</th>
-                        <th class="py-3.5 px-3 text-center">Masuk</th>
-                        <th class="py-3.5 px-3 text-center">Keluar</th>
-                        <th class="py-3.5 px-3 text-center">Total</th>
-                        <th class="py-3.5 px-3 text-center">Anomali</th>
-                        <th class="py-3.5 px-4 text-center">Status Validasi</th>
-                        <th class="py-3.5 px-3 hidden lg:table-cell">Validator</th>
-                        <th class="py-3.5 px-3 hidden xl:table-cell">Catatan</th>
-                        <th class="py-3.5 px-4 text-right">Aksi</th>
+                        <th class="py-3.5 px-5">Tanggal Rekapitulasi</th>
+                        <th class="py-3.5 px-2 text-center w-16">Masuk</th>
+                        <th class="py-3.5 px-2 text-center w-16">Keluar</th>
+                        <th class="py-3.5 px-2 text-center w-16">Total</th>
+                        <th class="py-3.5 px-3 text-center w-24">Anomali</th>
+                        <th class="py-3.5 px-4 text-center w-36">Status Validasi</th>
+                        <th class="py-3.5 px-4 w-44">Validator</th>
+                        <th class="py-3.5 px-5 text-right w-44">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
@@ -257,26 +256,26 @@
                         <tr wire:click="openReviewModal({{ $item->id }})" 
                             title="Klik untuk membuka & validasi rekapitulasi tanggal {{ $item->date->translatedFormat('d F Y') }}"
                             class="hover:bg-indigo-50/70 transition cursor-pointer group">
-                            <td class="py-3.5 px-4 whitespace-nowrap">
+                            <td class="py-3.5 px-5">
                                 <span class="font-bold text-slate-900 group-hover:text-indigo-600 transition block text-sm">
                                     {{ $item->date->translatedFormat('l, d F Y') }}
                                 </span>
                                 <span class="text-[10px] text-slate-400 font-mono">{{ $dKey }}</span>
                             </td>
 
-                            <td class="py-3.5 px-3 text-center whitespace-nowrap">
+                            <td class="py-3.5 px-2 text-center whitespace-nowrap">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-emerald-50 text-emerald-700">
                                     {{ $stats['in'] }}
                                 </span>
                             </td>
 
-                            <td class="py-3.5 px-3 text-center whitespace-nowrap">
+                            <td class="py-3.5 px-2 text-center whitespace-nowrap">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-blue-50 text-blue-700">
                                     {{ $stats['out'] }}
                                 </span>
                             </td>
 
-                            <td class="py-3.5 px-3 text-center whitespace-nowrap font-bold text-slate-800">
+                            <td class="py-3.5 px-2 text-center whitespace-nowrap font-bold text-slate-800">
                                 {{ $stats['total'] }}
                             </td>
 
@@ -309,22 +308,25 @@
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-3 hidden lg:table-cell whitespace-nowrap">
+                            <td class="py-3.5 px-4">
                                 @if($item->validator)
-                                    <div class="font-bold text-slate-900 text-[11px]">{{ $item->validator->trashed() ? $item->validator->name . ' (diarsipkan)' : $item->validator->name }}</div>
-                                    <div class="text-[10px] text-slate-400">
-                                        {{ $item->validated_at ? $item->validated_at->format('d/m/Y H:i') : '-' }}
+                                    <div class="font-bold text-slate-900 text-xs leading-tight">
+                                        {{ $item->validator->trashed() ? $item->validator->name . ' (diarsipkan)' : $item->validator->name }}
                                     </div>
+                                    <div class="text-[10px] text-slate-400 mt-0.5">
+                                        {{ $item->validated_at ? $item->validated_at->format('d/m/Y H:i') : '-' }} WIB
+                                    </div>
+                                    @if($item->notes)
+                                        <div class="text-[10px] text-slate-500 italic truncate max-w-[170px] mt-0.5" title="{{ $item->notes }}">
+                                            "{{ $item->notes }}"
+                                        </div>
+                                    @endif
                                 @else
                                     <span class="text-slate-400 italic text-xs">Belum ditinjau</span>
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-3 hidden xl:table-cell max-w-xs truncate text-[11px] text-slate-600" title="{{ $item->notes }}">
-                                {{ $item->notes ?: '-' }}
-                            </td>
-
-                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <td class="py-3.5 px-5 text-right whitespace-nowrap">
                                 <button type="button" 
                                         wire:click.stop="openReviewModal({{ $item->id }})" 
                                         class="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-sm {{ $isLocked ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-100' }}">
@@ -345,7 +347,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="py-12 text-center text-slate-400">
+                            <td colspan="8" class="py-12 text-center text-slate-400">
                                 Tidak ada data rekapitulasi harian yang sesuai filter.
                             </td>
                         </tr>
