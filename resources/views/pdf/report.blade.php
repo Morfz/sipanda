@@ -15,25 +15,51 @@
             line-height: 1.3;
         }
         .header-kop {
-            text-align: center;
             border-bottom: 3px double #0f172a;
-            padding-bottom: 6px;
+            padding-bottom: 8px;
             margin-bottom: 12px;
         }
-        .header-kop h2 {
+        .kop-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: none;
+            margin: 0;
+            padding: 0;
+        }
+        .kop-table td {
+            border: none;
+            padding: 0;
+            vertical-align: middle;
+        }
+        .kop-logo-td {
+            width: 80px;
+            text-align: left;
+        }
+        .kop-spacer-td {
+            width: 80px;
+        }
+        .kop-logo {
+            width: 70px;
+            height: 70px;
+            display: block;
+        }
+        .kop-text-td {
+            text-align: center;
+        }
+        .kop-text-td h2 {
             font-size: 11pt;
             font-weight: bold;
             margin: 0;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-        .header-kop h3 {
+        .kop-text-td h3 {
             font-size: 10pt;
             font-weight: bold;
             margin: 2px 0;
             text-transform: uppercase;
         }
-        .header-kop h1 {
+        .kop-text-td h1 {
             font-size: 12pt;
             font-weight: 800;
             margin: 2px 0;
@@ -41,7 +67,7 @@
             letter-spacing: 1px;
             color: #0f172a;
         }
-        .header-kop p {
+        .kop-text-td p {
             font-size: 8pt;
             margin: 1px 0;
             color: #334155;
@@ -153,14 +179,37 @@
     </style>
 </head>
 <body>
+@php
+    $logoSrc = $logo_base64 ?? null;
+    if (!$logoSrc) {
+        $logoPath = public_path('images/logo-kemenimipas.png');
+        if (file_exists($logoPath)) {
+            $logoSrc = 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath));
+        }
+    }
+@endphp
 
     <!-- KOP SURAT RESMI -->
     <div class="header-kop">
-        <h2>KEMENTERIAN HUKUM DAN HAK ASASI MANUSIA R.I.</h2>
-        <h3>KANTOR WILAYAH JAWA BARAT</h3>
-        <h1>{{ strtoupper($institution['name']) }}</h1>
-        <p>{{ $institution['address'] }}</p>
-        <p>{{ $institution['phone'] }}</p>
+        <table class="kop-table">
+            <tr>
+                <td class="kop-logo-td">
+                    @if ($logoSrc)
+                        <img src="{{ $logoSrc }}" class="kop-logo" alt="Logo Kemenimipas">
+                    @endif
+                </td>
+                <td class="kop-text-td">
+                    <h2>KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN REPUBLIK INDONESIA</h2>
+                    <h3>KANTOR WILAYAH JAWA BARAT</h3>
+                    <h1>{{ strtoupper($institution['name']) }}</h1>
+                    <p>{{ $institution['address'] }}</p>
+                    <p>{{ $institution['phone'] }}</p>
+                </td>
+                <td class="kop-spacer-td">
+                    <!-- Penyeimbang ruang kiri-kanan agar teks kop tetap presisi di tengah -->
+                </td>
+            </tr>
+        </table>
     </div>
 
     <!-- JUDUL NASKAH DINAS -->

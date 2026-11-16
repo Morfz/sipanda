@@ -165,8 +165,9 @@
                 </h4>
                 <p class="text-xs text-slate-500">Periode: <strong>{{ $reportData['period_label'] }}</strong> &bull; Total Baris: {{ count($reportData['logs']) }}</p>
             </div>
-            <div class="text-xs text-slate-500">
-                Kop: <strong>{{ $reportData['institution']['name'] }}</strong>
+            <div class="flex items-center space-x-2 text-xs text-slate-600">
+                <img src="{{ asset('images/logo-kemenimipas.png') }}" alt="Logo Instansi" class="w-6 h-6 object-contain">
+                <span>Kop: <strong>{{ $reportData['institution']['name'] }}</strong></span>
             </div>
         </div>
 

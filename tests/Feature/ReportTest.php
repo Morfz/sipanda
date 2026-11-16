@@ -112,6 +112,19 @@ test('ekspor PDF menghasilkan file PDF resmi dengan kop dan blok tanda tangan', 
     expect($response->headers->get('content-disposition'))->toContain('.pdf');
 });
 
+test('data laporan memuat logo resmi kemenimipas dalam format base64 dan kop berlogo', function () {
+    $reportService = app(\App\Services\ReportService::class);
+    $data = $reportService->getReportData(['type' => 'daily']);
+
+    expect($data['logo_base64'])->not->toBeNull()
+        ->and($data['logo_base64'])->toStartWith('data:image/png;base64,');
+
+    $html = view('pdf.report', $data)->render();
+    expect($html)->toContain('data:image/png;base64,')
+        ->and($html)->toContain('KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN REPUBLIK INDONESIA')
+        ->and($html)->toContain('kop-logo');
+});
+
 test('ekspor Excel menghasilkan file spreadsheet terformat dengan benar', function () {
     $this->actingAs($this->superAdmin);
 

@@ -128,6 +128,7 @@ class ReportService
                 'kakplp_name' => Setting::kakplpName(),
                 'kakplp_nip' => Setting::kakplpNip(),
             ],
+            'logo_base64' => $this->getLogoBase64(),
             'filter_employee' => $targetEmployee,
             'filter_unit' => $unit,
             'printed_at' => now()->translatedFormat('d F Y, H:i') . ' WIB',
@@ -169,5 +170,18 @@ class ReportService
             ->log("Laporan harian otomatis tanggal {$targetDate} berhasil dihasilkan dan diarsipkan.");
 
         return $filePath;
+    }
+
+    /**
+     * Dapatkan logo instansi resmi dalam format Base64 Data URI untuk dokumen PDF.
+     */
+    public function getLogoBase64(): ?string
+    {
+        $logoPath = public_path('images/logo-kemenimipas.png');
+        if (File::exists($logoPath)) {
+            return 'data:image/png;base64,' . base64_encode(File::get($logoPath));
+        }
+
+        return null;
     }
 }
