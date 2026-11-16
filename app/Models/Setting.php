@@ -199,4 +199,10 @@ class Setting extends Model
     {
         return static::get('whatsapp_notify_anomaly', '1') === '1';
     }
+
+    /** Kirim rekapitulasi harian ke WhatsApp? */
+    public static function whatsappNotifyDailyRecap(): bool
+    {
+        return static::get('whatsapp_notify_daily_recap', '1') === '1';
+    }
 }

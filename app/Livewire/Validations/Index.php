@@ -7,9 +7,12 @@ use App\Enums\ValidationStatus;
 use App\Models\DailyValidation;
 use App\Models\PhoneLog;
 use App\Models\Violation;
+use App\Services\ReportService;
+use App\Services\WhatsappService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -45,6 +48,14 @@ class Index extends Component
     public string $validationNotes = '';
     public string $rejectionNotes = '';
     public bool $showRejectConfirmation = false;
+
+    /**
+     * Opsi & Notifikasi WhatsApp.
+     */
+    public bool $sendWaOnValidate = true;
+    public ?string $waFlashMessage = null;
+    public ?string $waFlashType = null;
+    public ?string $waShareUrl = null;
 
     /**
      * Inisialisasi awal komponen dan sinkronisasi tanggal yang memiliki catatan log scan.
@@ -170,8 +181,68 @@ class Index extends Component
             ->performedOn($this->selectedValidation)
             ->log("Ka.KPLP memvalidasi dan mengunci rekapitulasi harian tanggal {$dateString}. Catatan: {$notes}");
 
+        // 4. Kirim rekap ke WhatsApp jika opsi dicentang dan layanan aktif
+        if ($this->sendWaOnValidate && WhatsappService::isEnabled()) {
+            try {
+                $reportService = app(ReportService::class);
+                $whatsappService = app(WhatsappService::class);
+                $reportData = $reportService->getReportData([
+                    'type' => 'daily',
+                    'date_from' => $dateString,
+                    'date_to' => $dateString,
+                ]);
+                $whatsappService->sendRecap($reportData);
+            } catch (\Throwable $e) {
+                Log::warning('[WhatsApp] Gagal kirim rekap saat validasi: ' . $e->getMessage());
+            }
+        }
+
         session()->flash('status', "Rekapitulasi harian tanggal {$this->selectedValidation->date->format('d/m/Y')} berhasil divalidasi dan dikunci.");
         $this->closeReviewModal();
+    }
+
+    /**
+     * Kirim rekapitulasi harian tanggal yang sedang dibuka ke WhatsApp.
+     */
+    public function sendWhatsAppDailyRecap(ReportService $reportService, WhatsappService $whatsappService): void
+    {
+        Gate::authorize('validate-daily');
+
+        if (!$this->selectedValidation) {
+            return;
+        }
+
+        $dateString = $this->selectedValidation->date->toDateString();
+        $reportData = $reportService->getReportData([
+            'type' => 'daily',
+            'date_from' => $dateString,
+            'date_to' => $dateString,
+        ]);
+
+        $message = $whatsappService->formatRecapMessage($reportData);
+        $this->waShareUrl = $whatsappService->getShareUrl($message);
+
+        if (WhatsappService::isEnabled()) {
+            $result = $whatsappService->sendRecap($reportData);
+            if ($result['success'] ?? false) {
+                $this->waFlashMessage = 'Rekapitulasi tanggal ' . $this->selectedValidation->date->format('d/m/Y') . ' berhasil dikirim ke grup WhatsApp!';
+                $this->waFlashType = 'success';
+            } else {
+                $err = $result['error'] ?? 'Layanan WhatsApp tidak terhubung';
+                $this->waFlashMessage = "Gagal kirim otomatis ({$err}). Anda dapat membagikannya via tombol 'Buka WhatsApp Web'.";
+                $this->waFlashType = 'warning';
+            }
+        } else {
+            $this->waFlashMessage = 'Layanan bot WhatsApp belum aktif di Pengaturan. Gunakan tombol "Buka WhatsApp Web" untuk membagikan rekap.';
+            $this->waFlashType = 'info';
+        }
+    }
+
+    public function dismissWaFlash(): void
+    {
+        $this->waFlashMessage = null;
+        $this->waFlashType = null;
+        $this->waShareUrl = null;
     }
 
     /**

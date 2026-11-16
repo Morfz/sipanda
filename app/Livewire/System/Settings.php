@@ -27,6 +27,7 @@ class Settings extends Component
     public string $whatsapp_group_id      = '';
     public bool   $whatsapp_notify_scan   = true;
     public bool   $whatsapp_notify_anomaly = true;
+    public bool   $whatsapp_notify_daily_recap = true;
 
     // Status cek koneksi WA (sementara, tidak disimpan)
     public ?array $waStatus = null;
@@ -53,6 +54,7 @@ class Settings extends Component
             'whatsapp_group_id'         => ['required_if:whatsapp_enabled,true', 'nullable', 'string', 'max:255'],
             'whatsapp_notify_scan'      => ['boolean'],
             'whatsapp_notify_anomaly'   => ['boolean'],
+            'whatsapp_notify_daily_recap' => ['boolean'],
         ];
     }
 
@@ -96,6 +98,7 @@ class Settings extends Component
         $this->whatsapp_group_id       = Setting::whatsappGroupId();
         $this->whatsapp_notify_scan    = Setting::whatsappNotifyScan();
         $this->whatsapp_notify_anomaly = Setting::whatsappNotifyAnomaly();
+        $this->whatsapp_notify_daily_recap = Setting::whatsappNotifyDailyRecap();
     }
 
     public function saveSettings(): void
@@ -122,8 +125,9 @@ class Settings extends Component
         Setting::set('whatsapp_node_url',       $validated['whatsapp_node_url'] ?? 'http://127.0.0.1:3721', 'URL service Node.js WhatsApp');
         Setting::set('whatsapp_api_key',        $validated['whatsapp_api_key'] ?? '',          'API key service WhatsApp');
         Setting::set('whatsapp_group_id',       $validated['whatsapp_group_id'] ?? '',         'ID grup/nomor tujuan notifikasi WhatsApp');
-        Setting::set('whatsapp_notify_scan',    $validated['whatsapp_notify_scan'] ? '1' : '0',    'Kirim notif setiap scan');
-        Setting::set('whatsapp_notify_anomaly', $validated['whatsapp_notify_anomaly'] ? '1' : '0', 'Kirim notif setiap anomali');
+        Setting::set('whatsapp_notify_scan',        $validated['whatsapp_notify_scan'] ? '1' : '0',        'Kirim notif setiap scan');
+        Setting::set('whatsapp_notify_anomaly',     $validated['whatsapp_notify_anomaly'] ? '1' : '0',     'Kirim notif setiap anomali');
+        Setting::set('whatsapp_notify_daily_recap', $validated['whatsapp_notify_daily_recap'] ? '1' : '0', 'Kirim rekapitulasi harian ke WhatsApp');
 
         // Reset state cek koneksi
         $this->waStatus    = null;

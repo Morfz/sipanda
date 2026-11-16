@@ -4,6 +4,7 @@ namespace App\Livewire\Reports;
 
 use App\Models\Employee;
 use App\Services\ReportService;
+use App\Services\WhatsappService;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -17,6 +18,11 @@ class Index extends Component
     public string $dateTo = '';
     public ?int $employeeId = null;
     public string $unit = '';
+
+    // Notifikasi & Link Berbagi WhatsApp
+    public ?string $waFlashMessage = null;
+    public ?string $waFlashType = null;
+    public ?string $waShareUrl = null;
 
     protected $queryString = [
         'reportType' => ['except' => 'daily'],
@@ -74,6 +80,47 @@ class Index extends Component
     public function updatedUnit(): void
     {
         $this->resetPage();
+    }
+
+    /**
+     * Kirim rekapitulasi data laporan saat ini ke WhatsApp.
+     */
+    public function sendWhatsAppRecap(ReportService $reportService, WhatsappService $whatsappService): void
+    {
+        Gate::authorize('view-reports');
+
+        $reportData = $reportService->getReportData([
+            'type' => $this->reportType,
+            'date_from' => $this->dateFrom,
+            'date_to' => $this->dateTo,
+            'employee_id' => $this->employeeId,
+            'unit' => $this->unit,
+        ]);
+
+        $message = $whatsappService->formatRecapMessage($reportData);
+        $this->waShareUrl = $whatsappService->getShareUrl($message);
+
+        if (WhatsappService::isEnabled()) {
+            $result = $whatsappService->sendRecap($reportData);
+            if ($result['success'] ?? false) {
+                $this->waFlashMessage = 'Rekapitulasi berhasil dikirim otomatis ke grup WhatsApp!';
+                $this->waFlashType = 'success';
+            } else {
+                $err = $result['error'] ?? 'Layanan tidak merespons';
+                $this->waFlashMessage = "Gagal kirim otomatis ({$err}). Anda tetap dapat menggunakan tombol 'Buka WhatsApp Web' di bawah.";
+                $this->waFlashType = 'warning';
+            }
+        } else {
+            $this->waFlashMessage = 'Layanan bot WhatsApp belum aktif. Gunakan tombol "Buka WhatsApp Web" di bawah untuk membagikan rekapitulasi secara instan.';
+            $this->waFlashType = 'info';
+        }
+    }
+
+    public function dismissWaFlash(): void
+    {
+        $this->waFlashMessage = null;
+        $this->waFlashType = null;
+        $this->waShareUrl = null;
     }
 
     public function render(ReportService $reportService)

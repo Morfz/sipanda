@@ -263,6 +263,19 @@
                         <div class="absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full shadow transition-all peer-checked:translate-x-4"></div>
                     </label>
                 </div>
+
+                {{-- Opsi Kirim Rekapitulasi Harian ke WA --}}
+                <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">Kirim Rekapitulasi ke WhatsApp</p>
+                        <p class="text-[11px] text-slate-500">Aktifkan opsi & fitur pengiriman rekapitulasi harian / laporan ke grup WhatsApp</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" wire:model="whatsapp_notify_daily_recap" class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-indigo-600 transition-colors"></div>
+                        <div class="absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full shadow transition-all peer-checked:translate-x-4"></div>
+                    </label>
+                </div>
             </div>
 
             {{-- Cek Status & Uji Coba --}}

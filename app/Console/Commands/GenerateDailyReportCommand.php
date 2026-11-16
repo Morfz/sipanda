@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Setting;
 use App\Services\ReportService;
+use App\Services\WhatsappService;
 use Exception;
 use Illuminate\Console\Command;
 
@@ -35,6 +37,26 @@ class GenerateDailyReportCommand extends Command
         try {
             $filePath = $reportService->saveDailyPdfReport($targetDate);
             $this->info("✓ Laporan harian berhasil disimpan: {$filePath}");
+
+            // Kirim rekapitulasi ke WhatsApp jika fitur diaktifkan
+            if (Setting::whatsappNotifyDailyRecap() && WhatsappService::isEnabled()) {
+                try {
+                    $reportData = $reportService->getReportData([
+                        'type' => 'daily',
+                        'date_from' => $targetDate,
+                        'date_to' => $targetDate,
+                    ]);
+                    $waService = app(WhatsappService::class);
+                    $waResult = $waService->sendRecap($reportData);
+                    if ($waResult['success'] ?? false) {
+                        $this->info("✓ Rekapitulasi harian berhasil dikirim ke grup WhatsApp.");
+                    } else {
+                        $this->warn("! Gagal mengirim rekap ke WhatsApp: " . ($waResult['error'] ?? 'Layanan tidak merespons'));
+                    }
+                } catch (\Throwable $waEx) {
+                    $this->warn("! Gagal mengirim rekap ke WhatsApp: {$waEx->getMessage()}");
+                }
+            }
 
             return Command::SUCCESS;
         } catch (Exception $e) {

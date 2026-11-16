@@ -235,3 +235,87 @@ test('pengaturan whatsapp dapat mengambil daftar grup dan memilih grup', functio
         ->call('selectWhatsappGroup', '1203630412345678@g.us')
         ->assertSet('whatsapp_group_id', '1203630412345678@g.us');
 });
+
+test('whatsapp service memformat pesan rekapitulasi dengan benar dan menghasilkan link share whatsapp web', function () {
+    $service = new WhatsappService();
+    $reportData = [
+        'institution' => [
+            'name' => 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin',
+            'post_name' => 'Pos Pintu Utama (P2U)',
+        ],
+        'type_name' => 'Laporan Harian',
+        'period_label' => 'Senin, 16 November 2026',
+        'stats' => [
+            'total_scans' => 15,
+            'total_in' => 10,
+            'total_out' => 5,
+            'total_anomalies' => 0,
+            'validation_status' => 'VALIDATED',
+        ],
+        'logs' => collect([]),
+        'printed_at' => '16/11/2026 17:00 WIB',
+        'printed_by' => 'Ka.KPLP',
+    ];
+
+    $message = $service->formatRecapMessage($reportData);
+
+    expect($message)->toContain('REKAPITULASI PENGAWASAN HP (SIPANDA)')
+        ->and($message)->toContain('Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin')
+        ->and($message)->toContain('Total Scan : *15*')
+        ->and($message)->toContain('Total Masuk (IN) : *10*')
+        ->and($message)->toContain('Total Keluar (OUT) : *5*')
+        ->and($message)->toContain('Nihil (0)');
+
+    $shareUrl = $service->getShareUrl($message);
+    expect($shareUrl)->toStartWith('https://api.whatsapp.com/send?text=');
+});
+
+test('komponen livewire laporan dapat memicu kirim rekap ke whatsapp', function () {
+    Http::fake([
+        'http://127.0.0.1:3721/send' => Http::response(['success' => true], 200),
+    ]);
+
+    Setting::set('whatsapp_enabled', '1');
+    Setting::set('whatsapp_node_url', 'http://127.0.0.1:3721');
+    Setting::set('whatsapp_group_id', 'group-rekap@g.us');
+
+    $this->actingAs($this->superAdmin);
+
+    Livewire::test(\App\Livewire\Reports\Index::class)
+        ->assertSee('Kirim Rekap ke WA')
+        ->call('sendWhatsAppRecap')
+        ->assertSet('waFlashType', 'success')
+        ->assertSee('Rekapitulasi berhasil dikirim otomatis ke grup WhatsApp')
+        ->assertSee('Buka di WhatsApp Web');
+
+    Http::assertSent(function ($request) {
+        return $request->url() === 'http://127.0.0.1:3721/send'
+            && str_contains($request['message'], 'REKAPITULASI PENGAWASAN HP');
+    });
+});
+
+test('komponen livewire validasi dapat mengirim rekap ke whatsapp', function () {
+    Http::fake([
+        'http://127.0.0.1:3721/send' => Http::response(['success' => true], 200),
+    ]);
+
+    Setting::set('whatsapp_enabled', '1');
+    Setting::set('whatsapp_node_url', 'http://127.0.0.1:3721');
+    Setting::set('whatsapp_group_id', 'group-validasi@g.us');
+
+    $validator = User::where('username', 'validator')->first();
+    $this->actingAs($validator);
+
+    $validation = \App\Models\DailyValidation::create([
+        'date' => now()->startOfDay(),
+        'status' => \App\Enums\ValidationStatus::PENDING,
+    ]);
+
+    Livewire::test(\App\Livewire\Validations\Index::class)
+        ->call('openReviewModal', $validation->id)
+        ->assertSee('Kirim Rekap ke WA')
+        ->assertSee('Kirim rekapitulasi harian ke WhatsApp')
+        ->call('sendWhatsAppDailyRecap')
+        ->assertSet('waFlashType', 'success')
+        ->assertSee('berhasil dikirim ke grup WhatsApp');
+});

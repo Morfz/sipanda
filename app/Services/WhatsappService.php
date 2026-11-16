@@ -99,6 +99,88 @@ class WhatsappService
     }
 
     /**
+     * Format teks rekapitulasi untuk pesan WhatsApp.
+     *
+     * @param array $reportData Data laporan dari ReportService::getReportData()
+     * @return string
+     */
+    public function formatRecapMessage(array $reportData): string
+    {
+        $instName = $reportData['institution']['name'] ?? Setting::institutionName();
+        $postName = $reportData['institution']['post_name'] ?? Setting::postName();
+        $period   = $reportData['period_label'] ?? now()->translatedFormat('l, d F Y');
+        $typeName = strtoupper($reportData['type_name'] ?? 'Laporan Harian');
+        $stats    = $reportData['stats'] ?? [];
+
+        $totalScans     = $stats['total_scans'] ?? 0;
+        $totalIn        = $stats['total_in'] ?? 0;
+        $totalOut       = $stats['total_out'] ?? 0;
+        $totalAnomalies = $stats['total_anomalies'] ?? 0;
+        $statusVal      = $stats['validation_status'] ?? '-';
+
+        $msg = "📊 *REKAPITULASI PENGAWASAN HP (SIPANDA)*\n";
+        $msg .= "🏛️ *{$instName}*\n";
+        $msg .= "📍 Pos: {$postName}\n";
+        $msg .= "📅 Periode: {$typeName} ({$period})\n\n";
+
+        $msg .= "📈 *Ringkasan Data:*\n";
+        $msg .= "• Total Scan : *{$totalScans}*\n";
+        $msg .= "• Total Masuk (IN) : *{$totalIn}*\n";
+        $msg .= "• Total Keluar (OUT) : *{$totalOut}*\n";
+        $msg .= "• Total Anomali : *" . ($totalAnomalies > 0 ? "⚠️ {$totalAnomalies} Kasus" : "Nihil (0)") . "*\n";
+        $msg .= "• Status Validasi : *{$statusVal}*\n\n";
+
+        if ($totalAnomalies > 0 && ! empty($reportData['logs'])) {
+            $msg .= "⚠️ *Rincian Anomali:*\n";
+            $anomalyCount = 0;
+            foreach ($reportData['logs'] as $log) {
+                if ($log->hasAnomaly() && $anomalyCount < 5) {
+                    $empName = $log->employee?->full_name ?? ($log->raw_token ?? 'Token tidak dikenal');
+                    $anomType = $log->anomaly_type?->label() ?? 'Anomali';
+                    $scanTime = $log->scanned_at ? $log->scanned_at->format('H:i') : '-';
+                    $msg .= "- [{$scanTime}] {$empName}: {$anomType}\n";
+                    $anomalyCount++;
+                }
+            }
+            if ($totalAnomalies > 5) {
+                $rem = $totalAnomalies - 5;
+                $msg .= "_...dan {$rem} anomali lainnya._\n";
+            }
+            $msg .= "\n";
+        }
+
+        $printedAt = $reportData['printed_at'] ?? now()->translatedFormat('d/m/Y H:i') . ' WIB';
+        $printedBy = $reportData['printed_by'] ?? (auth()->user()?->name ?? 'Sistem Otomatis SIPANDA');
+
+        $msg .= "🕒 Diterbitkan: {$printedAt}\n";
+        $msg .= "👤 Oleh: {$printedBy}\n";
+        $msg .= "🤖 _Sistem Informasi Pengawasan Handphone (SIPANDA)_";
+
+        return $msg;
+    }
+
+    /**
+     * Kirim rekapitulasi ke WhatsApp.
+     *
+     * @param array $reportData
+     * @param string|null $overrideTo
+     * @return array{success: bool, error?: string}
+     */
+    public function sendRecap(array $reportData, ?string $overrideTo = null): array
+    {
+        $message = $this->formatRecapMessage($reportData);
+        return $this->sendRaw($message, $overrideTo);
+    }
+
+    /**
+     * Hasilkan tautan berbagi langsung ke WhatsApp Web / Mobile.
+     */
+    public function getShareUrl(string $message): string
+    {
+        return 'https://api.whatsapp.com/send?text=' . urlencode($message);
+    }
+
+    /**
      * Kirim teks bebas ke grup WhatsApp yang dikonfigurasi.
      * Gunakan untuk notifikasi uji coba dari halaman Pengaturan.
      *
