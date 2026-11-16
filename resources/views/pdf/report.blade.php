@@ -207,11 +207,21 @@
                     @endif
                 </td>
                 <td class="kop-text-td">
-                    <h2>KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN REPUBLIK INDONESIA</h2>
-                    <h3>KANTOR WILAYAH JAWA BARAT</h3>
+                    <h2>{{ strtoupper($institution['ministry'] ?? 'KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN REPUBLIK INDONESIA') }}</h2>
+                    <h3>{{ strtoupper($institution['regional_office'] ?? 'KANTOR WILAYAH KALIMANTAN SELATAN') }}</h3>
                     <h1>{{ strtoupper($institution['name']) }}</h1>
                     <p>{{ $institution['address'] }}</p>
-                    <p>{{ $institution['phone'] }}</p>
+                    <p>
+                        @if(!empty($institution['phone']))
+                            <span>Telepon: {{ $institution['phone'] }}</span>
+                        @endif
+                        @if(!empty($institution['email']))
+                            <span> &bull; Email: {{ $institution['email'] }}</span>
+                        @endif
+                        @if(!empty($institution['website']))
+                            <span> &bull; Laman: {{ $institution['website'] }}</span>
+                        @endif
+                    </p>
                 </td>
                 <td class="kop-spacer-td">
                     <!-- Penyeimbang ruang kiri-kanan agar teks kop tetap presisi di tengah -->
@@ -338,15 +348,15 @@
         <tr>
             <td>
                 Mengetahui / Memeriksa,<br>
-                <strong>Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)</strong>
+                <strong>{{ $institution['kakplp_title'] ?? 'Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)' }}</strong>
                 <div class="signature-space"></div>
                 <div class="signatory-name">{{ $institution['kakplp_name'] }}</div>
                 <div>NIP. {{ $institution['kakplp_nip'] }}</div>
             </td>
             <td>
-                Banjarmasin, {{ now()->translatedFormat('d F Y') }}<br>
+                {{ $institution['city'] ?? 'Banjarmasin' }}, {{ now()->translatedFormat('d F Y') }}<br>
                 Mengesahkan,<br>
-                <strong>Kepala Lembaga Pemasyarakatan</strong>
+                <strong>{{ $institution['kalapas_title'] ?? 'Kepala Lembaga Pemasyarakatan' }}</strong>
                 <div class="signature-space"></div>
                 <div class="signatory-name">{{ $institution['kalapas_name'] }}</div>
                 <div>NIP. {{ $institution['kalapas_nip'] }}</div>

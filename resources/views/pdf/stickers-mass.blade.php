@@ -205,7 +205,7 @@
                                 <tr>
                                     <td>
                                         <div class="title-main">SIPANDA &bull; TANDA IZIN BAWA HP</div>
-                                        <div class="title-sub">LAPAS NARKOTIKA KELAS IIA BANJARMASIN</div>
+                                        <div class="title-sub">{{ strtoupper(\App\Models\Setting::institutionName()) }}</div>
                                     </td>
                                     <td style="text-align: right; width: 12mm;">
                                         <span class="badge-resmi">RESMI</span>

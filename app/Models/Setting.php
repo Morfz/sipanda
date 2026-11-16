@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -67,6 +68,38 @@ class Setting extends Model
     }
 
     /**
+     * Retensi berkas cadangan data otomatis (hari, default: 30).
+     */
+    public static function backupRetentionDays(): int
+    {
+        return (int) static::get('backup_retention_days', config('sipanda.backup_retention_days', 30));
+    }
+
+    /**
+     * Prefiks kode QR baru (default: SIPANDA-).
+     */
+    public static function qrPrefix(): string
+    {
+        return (string) static::get('qr_prefix', config('sipanda.qr_prefix', 'SIPANDA-'));
+    }
+
+    /**
+     * Kementerian / Lembaga Induk resmi untuk kop laporan.
+     */
+    public static function institutionMinistry(): string
+    {
+        return (string) static::get('institution_ministry', config('sipanda.institution_ministry', 'KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN REPUBLIK INDONESIA'));
+    }
+
+    /**
+     * Kantor Wilayah (Kanwil) resmi untuk kop laporan.
+     */
+    public static function institutionRegionalOffice(): string
+    {
+        return (string) static::get('institution_regional_office', config('sipanda.institution_regional_office', 'KANTOR WILAYAH KALIMANTAN SELATAN'));
+    }
+
+    /**
      * Nama resmi instansi pemasyarakatan.
      */
     public static function institutionName(): string
@@ -75,11 +108,27 @@ class Setting extends Model
     }
 
     /**
+     * Nama singkat / panggilan instansi pemasyarakatan.
+     */
+    public static function institutionShortName(): string
+    {
+        return (string) static::get('institution_short_name', config('sipanda.institution_short_name', 'Lapas Narkotika Banjarmasin'));
+    }
+
+    /**
+     * Kota / domisili penerbitan dokumen dan laporan.
+     */
+    public static function institutionCity(): string
+    {
+        return (string) static::get('institution_city', config('sipanda.institution_city', 'Banjarmasin'));
+    }
+
+    /**
      * Alamat resmi instansi pemasyarakatan.
      */
     public static function institutionAddress(): string
     {
-        return (string) static::get('institution_address', 'Jl. Pangeran Antasari No. 1, Kec. Klangenan, Kab. Banjarmasin, Jawa Barat 45156');
+        return (string) static::get('institution_address', config('sipanda.institution_address', 'Jl. Pangeran Drajat No. 59, Kesambi, Kota Banjarmasin, Kalimantan Selatan 45133'));
     }
 
     /**
@@ -87,7 +136,44 @@ class Setting extends Model
      */
     public static function institutionPhone(): string
     {
-        return (string) static::get('institution_phone', 'Telepon: (0231) 830388 | Email: lapas.narkotika.banjarmasin@kemenkumham.go.id');
+        return (string) static::get('institution_phone', config('sipanda.institution_phone', '(0231) 203875'));
+    }
+
+    /**
+     * Alamat surel / email resmi instansi.
+     */
+    public static function institutionEmail(): string
+    {
+        return (string) static::get('institution_email', config('sipanda.institution_email', 'lapasnarkotika.banjarmasin@kemenkumham.go.id'));
+    }
+
+    /**
+     * Laman web / situs resmi instansi.
+     */
+    public static function institutionWebsite(): string
+    {
+        return (string) static::get('institution_website', config('sipanda.institution_website', 'lapasbanjarmasin.kemenkumham.go.id'));
+    }
+
+    /**
+     * Path berkas logo kustom instansi (jika diunggah).
+     */
+    public static function institutionLogo(): ?string
+    {
+        return static::get('institution_logo');
+    }
+
+    /**
+     * URL logo instansi (kustom atau bawaan).
+     */
+    public static function institutionLogoUrl(): string
+    {
+        $custom = static::institutionLogo();
+        if ($custom && Storage::disk('public')->exists($custom)) {
+            return Storage::disk('public')->url($custom);
+        }
+
+        return asset('images/logo-kemenimipas.png');
     }
 
     /**
@@ -96,6 +182,14 @@ class Setting extends Model
     public static function postName(): string
     {
         return (string) static::get('post_name', config('sipanda.post_name', 'Pos Pintu Utama (P2U)'));
+    }
+
+    /**
+     * Sebutan jabatan Kepala Lembaga Pemasyarakatan (Kalapas).
+     */
+    public static function kalapasTitle(): string
+    {
+        return (string) static::get('kalapas_title', config('sipanda.kalapas_title', 'Kepala Lembaga Pemasyarakatan'));
     }
 
     /**
@@ -112,6 +206,14 @@ class Setting extends Model
     public static function kalapasNip(): string
     {
         return (string) static::get('kalapas_nip', '197505121998031001');
+    }
+
+    /**
+     * Sebutan jabatan Kepala Kesatuan Pengamanan Lapas (Ka.KPLP).
+     */
+    public static function kakplpTitle(): string
+    {
+        return (string) static::get('kakplp_title', config('sipanda.kakplp_title', 'Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)'));
     }
 
     /**

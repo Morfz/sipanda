@@ -29,93 +29,298 @@
         </div>
     @endif
 
+    <!-- KARTU PRATINJAU LANGSUNG KOP SURAT (LIVE PREVIEW) -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+                <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
+                    <span class="w-2 h-5 rounded-full bg-indigo-600 inline-block"></span>
+                    <span>Pratinjau Kop Surat Resmi Naskah Dinas (Real-Time)</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Tampilan langsung kop naskah dinas dan blok tanda tangan pada cetakan dokumen PDF dan ekspor Excel</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 self-start sm:self-auto">
+                Pratinjau Otomatis
+            </span>
+        </div>
+
+        <!-- Kanvas Kop Surat Dinamis -->
+        <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 shadow-inner">
+            <div class="bg-white rounded-lg p-5 border border-slate-200 shadow-sm max-w-4xl mx-auto">
+                <!-- Header Kop Tabel -->
+                <div class="border-b-[3px] border-double border-slate-900 pb-3 mb-3">
+                    <table class="w-full">
+                        <tr>
+                            <td class="w-20 align-middle text-left pe-3">
+                                @if ($new_logo)
+                                    <img src="{{ $new_logo->temporaryUrl() }}" alt="Pratinjau Logo" class="w-16 h-16 object-contain">
+                                @elseif ($current_logo_url)
+                                    <img src="{{ $current_logo_url }}" alt="Logo Instansi" class="w-16 h-16 object-contain">
+                                @else
+                                    <img src="{{ asset('images/logo-kemenimipas.png') }}" alt="Logo Instansi" class="w-16 h-16 object-contain">
+                                @endif
+                            </td>
+                            <td class="align-middle text-center">
+                                <h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">
+                                    {{ !empty($institution_ministry) ? $institution_ministry : 'KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN REPUBLIK INDONESIA' }}
+                                </h2>
+                                <h3 class="text-[11px] font-bold text-slate-800 tracking-wide uppercase mt-0.5">
+                                    {{ !empty($institution_regional_office) ? $institution_regional_office : 'KANTOR WILAYAH KALIMANTAN SELATAN' }}
+                                </h3>
+                                <h1 class="text-sm font-black text-slate-950 tracking-wider uppercase mt-0.5">
+                                    {{ !empty($institution_name) ? $institution_name : 'LEMBAGA PEMASYARAKATAN NARKOTIKA KELAS IIA BANJARMASIN' }}
+                                </h1>
+                                <p class="text-[10px] text-slate-600 mt-1">
+                                    {{ !empty($institution_address) ? $institution_address : 'Alamat kantor instansi' }}
+                                </p>
+                                <p class="text-[10px] text-slate-500">
+                                    @if(!empty($institution_phone)) <span>Telepon: {{ $institution_phone }}</span> @endif
+                                    @if(!empty($institution_email)) <span> &bull; Email: {{ $institution_email }}</span> @endif
+                                    @if(!empty($institution_website)) <span> &bull; Laman: {{ $institution_website }}</span> @endif
+                                </p>
+                            </td>
+                            <td class="w-20"></td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Judul Naskah Contoh -->
+                <div class="text-center my-3">
+                    <h4 class="text-xs font-bold uppercase underline text-slate-900">LAPORAN PENGAWASAN KELUAR-MASUK HANDPHONE PEGAWAI (SIPANDA)</h4>
+                    <p class="text-[10px] text-slate-500 mt-0.5">Pos Pemeriksaan: <strong>{{ !empty($post_name) ? $post_name : 'Pos Pintu Utama (P2U)' }}</strong></p>
+                </div>
+
+                <!-- Pratinjau Blok Tanda Tangan -->
+                <div class="grid grid-cols-2 gap-8 text-center text-xs mt-6 pt-3 border-t border-dashed border-slate-200">
+                    <div>
+                        <p class="text-slate-600">Mengetahui / Memeriksa,</p>
+                        <p class="font-bold text-slate-800 mt-0.5">{{ !empty($kakplp_title) ? $kakplp_title : 'Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)' }}</p>
+                        <div class="h-12 flex items-center justify-center text-[10px] text-slate-300 italic">(Tanda Tangan)</div>
+                        <p class="font-bold text-slate-900 underline">{{ !empty($kakplp_name) ? $kakplp_name : 'Nama Pejabat Ka.KPLP' }}</p>
+                        <p class="text-[11px] text-slate-600 font-mono">NIP. {{ !empty($kakplp_nip) ? $kakplp_nip : '19xxxxxxxxxxxxxxx' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-slate-600">{{ !empty($institution_city) ? $institution_city : 'Kota' }}, {{ now()->translatedFormat('d F Y') }}</p>
+                        <p class="font-bold text-slate-800 mt-0.5">{{ !empty($kalapas_title) ? $kalapas_title : 'Kepala Lembaga Pemasyarakatan' }}</p>
+                        <div class="h-12 flex items-center justify-center text-[10px] text-slate-300 italic">(Tanda Tangan)</div>
+                        <p class="font-bold text-slate-900 underline">{{ !empty($kalapas_name) ? $kalapas_name : 'Nama Pejabat Kalapas' }}</p>
+                        <p class="text-[11px] text-slate-600 font-mono">NIP. {{ !empty($kalapas_nip) ? $kalapas_nip : '19xxxxxxxxxxxxxxx' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <form wire:submit="saveSettings" class="space-y-6">
 
-        <!-- Bagian 1: Identitas Instansi & Kop Surat Laporan Resmi -->
+        <!-- Bagian 1: Hierarki Kementerian & Kantor Wilayah (Baris 1 & 2 Kop Surat) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
+                    <span class="w-2 h-5 rounded-full bg-blue-600 inline-block"></span>
+                    <span>Hierarki Kementerian & Kantor Wilayah (Header Kop Naskah Dinas)</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-1">Dicetak pada baris ke-1 dan ke-2 di bagian teratas kop naskah dinas resmi laporan PDF</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Kementerian / Lembaga Induk -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Kementerian / Lembaga Induk (Baris 1 Kop) <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" 
+                           wire:model.live.debounce.300ms="institution_ministry" 
+                           placeholder="Contoh: KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN REPUBLIK INDONESIA"
+                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-semibold uppercase">
+                    @error('institution_ministry') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1">Gunakan huruf kapital sesuai pedoman tata naskah dinas kementerian.</p>
+                </div>
+
+                <!-- Kantor Wilayah -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Kantor Wilayah / Kanwil (Baris 2 Kop) <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" 
+                           wire:model.live.debounce.300ms="institution_regional_office" 
+                           placeholder="Contoh: KANTOR WILAYAH KALIMANTAN SELATAN"
+                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-semibold uppercase">
+                    @error('institution_regional_office') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1">Dapat disesuaikan secara bebas sesuai wilayah kerja Lapas/Rutan (mis. KANTOR WILAYAH KALIMANTAN SELATAN, KANTOR WILAYAH JAWA BARAT, dll).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bagian 2: Identitas Satuan Kerja (Satker / UPT) & Pos Pengawasan -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div class="border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
                     <span class="w-2 h-5 rounded-full bg-indigo-600 inline-block"></span>
-                    <span>Identitas Instansi & Kop Surat Laporan</span>
+                    <span>Identitas Satuan Kerja (UPT) & Pos Pemeriksaan</span>
                 </h3>
-                <p class="text-xs text-slate-500 mt-1">Data ini dicantumkan pada kop naskah dinas cetak laporan PDF dan ekspor Excel resmi</p>
+                <p class="text-xs text-slate-500 mt-1">Informasi satuan kerja operasional, alamat kantor, kontak dinas, dan penamaan pos pengawasan</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Nama Instansi -->
+                <!-- Nama Resmi Satker -->
                 <div class="md:col-span-2">
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        Nama Resmi Instansi Pemasyarakatan <span class="text-rose-500">*</span>
+                        Nama Resmi Satuan Kerja / Lapas (Baris 3 Kop) <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" 
-                           wire:model="institution_name" 
-                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
+                           wire:model.live.debounce.300ms="institution_name" 
+                           placeholder="Contoh: Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin"
+                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-bold">
                     @error('institution_name') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
-                <!-- Alamat Instansi -->
+                <!-- Nama Singkat Satker -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Nama Singkat Satuan Kerja <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" 
+                           wire:model.live.debounce.300ms="institution_short_name" 
+                           placeholder="Contoh: Lapas Narkotika Banjarmasin"
+                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-medium">
+                    @error('institution_short_name') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1">Ditampilkan pada judul bilah navigasi kiri (sidebar) dan header aplikasi.</p>
+                </div>
+
+                <!-- Kota Domisili Penerbitan Dokumen -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Kota / Domisili Penerbitan Dokumen <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" 
+                           wire:model.live.debounce.300ms="institution_city" 
+                           placeholder="Contoh: Banjarmasin"
+                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-medium">
+                    @error('institution_city') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1">Dicantumkan pada titimangsa blok tanda tangan berita acara (mis. "Banjarmasin, 16 November 2026").</p>
+                </div>
+
+                <!-- Alamat Lengkap Kantor -->
                 <div class="md:col-span-2">
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                         Alamat Lengkap Kantor <span class="text-rose-500">*</span>
                     </label>
-                    <textarea wire:model="institution_address" 
+                    <textarea wire:model.live.debounce.300ms="institution_address" 
                               rows="2"
+                              placeholder="Contoh: Jl. Pangeran Drajat No. 59, Kesambi, Kota Banjarmasin, Kalimantan Selatan 45133"
                               class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm"></textarea>
                     @error('institution_address') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
-                <!-- Kontak Telepon / Email -->
+                <!-- Nomor Telepon / Fax -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        Kontak & Telepon <span class="text-rose-500">*</span>
+                        Nomor Telepon / Kontak <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" 
-                           wire:model="institution_phone" 
+                           wire:model.live.debounce.300ms="institution_phone" 
+                           placeholder="Contoh: (0231) 203875"
                            class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
                     @error('institution_phone') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
-                <!-- Nama Pos Penjagaan -->
+                <!-- Alamat Surel / Email Resmi -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Alamat Surel (Email) Resmi
+                    </label>
+                    <input type="email" 
+                           wire:model.live.debounce.300ms="institution_email" 
+                           placeholder="Contoh: lapasnarkotika.banjarmasin@kemenkumham.go.id"
+                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-mono">
+                    @error('institution_email') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                </div>
+
+                <!-- Laman Web / Situs Resmi -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Laman Web (Website) Resmi
+                    </label>
+                    <input type="text" 
+                           wire:model.live.debounce.300ms="institution_website" 
+                           placeholder="Contoh: lapasbanjarmasin.kemenkumham.go.id"
+                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-mono">
+                    @error('institution_website') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                </div>
+
+                <!-- Nama Pos Pengawasan Utama -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                         Nama Pos Pengawasan Utama <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" 
-                           wire:model="post_name" 
-                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
+                           wire:model.live.debounce.300ms="post_name" 
+                           placeholder="Contoh: Pos Pintu Utama (P2U)"
+                           class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-medium">
                     @error('post_name') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                 </div>
             </div>
         </div>
 
-        <!-- Bagian 2: Batasan Operasional Pengawasan -->
+        <!-- Bagian 3: Logo Instansi (Kop Surat Laporan) -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div class="border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
-                    <span class="w-2 h-5 rounded-full bg-emerald-600 inline-block"></span>
-                    <span>Kebijakan & Batasan Operasional</span>
+                    <span class="w-2 h-5 rounded-full bg-amber-500 inline-block"></span>
+                    <span>Logo Instansi (Kop Surat Laporan)</span>
                 </h3>
-                <p class="text-xs text-slate-500 mt-1">Menentukan ambang batas pendaftaran perangkat handphone dinas/pribadi pegawai</p>
+                <p class="text-xs text-slate-500 mt-1">Logo resmi yang ditampilkan di sisi kiri kop naskah dinas PDF laporan pengawasan</p>
             </div>
 
-            <div class="max-w-xs">
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Batas Maksimal HP per Pegawai <span class="text-rose-500">*</span>
-                </label>
-                <div class="flex items-center space-x-3">
-                    <input type="number" 
-                           min="1" 
-                           max="5" 
-                           wire:model="max_phones_per_employee" 
-                           class="w-24 text-sm font-bold text-center rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
-                    <span class="text-xs text-slate-500">Perangkat (Standar SOP: 2)</span>
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                <!-- Pratinjau Logo Saat Ini -->
+                <div class="w-24 h-24 rounded-2xl border border-slate-200 bg-slate-50 p-2 flex items-center justify-center shrink-0 shadow-xs">
+                    @if ($new_logo)
+                        <img src="{{ $new_logo->temporaryUrl() }}" alt="Logo Baru" class="max-w-full max-h-full object-contain">
+                    @elseif ($current_logo_url)
+                        <img src="{{ $current_logo_url }}" alt="Logo Instansi" class="max-w-full max-h-full object-contain">
+                    @else
+                        <img src="{{ asset('images/logo-kemenimipas.png') }}" alt="Logo Instansi" class="max-w-full max-h-full object-contain">
+                    @endif
                 </div>
-                @error('max_phones_per_employee') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
-                <p class="text-[11px] text-slate-500 mt-1.5">Sistem akan otomatis menolak permohonan registrasi HP baru jika pegawai telah mencapai kuota ini.</p>
+
+                <!-- Input Unggah & Tombol Reset -->
+                <div class="flex-1 space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                            Unggah Logo Instansi Kustom (Opsional)
+                        </label>
+                        <input type="file" 
+                               wire:model="new_logo" 
+                               accept="image/png,image/jpeg,image/webp"
+                               class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                        @error('new_logo') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                        <p class="text-[11px] text-slate-400 mt-1">Format gambar: PNG (transparan disarankan), JPG, atau WEBP. Ukuran maksimal 2 MB.</p>
+                    </div>
+
+                    <div class="flex items-center space-x-3">
+                        <button type="button" 
+                                wire:click="resetLogo" 
+                                class="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition">
+                            <svg class="w-3.5 h-3.5 me-1.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Kembalikan ke Logo Bawaan Kementerian
+                        </button>
+
+                        <div wire:loading wire:target="new_logo" class="text-xs text-indigo-600 font-semibold flex items-center">
+                            <svg class="animate-spin w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Mengunggah logo...
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Bagian 3: Pejabat Berwenang Penandatangan Laporan -->
+        <!-- Bagian 4: Pejabat Berwenang Penandatangan Laporan Otomatis -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div class="border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
@@ -126,43 +331,73 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Kepala Kesatuan Pengamanan Lapas (Ka.KPLP) -->
-                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-                    <h4 class="text-xs font-bold text-indigo-900 uppercase tracking-wider">Pemeriksa: Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)</h4>
-                    
+                <!-- Pemeriksa: Ka.KPLP / Ka.KPR -->
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+                    <h4 class="text-xs font-bold text-indigo-900 uppercase tracking-wider flex items-center space-x-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                        <span>Pemeriksa (Pihak Pertama)</span>
+                    </h4>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Sebutan Jabatan <span class="text-rose-500">*</span></label>
+                        <input type="text" 
+                               wire:model.live.debounce.300ms="kakplp_title" 
+                               placeholder="Contoh: Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)"
+                               class="w-full text-xs rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-semibold">
+                        @error('kakplp_title') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                        <p class="text-[10px] text-slate-400 mt-0.5">Dapat diganti misal menjadi "Kepala Kesatuan Pengamanan Rutan (Ka.KPR)".</p>
+                    </div>
+
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Lengkap & Gelar <span class="text-rose-500">*</span></label>
                         <input type="text" 
-                               wire:model="kakplp_name" 
+                               wire:model.live.debounce.300ms="kakplp_name" 
+                               placeholder="Contoh: Dedi Supriyadi, S.H."
                                class="w-full text-xs rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
                         @error('kakplp_name') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">NIP Ka.KPLP <span class="text-rose-500">*</span></label>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">NIP Pemeriksa <span class="text-rose-500">*</span></label>
                         <input type="text" 
-                               wire:model="kakplp_nip" 
+                               wire:model.live.debounce.300ms="kakplp_nip" 
+                               placeholder="Contoh: 198204152003121002"
                                class="w-full text-xs font-mono rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
                         @error('kakplp_nip') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
                 </div>
 
-                <!-- Kepala Lembaga Pemasyarakatan (Kalapas) -->
-                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-                    <h4 class="text-xs font-bold text-purple-900 uppercase tracking-wider">Mengetahui: Kepala Lembaga Pemasyarakatan (Kalapas)</h4>
-                    
+                <!-- Pengesah: Kalapas / Karutan -->
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+                    <h4 class="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center space-x-1.5">
+                        <span class="w-2 h-2 rounded-full bg-purple-600"></span>
+                        <span>Pengesah (Pihak Kedua / Pimpinan)</span>
+                    </h4>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Sebutan Jabatan <span class="text-rose-500">*</span></label>
+                        <input type="text" 
+                               wire:model.live.debounce.300ms="kalapas_title" 
+                               placeholder="Contoh: Kepala Lembaga Pemasyarakatan"
+                               class="w-full text-xs rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-semibold">
+                        @error('kalapas_title') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                        <p class="text-[10px] text-slate-400 mt-0.5">Dapat diganti misal menjadi "Kepala Rumah Tahanan Negara" atau "Kepala Balai Pemasyarakatan".</p>
+                    </div>
+
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Lengkap & Gelar <span class="text-rose-500">*</span></label>
                         <input type="text" 
-                               wire:model="kalapas_name" 
+                               wire:model.live.debounce.300ms="kalapas_name" 
+                               placeholder="Contoh: Yusup Gunawan, A.Md.I.P., S.H., M.H."
                                class="w-full text-xs rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
                         @error('kalapas_name') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">NIP Kalapas <span class="text-rose-500">*</span></label>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">NIP Pengesah <span class="text-rose-500">*</span></label>
                         <input type="text" 
-                               wire:model="kalapas_nip" 
+                               wire:model.live.debounce.300ms="kalapas_nip" 
+                               placeholder="Contoh: 197505121998031001"
                                class="w-full text-xs font-mono rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
                         @error('kalapas_nip') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
@@ -170,7 +405,67 @@
             </div>
         </div>
 
-        <!-- Bagian 4: Notifikasi WhatsApp -->
+        <!-- Bagian 5: Kebijakan Operasional & Batasan Sistem -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
+                    <span class="w-2 h-5 rounded-full bg-emerald-600 inline-block"></span>
+                    <span>Kebijakan Operasional & Batasan Sistem</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-1">Konfigurasi batasan handphone, retensi cadangan data, dan format kode QR</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Batas Maksimal HP -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Batas Maksimal HP per Pegawai <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="flex items-center space-x-3">
+                        <input type="number" 
+                               min="1" 
+                               max="5" 
+                               wire:model="max_phones_per_employee" 
+                               class="w-24 text-sm font-bold text-center rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
+                        <span class="text-xs text-slate-500">Perangkat (Standar SOP: 2)</span>
+                    </div>
+                    @error('max_phones_per_employee') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1.5">Sistem menolak registrasi baru jika kuota pegawai tercapai.</p>
+                </div>
+
+                <!-- Retensi Cadangan Data -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Masa Retensi Cadangan Data <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="flex items-center space-x-3">
+                        <input type="number" 
+                               min="1" 
+                               max="365" 
+                               wire:model="backup_retention_days" 
+                               class="w-24 text-sm font-bold text-center rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
+                        <span class="text-xs text-slate-500">Hari (Default: 30)</span>
+                    </div>
+                    @error('backup_retention_days') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1.5">Arsip cadangan lama yang melewati batas ini akan dibersihkan otomatis.</p>
+                </div>
+
+                <!-- Prefiks Kode QR -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Prefiks Token QR Baru <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" 
+                           wire:model="qr_prefix" 
+                           placeholder="SIPANDA-"
+                           class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
+                    @error('qr_prefix') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                    <p class="text-[11px] text-slate-400 mt-1.5">Standar token: <strong>SIPANDA-</strong> (kompatibel penuh dengan stiker SPION-).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bagian 6: Notifikasi WhatsApp -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div class="border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
@@ -239,7 +534,7 @@
             </div>
 
             {{-- Toggle notifikasi --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div>
                         <p class="text-xs font-bold text-slate-800">Notifikasi Setiap Scan</p>
@@ -255,7 +550,7 @@
                 <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div>
                         <p class="text-xs font-bold text-slate-800">Notifikasi Anomali</p>
-                        <p class="text-[11px] text-slate-500">Kirim pesan saat ada anomali atau pelanggaran terdeteksi</p>
+                        <p class="text-[11px] text-slate-500">Kirim pesan saat ada anomali terdeteksi</p>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" wire:model="whatsapp_notify_anomaly" class="sr-only peer">
@@ -264,11 +559,10 @@
                     </label>
                 </div>
 
-                {{-- Opsi Kirim Rekapitulasi Harian ke WA --}}
                 <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div>
-                        <p class="text-xs font-bold text-slate-800">Kirim Rekapitulasi ke WhatsApp</p>
-                        <p class="text-[11px] text-slate-500">Aktifkan opsi & fitur pengiriman rekapitulasi harian / laporan ke grup WhatsApp</p>
+                        <p class="text-xs font-bold text-slate-800">Rekapitulasi ke WhatsApp</p>
+                        <p class="text-[11px] text-slate-500">Kirim rekapitulasi harian beserta dokumen PDF</p>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" wire:model="whatsapp_notify_daily_recap" class="sr-only peer">

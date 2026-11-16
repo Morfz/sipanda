@@ -15,9 +15,29 @@ return [
 
     'app_name' => env('APP_NAME', 'SIPANDA'),
 
+    'institution_ministry' => env('SIPANDA_INSTITUTION_MINISTRY', 'KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN REPUBLIK INDONESIA'),
+
+    'institution_regional_office' => env('SIPANDA_INSTITUTION_REGIONAL_OFFICE', 'KANTOR WILAYAH KALIMANTAN SELATAN'),
+
     'institution_name' => env('SIPANDA_INSTITUTION_NAME', env('SPION_INSTITUTION_NAME', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin')),
 
-    'post_name' => env('SIPANDA_POST_NAME', env('SPION_POST_NAME', 'P2U')),
+    'institution_short_name' => env('SIPANDA_INSTITUTION_SHORT_NAME', 'Lapas Narkotika Banjarmasin'),
+
+    'institution_city' => env('SIPANDA_INSTITUTION_CITY', 'Banjarmasin'),
+
+    'institution_address' => env('SIPANDA_INSTITUTION_ADDRESS', 'Jl. Pangeran Drajat No. 59, Kesambi, Kota Banjarmasin, Kalimantan Selatan 45133'),
+
+    'institution_phone' => env('SIPANDA_INSTITUTION_PHONE', '(0231) 203875'),
+
+    'institution_email' => env('SIPANDA_INSTITUTION_EMAIL', 'lapasnarkotika.banjarmasin@kemenkumham.go.id'),
+
+    'institution_website' => env('SIPANDA_INSTITUTION_WEBSITE', 'lapasbanjarmasin.kemenkumham.go.id'),
+
+    'post_name' => env('SIPANDA_POST_NAME', env('SPION_POST_NAME', 'Pos Pintu Utama (P2U)')),
+
+    'kakplp_title' => env('SIPANDA_KAKPLP_TITLE', 'Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)'),
+
+    'kalapas_title' => env('SIPANDA_KALAPAS_TITLE', 'Kepala Lembaga Pemasyarakatan'),
 
     'max_phones_per_employee' => (int) env('SIPANDA_MAX_PHONES_PER_EMPLOYEE', env('SPION_MAX_PHONES_PER_EMPLOYEE', 2)),
 

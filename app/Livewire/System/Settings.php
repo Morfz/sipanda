@@ -5,22 +5,47 @@ namespace App\Livewire\System;
 use App\Models\Setting;
 use App\Services\WhatsappService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class Settings extends Component
 {
-    // ─── Identitas Instansi ───────────────────────────────────────────────────
+    use WithFileUploads;
+
+    // ─── Bagian 1: Hierarki Kementerian & Kantor Wilayah (Header Kop Surat) ────
+    public string $institution_ministry = '';
+    public string $institution_regional_office = '';
+
+    // ─── Bagian 2: Identitas Satuan Kerja (UPT) & Pos Pengawasan ─────────────
     public string $institution_name = '';
+    public string $institution_short_name = '';
+    public string $institution_city = '';
     public string $institution_address = '';
     public string $institution_phone = '';
+    public string $institution_email = '';
+    public string $institution_website = '';
     public string $post_name = '';
-    public int $max_phones_per_employee = 2;
-    public string $kalapas_name = '';
-    public string $kalapas_nip = '';
+
+    // ─── Bagian 3: Logo Instansi ──────────────────────────────────────────────
+    public $new_logo = null;
+    public ?string $current_logo_url = null;
+
+    // ─── Bagian 4: Pejabat Berwenang Penandatangan Laporan ─────────────────────
+    public string $kakplp_title = '';
     public string $kakplp_name = '';
     public string $kakplp_nip = '';
 
-    // ─── Notifikasi WhatsApp ──────────────────────────────────────────────────
+    public string $kalapas_title = '';
+    public string $kalapas_name = '';
+    public string $kalapas_nip = '';
+
+    // ─── Bagian 5: Kebijakan Operasional & Sistem ─────────────────────────────
+    public int $max_phones_per_employee = 2;
+    public int $backup_retention_days = 30;
+    public string $qr_prefix = 'SIPANDA-';
+
+    // ─── Bagian 6: Notifikasi WhatsApp ────────────────────────────────────────
     public bool   $whatsapp_enabled       = false;
     public string $whatsapp_node_url      = 'http://127.0.0.1:3721';
     public string $whatsapp_api_key       = '';
@@ -38,22 +63,35 @@ class Settings extends Component
     protected function rules(): array
     {
         return [
-            'institution_name'          => ['required', 'string', 'max:255'],
-            'institution_address'       => ['required', 'string', 'max:500'],
-            'institution_phone'         => ['required', 'string', 'max:255'],
-            'post_name'                 => ['required', 'string', 'max:100'],
-            'max_phones_per_employee'   => ['required', 'integer', 'min:1', 'max:5'],
-            'kalapas_name'              => ['required', 'string', 'max:255'],
-            'kalapas_nip'               => ['required', 'string', 'max:30'],
-            'kakplp_name'               => ['required', 'string', 'max:255'],
-            'kakplp_nip'                => ['required', 'string', 'max:30'],
+            'institution_ministry'        => ['required', 'string', 'max:255'],
+            'institution_regional_office' => ['required', 'string', 'max:255'],
+            'institution_name'            => ['required', 'string', 'max:255'],
+            'institution_short_name'      => ['required', 'string', 'max:100'],
+            'institution_city'            => ['required', 'string', 'max:100'],
+            'institution_address'         => ['required', 'string', 'max:500'],
+            'institution_phone'           => ['required', 'string', 'max:255'],
+            'institution_email'           => ['nullable', 'email', 'max:255'],
+            'institution_website'         => ['nullable', 'string', 'max:255'],
+            'post_name'                   => ['required', 'string', 'max:100'],
+            'new_logo'                    => ['nullable', 'image', 'max:2048'],
 
-            'whatsapp_enabled'          => ['boolean'],
-            'whatsapp_node_url'         => ['required_if:whatsapp_enabled,true', 'nullable', 'string', 'max:255', 'url'],
-            'whatsapp_api_key'          => ['nullable', 'string', 'max:255'],
-            'whatsapp_group_id'         => ['required_if:whatsapp_enabled,true', 'nullable', 'string', 'max:255'],
-            'whatsapp_notify_scan'      => ['boolean'],
-            'whatsapp_notify_anomaly'   => ['boolean'],
+            'kakplp_title'                => ['required', 'string', 'max:255'],
+            'kakplp_name'                 => ['required', 'string', 'max:255'],
+            'kakplp_nip'                  => ['required', 'string', 'max:30'],
+            'kalapas_title'               => ['required', 'string', 'max:255'],
+            'kalapas_name'                => ['required', 'string', 'max:255'],
+            'kalapas_nip'                 => ['required', 'string', 'max:30'],
+
+            'max_phones_per_employee'     => ['required', 'integer', 'min:1', 'max:5'],
+            'backup_retention_days'       => ['required', 'integer', 'min:1', 'max:365'],
+            'qr_prefix'                   => ['required', 'string', 'min:2', 'max:20', 'regex:/^[A-Za-z0-9\-_]+$/'],
+
+            'whatsapp_enabled'            => ['boolean'],
+            'whatsapp_node_url'           => ['required_if:whatsapp_enabled,true', 'nullable', 'string', 'max:255', 'url'],
+            'whatsapp_api_key'            => ['nullable', 'string', 'max:255'],
+            'whatsapp_group_id'           => ['required_if:whatsapp_enabled,true', 'nullable', 'string', 'max:255'],
+            'whatsapp_notify_scan'        => ['boolean'],
+            'whatsapp_notify_anomaly'     => ['boolean'],
             'whatsapp_notify_daily_recap' => ['boolean'],
         ];
     }
@@ -61,20 +99,37 @@ class Settings extends Component
     protected function messages(): array
     {
         return [
-            'institution_name.required'         => 'Nama resmi instansi wajib diisi.',
-            'institution_address.required'      => 'Alamat instansi wajib diisi untuk kop surat laporan.',
-            'institution_phone.required'        => 'Nomor telepon/kontak instansi wajib diisi.',
-            'post_name.required'                => 'Nama pos penjagaan wajib diisi.',
-            'max_phones_per_employee.required'  => 'Batas maksimal HP per pegawai wajib diisi.',
-            'max_phones_per_employee.min'       => 'Batas minimal adalah 1 handphone per pegawai.',
-            'max_phones_per_employee.max'       => 'Batas maksimal adalah 5 handphone per pegawai.',
-            'kalapas_name.required'             => 'Nama Kalapas penandatangan laporan wajib diisi.',
-            'kalapas_nip.required'              => 'NIP Kalapas wajib diisi.',
-            'kakplp_name.required'              => 'Nama Ka.KPLP pemeriksa laporan wajib diisi.',
-            'kakplp_nip.required'               => 'NIP Ka.KPLP wajib diisi.',
-            'whatsapp_node_url.required_if'     => 'URL service WhatsApp wajib diisi jika notifikasi diaktifkan.',
-            'whatsapp_node_url.url'             => 'URL service WhatsApp harus berformat URL yang valid (mis. http://127.0.0.1:3721).',
-            'whatsapp_group_id.required_if'     => 'ID grup/nomor WhatsApp tujuan wajib diisi jika notifikasi diaktifkan.',
+            'institution_ministry.required'        => 'Kementerian / Lembaga induk wajib diisi untuk baris 1 kop naskah dinas.',
+            'institution_regional_office.required' => 'Kantor Wilayah wajib diisi untuk baris 2 kop naskah dinas.',
+            'institution_name.required'            => 'Nama resmi satuan kerja / instansi wajib diisi.',
+            'institution_short_name.required'      => 'Nama singkat instansi wajib diisi untuk judul bilah navigasi.',
+            'institution_city.required'            => 'Kota/domisili instansi wajib diisi untuk titimangsa naskah dinas.',
+            'institution_address.required'         => 'Alamat instansi wajib diisi untuk kop surat laporan.',
+            'institution_phone.required'           => 'Nomor telepon/kontak instansi wajib diisi.',
+            'institution_email.email'              => 'Format alamat surel (email) tidak valid.',
+            'post_name.required'                   => 'Nama pos pemeriksaan wajib diisi.',
+            'new_logo.image'                       => 'Berkas logo harus berupa gambar yang valid (PNG, JPG, JPEG, WEBP).',
+            'new_logo.max'                         => 'Ukuran berkas logo maksimal adalah 2 MB.',
+
+            'kakplp_title.required'                => 'Sebutan jabatan pemeriksa wajib diisi.',
+            'kakplp_name.required'                 => 'Nama pemeriksa laporan wajib diisi.',
+            'kakplp_nip.required'                  => 'NIP pemeriksa wajib diisi.',
+            'kalapas_title.required'               => 'Sebutan jabatan pengesah wajib diisi.',
+            'kalapas_name.required'                => 'Nama pengesah penandatangan laporan wajib diisi.',
+            'kalapas_nip.required'                 => 'NIP pengesah wajib diisi.',
+
+            'max_phones_per_employee.required'     => 'Batas maksimal HP per pegawai wajib diisi.',
+            'max_phones_per_employee.min'          => 'Batas minimal adalah 1 handphone per pegawai.',
+            'max_phones_per_employee.max'          => 'Batas maksimal adalah 5 handphone per pegawai.',
+            'backup_retention_days.required'       => 'Masa retensi cadangan data wajib diisi.',
+            'backup_retention_days.min'            => 'Masa retensi minimal adalah 1 hari.',
+            'backup_retention_days.max'            => 'Masa retensi maksimal adalah 365 hari.',
+            'qr_prefix.required'                   => 'Prefiks kode QR wajib diisi.',
+            'qr_prefix.regex'                      => 'Prefiks kode QR hanya boleh memuat huruf, angka, tanda strip (-), atau garis bawah (_).',
+
+            'whatsapp_node_url.required_if'        => 'URL service WhatsApp wajib diisi jika notifikasi diaktifkan.',
+            'whatsapp_node_url.url'                => 'URL service WhatsApp harus berformat URL yang valid (mis. http://127.0.0.1:3721).',
+            'whatsapp_group_id.required_if'        => 'ID grup/nomor WhatsApp tujuan wajib diisi jika notifikasi diaktifkan.',
         ];
     }
 
@@ -82,22 +137,36 @@ class Settings extends Component
     {
         Gate::authorize('manage-system-settings');
 
-        $this->institution_name        = Setting::institutionName();
-        $this->institution_address     = Setting::institutionAddress();
-        $this->institution_phone       = Setting::institutionPhone();
-        $this->post_name               = Setting::postName();
-        $this->max_phones_per_employee = Setting::maxPhonesPerEmployee();
-        $this->kalapas_name            = Setting::kalapasName();
-        $this->kalapas_nip             = Setting::kalapasNip();
-        $this->kakplp_name             = Setting::kakplpName();
-        $this->kakplp_nip              = Setting::kakplpNip();
+        $this->institution_ministry        = Setting::institutionMinistry();
+        $this->institution_regional_office = Setting::institutionRegionalOffice();
+        $this->institution_name            = Setting::institutionName();
+        $this->institution_short_name      = Setting::institutionShortName();
+        $this->institution_city            = Setting::institutionCity();
+        $this->institution_address         = Setting::institutionAddress();
+        $this->institution_phone           = Setting::institutionPhone();
+        $this->institution_email           = Setting::institutionEmail();
+        $this->institution_website         = Setting::institutionWebsite();
+        $this->post_name                   = Setting::postName();
+        $this->current_logo_url            = Setting::institutionLogoUrl();
 
-        $this->whatsapp_enabled        = Setting::whatsappEnabled();
-        $this->whatsapp_node_url       = Setting::whatsappNodeUrl();
-        $this->whatsapp_api_key        = Setting::whatsappApiKey();
-        $this->whatsapp_group_id       = Setting::whatsappGroupId();
-        $this->whatsapp_notify_scan    = Setting::whatsappNotifyScan();
-        $this->whatsapp_notify_anomaly = Setting::whatsappNotifyAnomaly();
+        $this->kakplp_title                = Setting::kakplpTitle();
+        $this->kakplp_name                 = Setting::kakplpName();
+        $this->kakplp_nip                  = Setting::kakplpNip();
+
+        $this->kalapas_title               = Setting::kalapasTitle();
+        $this->kalapas_name                = Setting::kalapasName();
+        $this->kalapas_nip                 = Setting::kalapasNip();
+
+        $this->max_phones_per_employee     = Setting::maxPhonesPerEmployee();
+        $this->backup_retention_days       = Setting::backupRetentionDays();
+        $this->qr_prefix                   = Setting::qrPrefix();
+
+        $this->whatsapp_enabled            = Setting::whatsappEnabled();
+        $this->whatsapp_node_url           = Setting::whatsappNodeUrl();
+        $this->whatsapp_api_key            = Setting::whatsappApiKey();
+        $this->whatsapp_group_id           = Setting::whatsappGroupId();
+        $this->whatsapp_notify_scan        = Setting::whatsappNotifyScan();
+        $this->whatsapp_notify_anomaly     = Setting::whatsappNotifyAnomaly();
         $this->whatsapp_notify_daily_recap = Setting::whatsappNotifyDailyRecap();
     }
 
@@ -111,16 +180,45 @@ class Settings extends Component
 
         $validated = $this->validate();
 
-        Setting::set('institution_name',        $validated['institution_name'],        'Nama resmi instansi pemasyarakatan');
-        Setting::set('institution_address',     $validated['institution_address'],     'Alamat lengkap instansi untuk kop laporan');
-        Setting::set('institution_phone',       $validated['institution_phone'],       'Nomor kontak instansi');
-        Setting::set('post_name',               $validated['post_name'],               'Nama pos pemeriksaan');
-        Setting::set('max_phones_per_employee', (string) $validated['max_phones_per_employee'], 'Batas maksimal handphone per pegawai');
-        Setting::set('kalapas_name',            $validated['kalapas_name'],            'Nama Kalapas penandatangan');
-        Setting::set('kalapas_nip',             $validated['kalapas_nip'],             'NIP Kalapas');
-        Setting::set('kakplp_name',             $validated['kakplp_name'],             'Nama Ka.KPLP');
-        Setting::set('kakplp_nip',              $validated['kakplp_nip'],              'NIP Ka.KPLP');
+        // 1. Simpan Hierarki Kementerian & Satuan Kerja
+        Setting::set('institution_ministry',        $validated['institution_ministry'],        'Kementerian / Lembaga induk kop naskah dinas');
+        Setting::set('institution_regional_office', $validated['institution_regional_office'], 'Kantor Wilayah kop naskah dinas');
+        Setting::set('institution_name',            $validated['institution_name'],            'Nama resmi instansi pemasyarakatan');
+        Setting::set('institution_short_name',      $validated['institution_short_name'],      'Nama singkat UPT pemasyarakatan');
+        Setting::set('institution_city',            $validated['institution_city'],            'Kota domisili titimangsa laporan');
+        Setting::set('institution_address',         $validated['institution_address'],         'Alamat lengkap kantor untuk kop surat');
+        Setting::set('institution_phone',           $validated['institution_phone'],           'Kontak telepon instansi');
+        Setting::set('institution_email',           $validated['institution_email'] ?? '',     'Alamat email resmi instansi');
+        Setting::set('institution_website',         $validated['institution_website'] ?? '',   'Laman website resmi instansi');
+        Setting::set('post_name',                   $validated['post_name'],                   'Nama pos pengawasan utama');
 
+        // 2. Simpan Pejabat Penandatangan
+        Setting::set('kakplp_title',                $validated['kakplp_title'],                'Sebutan jabatan pemeriksa (Ka.KPLP/Ka.KPR)');
+        Setting::set('kakplp_name',                 $validated['kakplp_name'],                 'Nama pejabat pemeriksa');
+        Setting::set('kakplp_nip',                  $validated['kakplp_nip'],                  'NIP pejabat pemeriksa');
+        Setting::set('kalapas_title',               $validated['kalapas_title'],               'Sebutan jabatan pengesah (Kalapas/Karutan)');
+        Setting::set('kalapas_name',                $validated['kalapas_name'],                'Nama pejabat pengesah');
+        Setting::set('kalapas_nip',                 $validated['kalapas_nip'],                 'NIP pejabat pengesah');
+
+        // 3. Simpan Kebijakan Operasional
+        Setting::set('max_phones_per_employee',     (string) $validated['max_phones_per_employee'], 'Batas maksimal handphone per pegawai');
+        Setting::set('backup_retention_days',       (string) $validated['backup_retention_days'],   'Masa retensi berkas cadangan data');
+        Setting::set('qr_prefix',                   $validated['qr_prefix'],                        'Prefiks kode QR baru');
+
+        // 4. Unggah Logo Kustom (jika ada berkas baru)
+        if ($this->new_logo) {
+            $existing = Setting::institutionLogo();
+            if ($existing && Storage::disk('public')->exists($existing)) {
+                Storage::disk('public')->delete($existing);
+            }
+
+            $logoPath = $this->new_logo->store('logos', 'public');
+            Setting::set('institution_logo', $logoPath, 'Berkas logo kustom instansi');
+            $this->new_logo = null;
+            $this->current_logo_url = Setting::institutionLogoUrl();
+        }
+
+        // 5. Simpan Pengaturan WhatsApp
         Setting::set('whatsapp_enabled',        $validated['whatsapp_enabled'] ? '1' : '0',   'Notifikasi WhatsApp aktif/nonaktif');
         Setting::set('whatsapp_node_url',       $validated['whatsapp_node_url'] ?? 'http://127.0.0.1:3721', 'URL service Node.js WhatsApp');
         Setting::set('whatsapp_api_key',        $validated['whatsapp_api_key'] ?? '',          'API key service WhatsApp');
@@ -130,10 +228,31 @@ class Settings extends Component
         Setting::set('whatsapp_notify_daily_recap', $validated['whatsapp_notify_daily_recap'] ? '1' : '0', 'Kirim rekapitulasi harian ke WhatsApp');
 
         // Reset state cek koneksi
-        $this->waStatus    = null;
+        $this->waStatus     = null;
         $this->waTestResult = null;
 
         session()->flash('success', 'Konfigurasi instansi, kop surat, dan batasan HP berhasil disimpan.');
+    }
+
+    /** Kembalikan logo instansi ke default logo Kementerian */
+    public function resetLogo(): void
+    {
+        Gate::authorize('manage-system-settings');
+        if (! auth()->user()->hasRole('super_admin')) {
+            session()->flash('error', 'Hanya Super Admin yang berwenang mengubah konfigurasi sistem.');
+            return;
+        }
+
+        $existing = Setting::institutionLogo();
+        if ($existing && Storage::disk('public')->exists($existing)) {
+            Storage::disk('public')->delete($existing);
+        }
+
+        Setting::set('institution_logo', '', 'Logo instansi bawaan kementerian');
+        $this->new_logo = null;
+        $this->current_logo_url = Setting::institutionLogoUrl();
+
+        session()->flash('success', 'Logo instansi berhasil dikembalikan ke logo resmi default.');
     }
 
     /** Cek status koneksi service WhatsApp */
@@ -142,7 +261,6 @@ class Settings extends Component
         Gate::authorize('manage-system-settings');
 
         $service = new WhatsappService();
-        // Gunakan URL dari form (belum disimpan) agar bisa test sebelum simpan
         $this->waStatus = $service->checkStatus();
     }
 
@@ -185,4 +303,3 @@ class Settings extends Component
             ]);
     }
 }
-

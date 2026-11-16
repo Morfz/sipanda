@@ -11,6 +11,7 @@ use Barryvdh\DomPDF\PDF as DomPdfInstance;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 class ReportService
 {
@@ -119,12 +120,20 @@ class ReportService
                 'validation_status' => $validationStatus,
             ],
             'institution' => [
+                'ministry' => Setting::institutionMinistry(),
+                'regional_office' => Setting::institutionRegionalOffice(),
                 'name' => Setting::institutionName(),
+                'short_name' => Setting::institutionShortName(),
                 'address' => Setting::institutionAddress(),
+                'city' => Setting::institutionCity(),
                 'phone' => Setting::institutionPhone(),
+                'email' => Setting::institutionEmail(),
+                'website' => Setting::institutionWebsite(),
                 'post_name' => Setting::postName(),
+                'kalapas_title' => Setting::kalapasTitle(),
                 'kalapas_name' => Setting::kalapasName(),
                 'kalapas_nip' => Setting::kalapasNip(),
+                'kakplp_title' => Setting::kakplpTitle(),
                 'kakplp_name' => Setting::kakplpName(),
                 'kakplp_nip' => Setting::kakplpNip(),
             ],
@@ -177,6 +186,15 @@ class ReportService
      */
     public function getLogoBase64(): ?string
     {
+        $customLogo = Setting::institutionLogo();
+        if ($customLogo && Storage::disk('public')->exists($customLogo)) {
+            $path = Storage::disk('public')->path($customLogo);
+            if (File::exists($path)) {
+                $mime = File::mimeType($path) ?: 'image/png';
+                return 'data:' . $mime . ';base64,' . base64_encode(File::get($path));
+            }
+        }
+
         $logoPath = public_path('images/logo-kemenimipas.png');
         if (File::exists($logoPath)) {
             return 'data:image/png;base64,' . base64_encode(File::get($logoPath));
