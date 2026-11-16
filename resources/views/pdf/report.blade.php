@@ -5,7 +5,7 @@
     <title>{{ $type_name }} — {{ $period_label }}</title>
     <style>
         @page {
-            margin: 1.2cm 1.5cm;
+            margin: 1.2cm 1.5cm 1.8cm 1.5cm;
             size: a4 landscape;
         }
         body {
@@ -169,10 +169,13 @@
             font-size: 9pt;
         }
         .footer-note {
-            margin-top: 15px;
+            position: fixed;
+            bottom: -32px;
+            left: 0;
+            right: 0;
             font-size: 7.5pt;
             color: #64748b;
-            border-top: 1px solid #e2e8f0;
+            border-top: 1px solid #cbd5e1;
             padding-top: 4px;
             text-align: right;
         }
@@ -188,6 +191,11 @@
         }
     }
 @endphp
+
+    <!-- CATATAN KAKI DI PALING BAWAH KERTAS (FIXED FOOTER) -->
+    <div class="footer-note">
+        Dokumen ini diterbitkan secara otomatis oleh SIPANDA &bull; Dicetak: {{ $printed_at }} &bull; Oleh: {{ $printed_by }}
+    </div>
 
     <!-- KOP SURAT RESMI -->
     <div class="header-kop">
@@ -345,11 +353,6 @@
             </td>
         </tr>
     </table>
-
-    <!-- CATATAN KAKI -->
-    <div class="footer-note">
-        Dokumen ini diterbitkan secara otomatis oleh SIPANDA &bull; Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --> &bull; Dicetak: {{ $printed_at }} &bull; Oleh: {{ $printed_by }}
-    </div>
 
 </body>
 </html>
