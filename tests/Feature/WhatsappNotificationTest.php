@@ -328,3 +328,134 @@ test('komponen livewire validasi dapat mengirim rekap ke whatsapp', function () 
             && str_ends_with($request['file_name'], '.pdf');
     });
 });
+
+test('perintah artisan sipanda:send-validator-reminder mengirimkan pesan pengingat jika belum divalidasi', function () {
+    Http::fake([
+        'http://127.0.0.1:3721/send' => Http::response(['success' => true], 200),
+    ]);
+
+    Setting::set('whatsapp_enabled', '1');
+    Setting::set('whatsapp_reminder_enabled', '1');
+    Setting::set('whatsapp_reminder_time', '17:00');
+    Setting::set('whatsapp_group_id', 'group-validator@g.us');
+
+    $today = now()->format('Y-m-d');
+
+    // Buat data validasi status PENDING
+    \App\Models\DailyValidation::create([
+        'date' => $today,
+        'status' => \App\Enums\ValidationStatus::PENDING,
+    ]);
+
+    $exitCode = \Illuminate\Support\Facades\Artisan::call('sipanda:send-validator-reminder', [
+        '--date' => $today,
+    ]);
+
+    expect($exitCode)->toBe(0);
+
+    Http::assertSent(function ($request) {
+        return $request->url() === 'http://127.0.0.1:3721/send'
+            && str_contains($request['message'], 'PENGINGAT VALIDASI REKAPITULASI POS P2U')
+            && str_contains($request['message'], 'Menunggu Validasi');
+    });
+});
+
+test('perintah artisan sipanda:send-validator-reminder tidak mengirim jika rekap sudah disahkan', function () {
+    Http::fake();
+
+    Setting::set('whatsapp_enabled', '1');
+    Setting::set('whatsapp_reminder_enabled', '1');
+    Setting::set('whatsapp_group_id', 'group-validator@g.us');
+
+    $today = now()->format('Y-m-d');
+    $validator = User::where('username', 'validator')->first();
+
+    // Rekap sudah VALIDATED
+    \App\Models\DailyValidation::create([
+        'date' => $today,
+        'status' => \App\Enums\ValidationStatus::VALIDATED,
+        'validated_by' => $validator->id,
+        'validated_at' => now(),
+    ]);
+
+    $exitCode = \Illuminate\Support\Facades\Artisan::call('sipanda:send-validator-reminder', [
+        '--date' => $today,
+    ]);
+
+    expect($exitCode)->toBe(0);
+
+    Http::assertNothingSent();
+});
+
+test('pengaturan jadwal jam pengingat dan laporan dapat disimpan dan diuji melalui livewire settings', function () {
+    Http::fake([
+        'http://127.0.0.1:3721/send' => Http::response(['success' => true], 200),
+    ]);
+
+    $this->actingAs($this->superAdmin);
+
+    Livewire::test(\App\Livewire\System\Settings::class)
+        ->set('whatsapp_enabled', true)
+        ->set('whatsapp_group_id', 'group-utama@g.us')
+        ->set('whatsapp_reminder_enabled', true)
+        ->set('whatsapp_reminder_time', '16:30')
+        ->set('whatsapp_reminder_target', '628111222333')
+        ->set('whatsapp_report_enabled', true)
+        ->set('whatsapp_report_time', '23:30')
+        ->set('whatsapp_report_target', 'group-pimpinan@g.us')
+        ->call('saveSettings')
+        ->assertHasNoErrors()
+        ->assertSee('berhasil disimpan');
+
+    expect(Setting::whatsappReminderTime())->toBe('16:30');
+    expect(Setting::whatsappReminderTarget())->toBe('628111222333');
+    expect(Setting::whatsappReportTime())->toBe('23:30');
+    expect(Setting::whatsappReportTarget())->toBe('group-pimpinan@g.us');
+
+    // Uji coba kirim pengingat dan kirim laporan langsung dari komponen Settings
+    Livewire::test(\App\Livewire\System\Settings::class)
+        ->call('sendValidatorReminderTest')
+        ->assertSet('waReminderTestResult.success', true)
+        ->call('sendDailyReportTest')
+        ->assertSet('waReportTestResult.success', true);
+
+    Http::assertSent(function ($request) {
+        return $request['to'] === '628111222333'
+            && str_contains($request['message'], 'PENGINGAT VALIDASI');
+    });
+
+    Http::assertSent(function ($request) {
+        return $request['to'] === 'group-pimpinan@g.us'
+            && !empty($request['file_base64']);
+    });
+});
+
+test('komponen livewire validasi dapat mengirim pengingat ke wa validator langsung dari modal', function () {
+    Http::fake([
+        'http://127.0.0.1:3721/send' => Http::response(['success' => true], 200),
+    ]);
+
+    Setting::set('whatsapp_enabled', '1');
+    Setting::set('whatsapp_node_url', 'http://127.0.0.1:3721');
+    Setting::set('whatsapp_group_id', 'group-validasi@g.us');
+
+    $validator = User::where('username', 'validator')->first();
+    $this->actingAs($validator);
+
+    $validation = \App\Models\DailyValidation::create([
+        'date' => now()->startOfDay(),
+        'status' => \App\Enums\ValidationStatus::PENDING,
+    ]);
+
+    Livewire::test(\App\Livewire\Validations\Index::class)
+        ->call('openReviewModal', $validation->id)
+        ->assertSee('Kirim Pengingat ke WA')
+        ->call('sendWhatsAppValidatorReminder')
+        ->assertSet('waFlashType', 'success')
+        ->assertSee('Pengingat validasi tanggal');
+
+    Http::assertSent(function ($request) {
+        return $request->url() === 'http://127.0.0.1:3721/send'
+            && str_contains($request['message'], 'PENGINGAT VALIDASI REKAPITULASI POS P2U');
+    });
+});

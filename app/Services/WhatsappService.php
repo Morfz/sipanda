@@ -257,6 +257,63 @@ class WhatsappService
     }
 
     /**
+     * Format teks pesan pengingat (reminder) validasi untuk Ka.KPLP / Validator.
+     */
+    public function formatValidatorReminderMessage(array $summaryData): string
+    {
+        $instName   = $summaryData['institution_name'] ?? Setting::institutionName();
+        $postName   = $summaryData['post_name'] ?? Setting::postName();
+        $targetDate = $summaryData['date'] ?? now()->format('Y-m-d');
+        $dateLabel  = \Carbon\Carbon::parse($targetDate)->translatedFormat('l, d F Y');
+
+        $kakplpName  = $summaryData['kakplp_name'] ?? Setting::kakplpName();
+        $kakplpTitle = $summaryData['kakplp_title'] ?? Setting::kakplpTitle();
+
+        $totalScans = $summaryData['total_scans'] ?? 0;
+        $totalIn    = $summaryData['total_in'] ?? 0;
+        $totalOut   = $summaryData['total_out'] ?? 0;
+        $anomalies  = $summaryData['total_anomalies'] ?? 0;
+
+        $appUrl = config('app.url', 'http://127.0.0.1:8000');
+        $validationsUrl = rtrim($appUrl, '/') . '/validations';
+
+        return "🔔 *PENGINGAT VALIDASI REKAPITULASI POS P2U*\n"
+            . "*SIPANDA — {$instName}*\n\n"
+            . "Yth. Bapak/Ibu *{$kakplpName}*\n"
+            . "({$kakplpTitle} / Validator Harian)\n\n"
+            . "Diberitahukan bahwa rekapitulasi pengawasan lalu lintas handphone pegawai di *{$postName}* untuk:\n"
+            . "📅 Hari/Tanggal: *{$dateLabel}*\n"
+            . "📊 Status Validasi: *Menunggu Validasi (Belum Disahkan)*\n\n"
+            . "📌 *Ringkasan Aktivitas Pos:*\n"
+            . "• Total Pemindaian : {$totalScans} kali\n"
+            . "• Perangkat Masuk (IN) : {$totalIn}\n"
+            . "• Perangkat Keluar (OUT): {$totalOut}\n"
+            . "• Anomali / Pelanggaran: {$anomalies} kasus\n\n"
+            . "Mohon kesediaan Bapak/Ibu untuk meninjau dan mengesahkan Berita Acara Rekapitulasi Harian melalui aplikasi SIPANDA.\n\n"
+            . "🔗 *Tautan Langsung Menu Validasi:*\n"
+            . "{$validationsUrl}\n\n"
+            . "_Pesan pengingat otomatis diterbitkan oleh Sistem SIPANDA pada pukul " . now()->format('H:i') . " WIB._";
+    }
+
+    /**
+     * Kirim pesan pengingat validasi harian ke WhatsApp Ka.KPLP / Validator.
+     *
+     * @param array $summaryData
+     * @param string|null $overrideTo
+     * @return array{success: bool, error?: string}
+     */
+    public function sendValidatorReminder(array $summaryData, ?string $overrideTo = null): array
+    {
+        $message = $this->formatValidatorReminderMessage($summaryData);
+        $to = $overrideTo ?? Setting::whatsappReminderTarget();
+        if (empty($to)) {
+            $to = $this->groupId;
+        }
+
+        return $this->sendRaw($message, $to);
+    }
+
+    /**
      * Hasilkan tautan berbagi langsung ke WhatsApp Web / Mobile.
      */
     public function getShareUrl(string $message): string

@@ -679,6 +679,169 @@
                     </div>
                 @endif
             </div>
+
+            <!-- JADWAL OTOMASI: PENGINGAT VALIDASI & PENGIRIMAN LAPORAN -->
+            <div class="border-t border-slate-100 pt-5 space-y-5">
+                <div>
+                    <h4 class="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                        <span class="w-2 h-4 rounded-full bg-amber-500 inline-block"></span>
+                        <span>Jadwal Pengiriman Otomatis (Task Scheduler)</span>
+                    </h4>
+                    <p class="text-xs text-slate-500 mt-0.5">Atur jam pengiriman pesan pengingat validasi untuk Ka.KPLP dan jam pengiriman berkas laporan harian PDF ke grup WhatsApp.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                    <!-- Kartu 1: Pengingat Validasi Ka.KPLP -->
+                    <div class="bg-amber-50/50 rounded-xl p-5 border border-amber-200/80 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-amber-100">
+                            <div>
+                                <h5 class="text-xs font-bold text-amber-950 uppercase tracking-wider flex items-center space-x-1.5">
+                                    <span>🔔 Pengingat Validasi Ka.KPLP</span>
+                                </h5>
+                                <p class="text-[11px] text-amber-800 mt-0.5">Mengingatkan Ka.KPLP jika ada rekapitulasi harian yang belum disahkan.</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" wire:model.live="whatsapp_reminder_enabled" class="sr-only peer">
+                                <div class="w-10 h-5.5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 transition-colors"></div>
+                                <div class="absolute left-0.5 top-0.5 bg-white w-4.5 h-4.5 rounded-full shadow transition-all peer-checked:translate-x-4.5"></div>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Pilihan Jam Pengiriman Reminder -->
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                                    Jam Pengiriman Pengingat <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="flex items-center space-x-2">
+                                    <input type="time" 
+                                           wire:model="whatsapp_reminder_time"
+                                           class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 focus:border-amber-500 focus:ring-amber-500 shadow-sm bg-white">
+                                    <span class="text-xs font-bold text-slate-500">WIB</span>
+                                </div>
+                                @error('whatsapp_reminder_time') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                                <p class="text-[10px] text-slate-500 mt-1">Standar pergantian regu: <strong>17:00</strong> WIB.</p>
+                            </div>
+
+                            <!-- Nomor / Grup Override Pengingat -->
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                                    Nomor/ID Tujuan Khusus
+                                </label>
+                                <input type="text" 
+                                       wire:model="whatsapp_reminder_target"
+                                       placeholder="Kosong = Kirim ke grup utama"
+                                       class="w-full text-xs font-mono rounded-xl border-slate-300 focus:border-amber-500 focus:ring-amber-500 shadow-sm bg-white">
+                                @error('whatsapp_reminder_target') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                                <p class="text-[10px] text-slate-500 mt-1">Bisa diisi nomor pribadi Ka.KPLP (mis. 62812xxx).</p>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Uji Pengingat -->
+                        <div class="pt-2 border-t border-amber-100 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] text-amber-900 font-medium">Uji coba format pesan pengingat ke validator:</span>
+                            <button type="button"
+                                    wire:click="sendValidatorReminderTest"
+                                    wire:loading.attr="disabled"
+                                    class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg text-white bg-amber-600 hover:bg-amber-700 shadow-xs transition">
+                                <svg wire:loading wire:target="sendValidatorReminderTest" class="animate-spin w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                                <span wire:loading.remove wire:target="sendValidatorReminderTest">Kirim Uji Pengingat</span>
+                                <span wire:loading wire:target="sendValidatorReminderTest">Mengirim...</span>
+                            </button>
+                        </div>
+
+                        @if($waReminderTestResult !== null)
+                            <div class="rounded-lg p-2.5 text-xs border {{ ($waReminderTestResult['success'] ?? false) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800' }}">
+                                @if($waReminderTestResult['success'] ?? false)
+                                    <p class="font-bold">✅ Pesan pengingat berhasil dikirim!</p>
+                                    <p class="text-[10px] mt-0.5">Pesan pengingat simulasi validasi telah diteruskan ke WhatsApp.</p>
+                                @else
+                                    <p class="font-bold">❌ Gagal kirim pengingat</p>
+                                    <p class="font-mono text-[10px]">{{ $waReminderTestResult['error'] ?? 'Galat tidak diketahui' }}</p>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- Kartu 2: Pengiriman Laporan Harian Otomatis Beserta PDF -->
+                    <div class="bg-indigo-50/50 rounded-xl p-5 border border-indigo-200/80 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-indigo-100">
+                            <div>
+                                <h5 class="text-xs font-bold text-indigo-950 uppercase tracking-wider flex items-center space-x-1.5">
+                                    <span>📄 Pengiriman Laporan Harian (PDF)</span>
+                                </h5>
+                                <p class="text-[11px] text-indigo-800 mt-0.5">Kirim berkas PDF resmi rekapitulasi harian secara otomatis ke grup.</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" wire:model.live="whatsapp_report_enabled" class="sr-only peer">
+                                <div class="w-10 h-5.5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-600 transition-colors"></div>
+                                <div class="absolute left-0.5 top-0.5 bg-white w-4.5 h-4.5 rounded-full shadow transition-all peer-checked:translate-x-4.5"></div>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Pilihan Jam Pengiriman Laporan -->
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                                    Jam Pengiriman Laporan <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="flex items-center space-x-2">
+                                    <input type="time" 
+                                           wire:model="whatsapp_report_time"
+                                           class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm bg-white">
+                                    <span class="text-xs font-bold text-slate-500">WIB</span>
+                                </div>
+                                @error('whatsapp_report_time') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                                <p class="text-[10px] text-slate-500 mt-1">Standar tutup buku harian: <strong>23:55</strong> WIB.</p>
+                            </div>
+
+                            <!-- Nomor / Grup Override Laporan -->
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                                    Nomor/ID Tujuan Khusus
+                                </label>
+                                <input type="text" 
+                                       wire:model="whatsapp_report_target"
+                                       placeholder="Kosong = Kirim ke grup utama"
+                                       class="w-full text-xs font-mono rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm bg-white">
+                                @error('whatsapp_report_target') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                                <p class="text-[10px] text-slate-500 mt-1">Bisa diisi ID grup pimpinan/laporan khusus.</p>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Uji Laporan Harian -->
+                        <div class="pt-2 border-t border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] text-indigo-900 font-medium">Uji coba pengiriman laporan harian hari ini beserta PDF:</span>
+                            <button type="button"
+                                    wire:click="sendDailyReportTest"
+                                    wire:loading.attr="disabled"
+                                    class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition">
+                                <svg wire:loading wire:target="sendDailyReportTest" class="animate-spin w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                                <span wire:loading.remove wire:target="sendDailyReportTest">Kirim Uji Laporan (PDF)</span>
+                                <span wire:loading wire:target="sendDailyReportTest">Membuat PDF & Mengirim...</span>
+                            </button>
+                        </div>
+
+                        @if($waReportTestResult !== null)
+                            <div class="rounded-lg p-2.5 text-xs border {{ ($waReportTestResult['success'] ?? false) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800' }}">
+                                @if($waReportTestResult['success'] ?? false)
+                                    <p class="font-bold">✅ Berkas PDF laporan & pesan rekap berhasil dikirim!</p>
+                                    <p class="text-[10px] mt-0.5">Dokumen PDF resmi laporan pengawasan hari ini telah terkirim ke WhatsApp.</p>
+                                @else
+                                    <p class="font-bold">❌ Gagal kirim laporan</p>
+                                    <p class="font-mono text-[10px]">{{ $waReportTestResult['error'] ?? 'Galat tidak diketahui' }}</p>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+
+                </div>
+            </div>
         </div>
 
         <!-- Tombol Simpan -->

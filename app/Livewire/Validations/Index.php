@@ -238,6 +238,51 @@ class Index extends Component
         }
     }
 
+    /**
+     * Kirim pengingat validasi untuk tanggal yang sedang ditinjau ke WhatsApp.
+     */
+    public function sendWhatsAppValidatorReminder(WhatsappService $whatsappService): void
+    {
+        Gate::authorize('validate-daily');
+
+        if (!$this->selectedValidation) {
+            return;
+        }
+
+        $dateString = $this->selectedValidation->date->toDateString();
+        $details = $this->getSelectedDateDetails();
+
+        $summaryData = [
+            'date' => $dateString,
+            'institution_name' => \App\Models\Setting::institutionName(),
+            'post_name' => \App\Models\Setting::postName(),
+            'kakplp_name' => \App\Models\Setting::kakplpName(),
+            'kakplp_title' => \App\Models\Setting::kakplpTitle(),
+            'total_scans' => $details['total_scans'],
+            'total_in' => $details['in_count'],
+            'total_out' => $details['out_count'],
+            'total_anomalies' => $details['anomalies_count'],
+        ];
+
+        $message = $whatsappService->formatValidatorReminderMessage($summaryData);
+        $this->waShareUrl = $whatsappService->getShareUrl($message);
+
+        if (WhatsappService::isEnabled()) {
+            $result = $whatsappService->sendValidatorReminder($summaryData);
+            if ($result['success'] ?? false) {
+                $this->waFlashMessage = 'Pengingat validasi tanggal ' . $this->selectedValidation->date->format('d/m/Y') . ' berhasil dikirim ke WhatsApp Ka.KPLP!';
+                $this->waFlashType = 'success';
+            } else {
+                $err = $result['error'] ?? 'Layanan WhatsApp tidak terhubung';
+                $this->waFlashMessage = "Gagal kirim otomatis ({$err}). Anda dapat membagikannya via tombol 'Buka WhatsApp Web'.";
+                $this->waFlashType = 'warning';
+            }
+        } else {
+            $this->waFlashMessage = 'Layanan bot WhatsApp belum aktif di Pengaturan. Gunakan tombol "Buka WhatsApp Web" untuk mengirim pengingat.';
+            $this->waFlashType = 'info';
+        }
+    }
+
     public function dismissWaFlash(): void
     {
         $this->waFlashMessage = null;

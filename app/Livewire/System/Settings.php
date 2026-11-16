@@ -3,6 +3,7 @@
 namespace App\Livewire\System;
 
 use App\Models\Setting;
+use App\Services\ReportService;
 use App\Services\WhatsappService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -45,20 +46,32 @@ class Settings extends Component
     public int $backup_retention_days = 30;
     public string $qr_prefix = 'SIPANDA-';
 
-    // ─── Bagian 6: Notifikasi WhatsApp ────────────────────────────────────────
-    public bool   $whatsapp_enabled       = false;
-    public string $whatsapp_node_url      = 'http://127.0.0.1:3721';
-    public string $whatsapp_api_key       = '';
-    public string $whatsapp_group_id      = '';
-    public bool   $whatsapp_notify_scan   = true;
-    public bool   $whatsapp_notify_anomaly = true;
+    // ─── Bagian 6: Notifikasi & Otomasi WhatsApp ──────────────────────────────
+    public bool   $whatsapp_enabled            = false;
+    public string $whatsapp_node_url           = 'http://127.0.0.1:3721';
+    public string $whatsapp_api_key            = '';
+    public string $whatsapp_group_id           = '';
+    public bool   $whatsapp_notify_scan        = true;
+    public bool   $whatsapp_notify_anomaly     = true;
     public bool   $whatsapp_notify_daily_recap = true;
 
-    // Status cek koneksi WA (sementara, tidak disimpan)
+    // Otomasi Pengingat Validasi Ka.KPLP
+    public bool   $whatsapp_reminder_enabled   = true;
+    public string $whatsapp_reminder_time      = '17:00';
+    public string $whatsapp_reminder_target    = '';
+
+    // Otomasi Pengiriman Laporan Harian
+    public bool   $whatsapp_report_enabled     = true;
+    public string $whatsapp_report_time        = '23:55';
+    public string $whatsapp_report_target      = '';
+
+    // Status cek koneksi & alat uji WA (sementara, tidak disimpan)
     public ?array $waStatus = null;
     public string $waTestMessage = '';
     public ?array $waTestResult  = null;
     public ?array $waGroupsResult = null;
+    public ?array $waReminderTestResult = null;
+    public ?array $waReportTestResult = null;
 
     protected function rules(): array
     {
@@ -93,6 +106,14 @@ class Settings extends Component
             'whatsapp_notify_scan'        => ['boolean'],
             'whatsapp_notify_anomaly'     => ['boolean'],
             'whatsapp_notify_daily_recap' => ['boolean'],
+
+            'whatsapp_reminder_enabled'   => ['boolean'],
+            'whatsapp_reminder_time'      => ['required_if:whatsapp_reminder_enabled,true', 'regex:/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/'],
+            'whatsapp_reminder_target'    => ['nullable', 'string', 'max:255'],
+
+            'whatsapp_report_enabled'     => ['boolean'],
+            'whatsapp_report_time'        => ['required_if:whatsapp_report_enabled,true', 'regex:/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/'],
+            'whatsapp_report_target'      => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -130,6 +151,11 @@ class Settings extends Component
             'whatsapp_node_url.required_if'        => 'URL service WhatsApp wajib diisi jika notifikasi diaktifkan.',
             'whatsapp_node_url.url'                => 'URL service WhatsApp harus berformat URL yang valid (mis. http://127.0.0.1:3721).',
             'whatsapp_group_id.required_if'        => 'ID grup/nomor WhatsApp tujuan wajib diisi jika notifikasi diaktifkan.',
+
+            'whatsapp_reminder_time.required_if'   => 'Jam pengiriman reminder wajib diisi (format HH:mm).',
+            'whatsapp_reminder_time.regex'         => 'Format jam pengingat harus berupa HH:mm (contoh: 17:00).',
+            'whatsapp_report_time.required_if'     => 'Jam pengiriman laporan otomatis wajib diisi (format HH:mm).',
+            'whatsapp_report_time.regex'           => 'Format jam laporan harus berupa HH:mm (contoh: 23:55).',
         ];
     }
 
@@ -168,6 +194,14 @@ class Settings extends Component
         $this->whatsapp_notify_scan        = Setting::whatsappNotifyScan();
         $this->whatsapp_notify_anomaly     = Setting::whatsappNotifyAnomaly();
         $this->whatsapp_notify_daily_recap = Setting::whatsappNotifyDailyRecap();
+
+        $this->whatsapp_reminder_enabled   = Setting::whatsappReminderEnabled();
+        $this->whatsapp_reminder_time      = Setting::whatsappReminderTime();
+        $this->whatsapp_reminder_target    = Setting::whatsappReminderTarget();
+
+        $this->whatsapp_report_enabled     = Setting::whatsappReportEnabled();
+        $this->whatsapp_report_time        = Setting::whatsappReportTime();
+        $this->whatsapp_report_target      = Setting::whatsappReportTarget();
     }
 
     public function saveSettings(): void
@@ -218,18 +252,30 @@ class Settings extends Component
             $this->current_logo_url = Setting::institutionLogoUrl();
         }
 
-        // 5. Simpan Pengaturan WhatsApp
-        Setting::set('whatsapp_enabled',        $validated['whatsapp_enabled'] ? '1' : '0',   'Notifikasi WhatsApp aktif/nonaktif');
-        Setting::set('whatsapp_node_url',       $validated['whatsapp_node_url'] ?? 'http://127.0.0.1:3721', 'URL service Node.js WhatsApp');
-        Setting::set('whatsapp_api_key',        $validated['whatsapp_api_key'] ?? '',          'API key service WhatsApp');
-        Setting::set('whatsapp_group_id',       $validated['whatsapp_group_id'] ?? '',         'ID grup/nomor tujuan notifikasi WhatsApp');
+        // 5. Simpan Pengaturan WhatsApp & Otomasi Jadwal
+        Setting::set('whatsapp_enabled',            $validated['whatsapp_enabled'] ? '1' : '0',   'Notifikasi WhatsApp aktif/nonaktif');
+        Setting::set('whatsapp_node_url',           $validated['whatsapp_node_url'] ?? 'http://127.0.0.1:3721', 'URL service Node.js WhatsApp');
+        Setting::set('whatsapp_api_key',            $validated['whatsapp_api_key'] ?? '',          'API key service WhatsApp');
+        Setting::set('whatsapp_group_id',           $validated['whatsapp_group_id'] ?? '',         'ID grup/nomor tujuan notifikasi WhatsApp');
         Setting::set('whatsapp_notify_scan',        $validated['whatsapp_notify_scan'] ? '1' : '0',        'Kirim notif setiap scan');
         Setting::set('whatsapp_notify_anomaly',     $validated['whatsapp_notify_anomaly'] ? '1' : '0',     'Kirim notif setiap anomali');
         Setting::set('whatsapp_notify_daily_recap', $validated['whatsapp_notify_daily_recap'] ? '1' : '0', 'Kirim rekapitulasi harian ke WhatsApp');
 
+        // Pengingat Validasi Ka.KPLP
+        Setting::set('whatsapp_reminder_enabled',   $validated['whatsapp_reminder_enabled'] ? '1' : '0', 'Aktifkan pengingat validasi harian');
+        Setting::set('whatsapp_reminder_time',      $validated['whatsapp_reminder_time'] ?? '17:00',     'Jam pengiriman pengingat validasi');
+        Setting::set('whatsapp_reminder_target',    $validated['whatsapp_reminder_target'] ?? '',        'Tujuan nomor/grup pengingat validator');
+
+        // Pengiriman Laporan Harian
+        Setting::set('whatsapp_report_enabled',     $validated['whatsapp_report_enabled'] ? '1' : '0',   'Aktifkan pengiriman laporan harian otomatis');
+        Setting::set('whatsapp_report_time',        $validated['whatsapp_report_time'] ?? '23:55',       'Jam pengiriman laporan harian');
+        Setting::set('whatsapp_report_target',      $validated['whatsapp_report_target'] ?? '',          'Tujuan nomor/grup laporan harian');
+
         // Reset state cek koneksi
-        $this->waStatus     = null;
-        $this->waTestResult = null;
+        $this->waStatus             = null;
+        $this->waTestResult         = null;
+        $this->waReminderTestResult = null;
+        $this->waReportTestResult   = null;
 
         session()->flash('success', 'Konfigurasi instansi, kop surat, dan batasan HP berhasil disimpan.');
     }
@@ -277,6 +323,57 @@ class Settings extends Component
         $service = new WhatsappService();
         $testMsg = "🧪 *Pesan Uji SIPANDA*\n\nIni adalah pesan uji notifikasi WhatsApp dari aplikasi SIPANDA.\nWaktu: " . now()->format('d/m/Y H:i:s');
         $this->waTestResult = $service->sendRaw($testMsg, $this->whatsapp_group_id ?: null);
+    }
+
+    /** Kirim pesan pengingat validasi uji coba */
+    public function sendValidatorReminderTest(): void
+    {
+        Gate::authorize('manage-system-settings');
+
+        $to = $this->whatsapp_reminder_target ?: ($this->whatsapp_group_id ?: null);
+        if (empty($to)) {
+            $this->waReminderTestResult = ['success' => false, 'error' => 'ID grup atau nomor WhatsApp tujuan pengingat belum diisi.'];
+            return;
+        }
+
+        $service = new WhatsappService();
+        $summaryData = [
+            'date' => now()->format('Y-m-d'),
+            'institution_name' => $this->institution_name ?: Setting::institutionName(),
+            'post_name' => $this->post_name ?: Setting::postName(),
+            'kakplp_name' => $this->kakplp_name ?: Setting::kakplpName(),
+            'kakplp_title' => $this->kakplp_title ?: Setting::kakplpTitle(),
+            'total_scans' => 12,
+            'total_in' => 8,
+            'total_out' => 4,
+            'total_anomalies' => 0,
+        ];
+
+        $this->waReminderTestResult = $service->sendValidatorReminder($summaryData, $to);
+    }
+
+    /** Kirim laporan harian otomatis uji coba beserta PDF */
+    public function sendDailyReportTest(): void
+    {
+        Gate::authorize('manage-system-settings');
+
+        $to = $this->whatsapp_report_target ?: ($this->whatsapp_group_id ?: null);
+        if (empty($to)) {
+            $this->waReportTestResult = ['success' => false, 'error' => 'ID grup atau nomor WhatsApp tujuan laporan belum diisi.'];
+            return;
+        }
+
+        $reportService = app(ReportService::class);
+        $waService = new WhatsappService();
+
+        $today = now()->format('Y-m-d');
+        $reportData = $reportService->getReportData([
+            'type' => 'daily',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]);
+
+        $this->waReportTestResult = $waService->sendRecap($reportData, null, $to);
     }
 
     /** Ambil daftar grup yang diikuti nomor bot WhatsApp */

@@ -307,4 +307,40 @@ class Setting extends Model
     {
         return static::get('whatsapp_notify_daily_recap', '1') === '1';
     }
+
+    /** Apakah pengingat (reminder) otomatis untuk validator diaktifkan? */
+    public static function whatsappReminderEnabled(): bool
+    {
+        return static::get('whatsapp_reminder_enabled', config('sipanda.whatsapp_reminder_enabled', true) ? '1' : '0') === '1';
+    }
+
+    /** Jam pengiriman pengingat validasi harian (format HH:mm, default: 17:00). */
+    public static function whatsappReminderTime(): string
+    {
+        return (string) static::get('whatsapp_reminder_time', config('sipanda.whatsapp_reminder_time', '17:00'));
+    }
+
+    /** Nomor atau grup tujuan khusus pengingat validator (opsional, fallback ke groupId jika kosong). */
+    public static function whatsappReminderTarget(): string
+    {
+        return (string) static::get('whatsapp_reminder_target', config('sipanda.whatsapp_reminder_target', ''));
+    }
+
+    /** Apakah pengiriman laporan harian otomatis ke WhatsApp diaktifkan? */
+    public static function whatsappReportEnabled(): bool
+    {
+        return static::get('whatsapp_report_enabled', config('sipanda.whatsapp_report_enabled', true) ? '1' : '0') === '1';
+    }
+
+    /** Jam pengiriman laporan harian otomatis PDF ke WhatsApp (format HH:mm, default: 23:55). */
+    public static function whatsappReportTime(): string
+    {
+        return (string) static::get('whatsapp_report_time', config('sipanda.whatsapp_report_time', '23:55'));
+    }
+
+    /** Nomor atau grup tujuan pengiriman laporan harian (opsional, fallback ke groupId jika kosong). */
+    public static function whatsappReportTarget(): string
+    {
+        return (string) static::get('whatsapp_report_target', config('sipanda.whatsapp_report_target', ''));
+    }
 }

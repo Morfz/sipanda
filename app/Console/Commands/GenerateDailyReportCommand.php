@@ -15,7 +15,9 @@ class GenerateDailyReportCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'sipanda:generate-daily-report {--date= : Tanggal laporan yang ingin dihasilkan (format: Y-m-d)}';
+    protected $signature = 'sipanda:generate-daily-report 
+                            {--date= : Tanggal laporan yang ingin dihasilkan (format: Y-m-d)}
+                            {--to= : Nomor tujuan atau ID grup WhatsApp penerima laporan}';
 
     protected $aliases = ['spion:generate-daily-report'];
 
@@ -24,7 +26,7 @@ class GenerateDailyReportCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Hasilkan berkas PDF laporan harian SIPANDA secara otomatis tiap pukul 23:55 WIB';
+    protected $description = 'Hasilkan berkas PDF laporan harian SIPANDA secara otomatis dan kirim ke WhatsApp';
 
     /**
      * Execute the console command.
@@ -39,7 +41,8 @@ class GenerateDailyReportCommand extends Command
             $this->info("✓ Laporan harian berhasil disimpan: {$filePath}");
 
             // Kirim rekapitulasi ke WhatsApp jika fitur diaktifkan
-            if (Setting::whatsappNotifyDailyRecap() && WhatsappService::isEnabled()) {
+            $waReportEnabled = Setting::whatsappReportEnabled() || Setting::whatsappNotifyDailyRecap();
+            if ($waReportEnabled && WhatsappService::isEnabled()) {
                 try {
                     $reportData = $reportService->getReportData([
                         'type' => 'daily',
@@ -48,7 +51,8 @@ class GenerateDailyReportCommand extends Command
                     ]);
                     $waService = app(WhatsappService::class);
                     $pdfBytes = file_exists($filePath) ? file_get_contents($filePath) : null;
-                    $waResult = $waService->sendRecap($reportData, $pdfBytes);
+                    $targetTo = $this->option('to') ?: (Setting::whatsappReportTarget() ?: null);
+                    $waResult = $waService->sendRecap($reportData, $pdfBytes, $targetTo);
                     if ($waResult['success'] ?? false) {
                         $this->info("✓ Rekapitulasi harian beserta berkas PDF berhasil dikirim ke grup WhatsApp.");
                     } else {

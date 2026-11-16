@@ -45,5 +45,17 @@ return [
 
     'backup_retention_days' => (int) env('SIPANDA_BACKUP_RETENTION_DAYS', 30),
 
+    'whatsapp_reminder_enabled' => env('SIPANDA_WA_REMINDER_ENABLED', true),
+
+    'whatsapp_reminder_time' => env('SIPANDA_WA_REMINDER_TIME', '17:00'),
+
+    'whatsapp_reminder_target' => env('SIPANDA_WA_REMINDER_TARGET', ''),
+
+    'whatsapp_report_enabled' => env('SIPANDA_WA_REPORT_ENABLED', true),
+
+    'whatsapp_report_time' => env('SIPANDA_WA_REPORT_TIME', '23:55'),
+
+    'whatsapp_report_target' => env('SIPANDA_WA_REPORT_TARGET', ''),
+
     'version' => '1.0.0',
 ];
