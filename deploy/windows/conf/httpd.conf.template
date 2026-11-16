@@ -43,6 +43,9 @@ LoadModule rewrite_module modules/mod_rewrite.so
 LoadModule setenvif_module modules/mod_setenvif.so
 
 # Integrasi PHP 8.3 ZTS (mod_php)
+LoadFile "${PHP_DIR}/libcrypto-3-x64.dll"
+LoadFile "${PHP_DIR}/libssl-3-x64.dll"
+LoadFile "${PHP_DIR}/libsqlite3.dll"
 LoadFile "${PHP_DIR}/php8ts.dll"
 LoadModule php_module "${PHP_DIR}/php8apache2_4.dll"
 PHPIniDir "${PHP_DIR}"

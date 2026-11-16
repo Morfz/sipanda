@@ -84,6 +84,15 @@ function Install-ApacheService {
     Ensure-PhpBinaries -AppDir $AppDir
     Ensure-ApacheBinaries -AppDir $AppDir
 
+    # Salin dependensi runtime PHP ke apache\bin agar resolusi DLL Windows selalu berhasil
+    $phpDepDlls = @("libsqlite3.dll", "libcrypto-3-x64.dll", "libssl-3-x64.dll", "php8ts.dll")
+    foreach ($dll in $phpDepDlls) {
+        $srcDll = "$AppDir\php\$dll"
+        if (Test-Path $srcDll) {
+            Copy-Item -Path $srcDll -Destination "$AppDir\apache\bin" -Force -ErrorAction SilentlyContinue
+        }
+    }
+
     $httpdExe = "$AppDir\apache\bin\httpd.exe"
     if (!(Test-Path $httpdExe)) {
         throw "Biner Apache httpd.exe tidak ditemukan di: $httpdExe"
