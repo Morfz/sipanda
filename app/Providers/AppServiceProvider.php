@@ -24,6 +24,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (request()->server('HTTP_X_FORWARDED_PROTO') === 'https' || request()->isSecure()) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         Gate::policy(User::class, UserPolicy::class);
 
         // Sumber Kebenaran Otorisasi Tunggal (T-01): Gates untuk Middleware Rute & Aksi Livewire
