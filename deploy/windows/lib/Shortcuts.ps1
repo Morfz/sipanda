@@ -121,6 +121,15 @@ function Create-SipandaShortcuts {
         $scWa.Save()
     }
 
+    # 5. Pintasan Bagikan Link Online (Cloudflare Tunnel)
+    $tunnelBat = "$AppDir\bagikan-link.bat"
+    if (Test-Path $tunnelBat) {
+        $scTunnel = $wsh.CreateShortcut("$DesktopPath\Bagikan Link Online (Cloudflare Tunnel).lnk")
+        $scTunnel.TargetPath = $tunnelBat
+        $scTunnel.WorkingDirectory = $AppDir
+        $scTunnel.Save()
+    }
+
     Write-SipandaLog -Message "Seluruh pintasan desktop SIPANDA berhasil disiapkan." -Level "SUCCESS"
 }
 
@@ -143,6 +152,7 @@ function Remove-SipandaShortcuts {
         "$DesktopPath\Pulihkan SIPANDA dari Cadangan.lnk",
         "$DesktopPath\Kirim Diagnosa.lnk",
         "$DesktopPath\Layanan WhatsApp SIPANDA.lnk",
+        "$DesktopPath\Bagikan Link Online (Cloudflare Tunnel).lnk",
         "$DesktopPath\ALAMAT-SIPANDA.txt",
         "$DesktopPath\Buka SPION.url",
         "$DesktopPath\Layar Scan P2U.url",
