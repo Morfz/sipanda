@@ -73,7 +73,8 @@ class InitAdminCommand extends Command
         if ($passFile = $this->option('password-file')) {
             try {
                 if (File::exists($passFile)) {
-                    $password = trim(File::get($passFile));
+                    $raw = File::get($passFile);
+                    $password = trim(preg_replace('/^\xEF\xBB\xBF/', '', $raw));
                 }
             } finally {
                 // Hapus berkas kata sandi sementara pada seluruh jalur (sukses maupun gagal)
@@ -84,7 +85,8 @@ class InitAdminCommand extends Command
         }
 
         if (empty($password)) {
-            $password = $this->option('password') ?: 'AdminSIPANDA2026!';
+            $rawPass = $this->option('password') ?: 'AdminSIPANDA2026!';
+            $password = trim(preg_replace('/^\xEF\xBB\xBF/', '', $rawPass));
         }
 
         $user = User::updateOrCreate(

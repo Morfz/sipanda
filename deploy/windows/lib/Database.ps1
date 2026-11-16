@@ -185,9 +185,10 @@ function Invoke-InitAdmin {
     # Pastikan APP_KEY sudah dibuat
     & $PhpExe $artisan key:generate --force | Out-Null
 
-    # Tulis password ke berkas sementara yang diamankan dengan ACL
+    # Tulis password ke berkas sementara yang diamankan dengan ACL (UTF-8 tanpa BOM)
     $tmpPassFile = Join-Path $env:TEMP "sipanda_init_pass_$(Get-Random).tmp"
-    [System.IO.File]::WriteAllText($tmpPassFile, $Password, [System.Text.Encoding]::UTF8)
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($tmpPassFile, $Password, $utf8NoBom)
 
     try {
         & icacls.exe "$tmpPassFile" /inheritance:r /grant:r "*S-1-5-32-544:(F)" "*S-1-5-18:(F)" | Out-Null
