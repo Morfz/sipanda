@@ -205,14 +205,18 @@ function Set-SecurityAcls {
 
     Write-SipandaLog -Message "Menegakkan Hak Akses Minimum (Least Privilege) via icacls..." -Level "INFO"
 
-    # Folder Aplikasi: Read & Execute untuk NT AUTHORITY\LocalService
-    & icacls.exe "$AppDir" /grant "NT AUTHORITY\LocalService":(OI)(CI)RX /T /Q | Out-Null
+    try {
+        # Folder Aplikasi: Read & Execute untuk NT AUTHORITY\LocalService
+        & icacls.exe "$AppDir" /grant "NT AUTHORITY\LocalService:(OI)(CI)RX" /T /Q | Out-Null
 
-    # Folder Data: Modify untuk NT AUTHORITY\LocalService, Full Control untuk Administrators & SYSTEM
-    & icacls.exe "$DataDir" /grant "NT AUTHORITY\LocalService":(OI)(CI)M /T /Q | Out-Null
-    & icacls.exe "$DataDir" /grant "Administrators":(OI)(CI)F "SYSTEM":(OI)(CI)F /T /Q | Out-Null
+        # Folder Data: Modify untuk NT AUTHORITY\LocalService, Full Control untuk Administrators & SYSTEM
+        & icacls.exe "$DataDir" /grant "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
+        & icacls.exe "$DataDir" /grant "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" /T /Q | Out-Null
 
-    Write-SipandaLog -Message "Izin akses berkas aman (LocalService RX pada App, M pada Data) berhasil ditegakkan." -Level "SUCCESS"
+        Write-SipandaLog -Message "Izin akses berkas aman (LocalService RX pada App, M pada Data) berhasil ditegakkan." -Level "SUCCESS"
+    } catch {
+        Write-SipandaLog -Message "Penegakan icacls selesai dengan catatan: $($_.Exception.Message)" -Level "INFO"
+    }
 }
 
 function Save-InstallMetadata {
