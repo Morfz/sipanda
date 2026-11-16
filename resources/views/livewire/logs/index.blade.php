@@ -115,28 +115,29 @@
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                        <th class="py-3 px-4">Waktu</th>
-                        <th class="py-3 px-3">Arah</th>
-                        <th class="py-3 px-4">Pegawai</th>
-                        <th class="py-3 px-3">Unit</th>
-                        <th class="py-3 px-4">Perangkat HP</th>
-                        <th class="py-3 px-3">Hasil Fisik</th>
-                        <th class="py-3 px-4">Anomali / Status</th>
-                        <th class="py-3 px-3">Petugas</th>
-                        <th class="py-3 px-3 text-right">Rincian</th>
+                        <th class="py-3.5 px-3 text-center w-24 whitespace-nowrap">Waktu</th>
+                        <th class="py-3.5 px-2 text-center w-20 whitespace-nowrap">Arah</th>
+                        <th class="py-3.5 px-4">Pegawai & Unit</th>
+                        <th class="py-3.5 px-3">Perangkat HP</th>
+                        <th class="py-3.5 px-2 text-center w-20 whitespace-nowrap hidden sm:table-cell">Hasil Fisik</th>
+                        <th class="py-3.5 px-3">Anomali / Status</th>
+                        <th class="py-3.5 px-3 hidden lg:table-cell max-w-[130px]">Petugas</th>
+                        <th class="py-3.5 px-4 text-right w-44 whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($logs as $log)
-                        <tr class="hover:bg-slate-50/80 transition-colors {{ $log->hasAnomaly() ? 'bg-amber-50/30' : '' }}">
+                        <tr wire:click="showDetails({{ $log->id }})" 
+                            title="Klik untuk melihat rincian log scan"
+                            class="hover:bg-indigo-50/60 transition-colors cursor-pointer group {{ $log->hasAnomaly() ? 'bg-amber-50/25' : '' }}">
                             <!-- Waktu Scan -->
-                            <td class="py-3 px-4 whitespace-nowrap">
+                            <td class="py-3 px-3 text-center whitespace-nowrap">
                                 <span class="font-mono font-bold text-slate-800">{{ $log->scanned_at->format('H:i:s') }}</span>
                                 <div class="text-[10px] text-slate-500 font-mono">{{ $log->scanned_at->format('d/m/Y') }}</div>
                             </td>
 
                             <!-- Arah -->
-                            <td class="py-3 px-3 whitespace-nowrap">
+                            <td class="py-3 px-2 text-center whitespace-nowrap">
                                 @if($log->direction?->value === 'IN')
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
                                         &darr; MASUK
@@ -150,25 +151,24 @@
                                 @endif
                             </td>
 
-                            <!-- Pegawai -->
+                            <!-- Pegawai & Unit -->
                             <td class="py-3 px-4">
                                 @if($log->employee)
-                                    <div class="font-bold text-slate-800">{{ $log->employee->full_name }}</div>
-                                    <div class="text-[11px] font-mono text-slate-500">NIP: {{ $log->employee->nip }}</div>
+                                    <div class="font-bold text-slate-900 group-hover:text-indigo-600 transition">{{ $log->employee->full_name }}</div>
+                                    <div class="text-[11px] text-slate-500 flex items-center space-x-1 mt-0.5">
+                                        <span class="font-mono">{{ $log->employee->nip }}</span>
+                                        <span>&bull;</span>
+                                        <span class="font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100">{{ $log->employee->unit }}</span>
+                                    </div>
                                 @else
-                                    <span class="italic text-rose-600 font-mono">
+                                    <span class="italic text-rose-600 font-mono text-xs">
                                         {{ $log->raw_token ? 'Token: ' . $log->raw_token : 'Pegawai Tidak Terdaftar' }}
                                     </span>
                                 @endif
                             </td>
 
-                            <!-- Unit -->
-                            <td class="py-3 px-3 whitespace-nowrap text-slate-600 font-medium">
-                                {{ $log->employee?->unit ?? '-' }}
-                            </td>
-
                             <!-- Perangkat HP -->
-                            <td class="py-3 px-4">
+                            <td class="py-3 px-3">
                                 @if($log->phone)
                                     <div class="font-medium text-slate-800">{{ $log->phone->brand }} {{ $log->phone->model }}</div>
                                     <div class="text-[10px] font-mono text-slate-400">IMEI: {{ $log->phone->imei ?? '-' }}</div>
@@ -178,7 +178,7 @@
                             </td>
 
                             <!-- Hasil Fisik -->
-                            <td class="py-3 px-3 whitespace-nowrap">
+                            <td class="py-3 px-2 text-center whitespace-nowrap hidden sm:table-cell">
                                 @if($log->inspection_result?->value === 'OK')
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
                                         OK
@@ -193,7 +193,7 @@
                             </td>
 
                             <!-- Anomali / Status -->
-                            <td class="py-3 px-4">
+                            <td class="py-3 px-3">
                                 @if($log->hasAnomaly())
                                     <div class="flex items-center space-x-1">
                                         <div class="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
@@ -209,7 +209,7 @@
                                         @endif
                                     </div>
                                     @if($log->notes)
-                                        <p class="text-[11px] text-slate-600 mt-0.5 italic">"{{ Str::limit($log->notes, 30) }}"</p>
+                                        <p class="text-[11px] text-slate-600 mt-0.5 italic">"{{ Str::limit($log->notes, 28) }}"</p>
                                     @endif
                                 @else
                                     <span class="text-emerald-700 font-semibold text-[11px] flex items-center space-x-1">
@@ -220,36 +220,36 @@
                             </td>
 
                             <!-- Petugas -->
-                            <td class="py-3 px-3 whitespace-nowrap text-slate-600">
+                            <td class="py-3 px-3 hidden lg:table-cell whitespace-nowrap text-slate-600 truncate max-w-[130px]" title="{{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Sistem Otomatis' }}">
                                 {{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Sistem Otomatis' }}
                             </td>
 
                             <!-- Aksi Rincian -->
-                            <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center space-x-1.5">
                                     @if($log->violation)
                                         @if($log->violation->isOpen())
                                             @can('handle-anomaly')
-                                                <button wire:click="openHandleModal({{ $log->violation->id }})"
+                                                <button wire:click.stop="openHandleModal({{ $log->violation->id }})"
                                                         type="button"
-                                                        class="px-2 py-1 text-[11px] font-semibold text-white bg-slate-800 hover:bg-slate-900 rounded-md transition shadow-xs">
+                                                        class="px-2.5 py-1 text-[11px] font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shadow-xs">
                                                     Tindak Lanjut
                                                 </button>
                                             @endcan
                                         @elseif($log->violation->isHandled())
                                             @can('reopen-anomaly')
-                                                <button wire:click="openReopenModal({{ $log->violation->id }})"
+                                                <button wire:click.stop="openReopenModal({{ $log->violation->id }})"
                                                         type="button"
-                                                        class="px-2 py-1 text-[11px] font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-md transition border border-amber-300 shadow-xs">
+                                                        class="px-2 py-1 text-[11px] font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-lg transition border border-amber-300 shadow-xs">
                                                     Buka Kembali
                                                 </button>
                                             @endcan
                                         @endif
                                     @endif
 
-                                    <button wire:click="showDetails({{ $log->id }})"
+                                    <button wire:click.stop="showDetails({{ $log->id }})"
                                             type="button"
-                                            class="px-2.5 py-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 rounded-md transition">
+                                            class="px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 rounded-lg transition">
                                         Detail
                                     </button>
                                 </div>
@@ -257,7 +257,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="py-12 text-center text-slate-500">
+                            <td colspan="8" class="py-12 text-center text-slate-500">
                                 <div class="w-12 h-12 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                                 </div>
