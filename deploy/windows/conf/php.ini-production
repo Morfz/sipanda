@@ -52,7 +52,7 @@ upload_max_filesize = 20M
 max_file_uploads = 20
 
 ; Jalur Ekstensi Windows
-extension_dir = "ext"
+extension_dir = "@@PHP_DIR@@/ext"
 enable_dl = Off
 
 ; Zona Waktu Indonesia Tengah (WITA)

@@ -86,10 +86,10 @@ function Configure-PhpIni {
 
     if ([string]::IsNullOrEmpty($TemplateFile)) {
         $candidates = @(
-            "$AppDir\php\php.ini",
             "$AppDir\deploy\windows\conf\php.ini-production",
             "$PSScriptRoot\..\conf\php.ini-production",
-            "$PSScriptRoot\conf\php.ini-production"
+            "$PSScriptRoot\conf\php.ini-production",
+            "$AppDir\php\php.ini"
         )
         foreach ($c in $candidates) {
             if (Test-Path $c) {
@@ -108,8 +108,14 @@ function Configure-PhpIni {
         return
     }
 
+    $phpDirSlash = Format-ToForwardSlash "$AppDir\php"
     $content = Get-Content -Path $TemplateFile -Raw -Encoding UTF8
     $content = $content.Replace('@@DATA_DIR@@', (Format-ToForwardSlash $DataDir))
+    $content = $content.Replace('@@PHP_DIR@@', $phpDirSlash)
+    $content = $content.Replace('@@APP_DIR@@', (Format-ToForwardSlash $AppDir))
+    if ($content -match 'extension_dir\s*=\s*"ext"') {
+        $content = $content -replace 'extension_dir\s*=\s*"ext"', "extension_dir = `"$phpDirSlash/ext`""
+    }
 
     $targetDir = Split-Path -Parent $TargetFile
     if (!(Test-Path $targetDir)) {
@@ -117,7 +123,7 @@ function Configure-PhpIni {
     }
 
     [System.IO.File]::WriteAllText($TargetFile, $content, [System.Text.Encoding]::UTF8)
-    Write-SipandaLog -Message "Konfigurasi php.ini berhasil diperbarui dengan DATA_DIR: $DataDir" -Level "SUCCESS"
+    Write-SipandaLog -Message "Konfigurasi php.ini berhasil diperbarui dengan DATA_DIR: $DataDir (ext: $phpDirSlash/ext)" -Level "SUCCESS"
 }
 
 function Set-EnvKey {
