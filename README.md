@@ -234,6 +234,22 @@ Jika ada pembaruan tampilan atau berkas konfigurasi:
 php artisan optimize:clear
 ```
 
+### F. Prosedur Pencopotan / Hapus Aplikasi (*Uninstall*):
+Jika sistem perlu dicopot atau dipindahkan ke komputer lain:
+* **Jika Menggunakan Jalur A (Portabel):**
+  1. Klik ganda **`berhenti-dev.bat`** untuk mematikan seluruh proses.
+  2. Hapus folder proyek SIPANDA. Selesai! *(Jalur A tidak memasang service maupun memodifikasi registry Windows sehingga komputer Anda kembali bersih seketika)*.
+* **Jika Menggunakan Jalur B (Windows Service):**
+  1. Buka folder `deploy\windows\`.
+  2. Klik kanan pada berkas **`hapus.bat`**, lalu pilih **Run as administrator**.
+  3. Skrip otomatis mencopot layanan Windows Service (`SIPANDA-Web`), menghapus aturan firewall, membersihkan tugas terjadwal, dan menghapus pintasan desktop.
+  4. **Pilihan Perlindungan Data:** Anda akan diberi pertanyaan konfirmasi:
+     - Tekan **`Y`** untuk tetap mempertahankan seluruh database & foto pegawai di `C:\SIPANDA-Data` (sangat aman jika sewaktu-waktu ingin instal ulang).
+     - Tekan **`T`** dan ketik kata **`HAPUS`** jika ingin membersihkan seluruh data secara permanen.
+* **Jika Menggunakan Installer Mandiri (`.exe`):**
+  - Buka menu Windows: **Settings ➔ Apps ➔ Installed apps (Add or remove programs)**.
+  - Cari **SIPANDA**, lalu klik tombol **Uninstall**.
+
 ---
 
 ## 🧪 Menjalankan Pengujian Otomatis
@@ -243,7 +259,7 @@ Aplikasi ini memiliki rangkaian pengujian unit dan fitur komprehensif:
 ```bash
 php -d memory_limit=512M artisan test
 ```
-**Status: 274 passed (1.666 assertions) 100% Lulus.**
+**Status: 275 passed (1.670 assertions) 100% Lulus.**
 
 ---
 
