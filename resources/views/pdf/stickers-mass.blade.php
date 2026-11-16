@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Cetak Massal Stiker QR SIPANDA - Lapas Cirebon</title>
+    <title>Cetak Massal Stiker QR SIPANDA - Lapas Banjarmasin</title>
     <style>
         @page {
             size: a4 portrait;
@@ -205,7 +205,7 @@
                                 <tr>
                                     <td>
                                         <div class="title-main">SIPANDA &bull; TANDA IZIN BAWA HP</div>
-                                        <div class="title-sub">LAPAS NARKOTIKA KELAS IIA CIREBON</div>
+                                        <div class="title-sub">LAPAS NARKOTIKA KELAS IIA BANJARMASIN</div>
                                     </td>
                                     <td style="text-align: right; width: 12mm;">
                                         <span class="badge-resmi">RESMI</span>

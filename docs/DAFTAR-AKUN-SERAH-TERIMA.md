@@ -1,6 +1,6 @@
 # Formulir Daftar Akun Pengguna yang Diserahterimakan
 ### Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai (SIPANDA)
-**Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
+**Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin**
 
 ---
 
@@ -43,6 +43,6 @@ Daftar akun di atas telah diserahterimakan dalam keadaan aktif, teruji, dan siap
 
 <br>
 
-| **Diserahkan Oleh:**<br>Tim Pengembang Aplikasi SIPANDA | **Diterima Oleh:**<br>Pengelola Sistem / Admin Lapas Narkotika Cirebon |
+| **Diserahkan Oleh:**<br>Tim Pengembang Aplikasi SIPANDA | **Diterima Oleh:**<br>Pengelola Sistem / Admin Lapas Narkotika Banjarmasin |
 | :---: | :---: |
 | <br><br><br>**( .................................................... )** | <br><br><br>**( .................................................... )**<br>NIP. .................................................... |

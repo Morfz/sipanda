@@ -1,6 +1,6 @@
 ﻿# ===============================================================================
 # SIPANDA — Skrip Pemulihan Basis Data Mandiri dari Cadangan (Restore)
-# Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+# Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 # ===============================================================================
 
 [CmdletBinding()]
@@ -12,7 +12,7 @@ $ErrorActionPreference = "Continue"
 
 Write-Host "===========================================================" -ForegroundColor Yellow
 Write-Host " PEMULIHAN BASIS DATA SIPANDA DARI CADANGAN (RESTORE)" -ForegroundColor Yellow
-Write-Host " Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon" -ForegroundColor Yellow
+Write-Host " Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin" -ForegroundColor Yellow
 Write-Host "===========================================================" -ForegroundColor Yellow
 Write-Host ""
 

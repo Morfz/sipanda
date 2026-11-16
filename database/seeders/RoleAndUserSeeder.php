@@ -74,7 +74,7 @@ class RoleAndUserSeeder extends Seeder
                 'role' => UserRole::VALIDATOR->value,
             ],
             [
-                'name' => 'Kalapas Cirebon (Pimpinan)',
+                'name' => 'Kalapas Banjarmasin (Pimpinan)',
                 'username' => 'kalapas',
                 'nip' => '197505051998011005',
                 'email' => 'kalapas@spion.local',

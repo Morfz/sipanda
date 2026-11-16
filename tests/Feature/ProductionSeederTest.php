@@ -20,7 +20,7 @@ test('production seeder menginisialisasi seluruh 6 peran dan pengaturan instansi
     }
 
     // Verifikasi pengaturan default
-    expect(Setting::get('institution_name'))->toBe('Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon')
+    expect(Setting::get('institution_name'))->toBe('Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin')
         ->and((int) Setting::get('max_phones_per_employee', 2))->toBe(2)
         ->and((int) Setting::get('backup_retention_days', 30))->toBe(30);
 });
@@ -44,7 +44,7 @@ test('production seeder bersih 100% dari data dummy pengguna, pegawai, dan handp
 test('perintah init-admin mengintegrasikan production seeder dan membuat super admin', function () {
     $exitCode = Artisan::call('spion:init-admin', [
         '--password' => 'SandiKuatLapas2026!',
-        '--institution' => 'Lapas Narkotika Cirebon',
+        '--institution' => 'Lapas Narkotika Banjarmasin',
         '--email' => 'admin@spion.local',
     ]);
 

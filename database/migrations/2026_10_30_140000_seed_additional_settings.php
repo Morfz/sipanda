@@ -13,14 +13,14 @@ return new class extends Migration
         $additionalSettings = [
             [
                 'key' => 'institution_address',
-                'value' => 'Jl. Pangeran Antasari No. 1, Kec. Klangenan, Kab. Cirebon, Jawa Barat 45156',
+                'value' => 'Jl. Pangeran Antasari No. 1, Kec. Klangenan, Kab. Banjarmasin, Jawa Barat 45156',
                 'description' => 'Alamat lengkap instansi pemasyarakatan untuk kop laporan resmi',
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
             [
                 'key' => 'institution_phone',
-                'value' => 'Telepon: (0231) 830388 | Email: lapas.narkotika.cirebon@kemenkumham.go.id',
+                'value' => 'Telepon: (0231) 830388 | Email: lapas.narkotika.banjarmasin@kemenkumham.go.id',
                 'description' => 'Nomor telepon dan kontak instansi untuk kop surat resmi',
                 'created_at' => now(),
                 'updated_at' => now(),

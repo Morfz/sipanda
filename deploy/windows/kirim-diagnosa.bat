@@ -3,7 +3,7 @@ title SIPANDA — Kirim Berkas Diagnosa
 color 0E
 echo ===============================================================================
 echo                PENGUMPUL BERKAS DIAGNOSA SISTEM SIPANDA
-echo             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+echo             Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 echo ===============================================================================
 echo.
 echo Sedang mengumpulkan berkas catatan teknis (tanpa data pribadi/database)...

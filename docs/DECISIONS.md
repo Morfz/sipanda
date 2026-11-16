@@ -102,7 +102,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   - Sistem Operasi target PC server adalah Windows 64-bit.
   - Repositori kode berada di GitHub Private (`https://github.com/Morfz/spion`). Token/kredensial dilarang disimpan di dalam repositori.
   - Perawatan berkala pasca serah terima menjadi tanggung jawab pemilik proposal.
-- **Alasan:** Menyesuaikan dengan kesepakatan dan batasan infrastruktur riil di Lapas Narkotika Kelas IIA Cirebon.
+- **Alasan:** Menyesuaikan dengan kesepakatan dan batasan infrastruktur riil di Lapas Narkotika Kelas IIA Banjarmasin.
 
 ---
 
@@ -225,7 +225,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   3. **Unggah & Pratinjau Foto Pegawai:** Menggunakan trait Livewire `WithFileUploads` dengan validasi gambar (maksimal 2 MB), pratinjau instan sebelum disimpan, dan penyimpanan terisolasi di disk `public/employees/photos`. Foto ini menjadi dasar pencocokan visual petugas di Layar Scan P2U (Modul M4).
   4. **Impor Massal Excel/CSV (`maatwebsite/excel`):** Menggunakan class `EmployeesImport` berbasis `ToCollection` dengan transaksi database batch (chunk 100 baris). Mendukung deteksi duplikasi NIP internal berkas maupun terhadap database, validasi format, dan penyusunan laporan rincian kesalahan baris demi baris secara transparan di antarmuka web.
   5. **Unduhan Format Template:** Disediakan rute `/employees/template` yang menghasilkan berkas Excel `Template_Import_Pegawai_SPION.xlsx` terformat dengan contoh data riil untuk memudahkan petugas administrasi Lapas.
-  6. **Seeder 30 Pegawai Dummy:** Menyiapkan 30 data pegawai realistis khas Lapas Narkotika Kelas IIA Cirebon yang mencakup 5 seksi/unit utama (KPLP, Kamtib, Binadik, Giatja, Tata Usaha).
+  6. **Seeder 30 Pegawai Dummy:** Menyiapkan 30 data pegawai realistis khas Lapas Narkotika Kelas IIA Banjarmasin yang mencakup 5 seksi/unit utama (KPLP, Kamtib, Binadik, Giatja, Tata Usaha).
   7. **Audit Trail Spatie Activitylog:** Setiap aksi manipulasi data pegawai (tambah, ubah, hapus soft delete, pengalihan status, serta impor massal) dicatat otomatis di tabel `activity_log`.
   8. **Pemenuhan Acceptance Criteria AC M2:** NIP unik terjamin oleh constraint skema dan validasi; uji kinerja impor 100 baris selesai dalam waktu 0.20 detik (jauh di bawah batas AC < 10 detik); baris gagal dilaporkan dengan nomor baris dan alasan spesifik.
 - **Alasan:** Memenuhi seluruh spesifikasi fungsional Modul M2 dengan arsitektur reaktif, aman, dan berkinerja tinggi pada jaringan lokal offline.
@@ -288,7 +288,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   6. **Penjadwalan Otomatis Penutup Hari `STILL_INSIDE` Pukul 21:00:**
      - Perintah console `php artisan spion:detect-still-inside` didaftarkan pada `routes/console.php` untuk berjalan setiap hari pukul 21:00.
      - Setiap handphone berstatus `APPROVED` yang pada akhir hari masih berstatus `inside` otomatis dicatat anomali `STILL_INSIDE` pada `phone_logs` dan didaftarkan sebagai pelanggaran baru di tabel `violations` untuk ditinjau oleh Ka.KPLP.
-- **Alasan:** Memenuhi seluruh Acceptance Criteria AC M4 & AC M5 sebagai inti utama operasional pengawasan SPION di Pos P2U Lapas Narkotika Kelas IIA Cirebon.
+- **Alasan:** Memenuhi seluruh Acceptance Criteria AC M4 & AC M5 sebagai inti utama operasional pengawasan SPION di Pos P2U Lapas Narkotika Kelas IIA Banjarmasin.
 
 ---
 
@@ -362,7 +362,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
      - **Otomasi Pelaporan Harian Pukul 23:55 WIB:** Perintah `spion:generate-daily-report` dieksekusi secara otomatis setiap malam pukul 23:55 WIB via scheduler untuk mengarsipkan PDF laporan harian di `storage/app/reports/daily/`.
   5. **Halaman Pengaturan Instansi & Batas Maksimal HP (`App\Livewire\System\Settings`):**
      - Dikelola khusus peran `super_admin` pada rute `/system/settings` untuk mengonfigurasi identitas instansi (Kop Surat, Alamat, Telepon, Nama Pos Jaga), pejabat penandatangan laporan (Kalapas & Ka.KPLP beserta NIP), dan batas maksimal handphone aktif per pegawai (1 sampai 5 perangkat) yang langsung tersimpan di tabel `settings`.
-- **Alasan:** Memenuhi seluruh Acceptance Criteria AC M8, AC M9, dan AC M10, memastikan keandalan operasional mandiri di Lapas Narkotika Kelas IIA Cirebon tanpa ketergantungan internet dan siap pulih dari bencana perangkat keras secara cepat.
+- **Alasan:** Memenuhi seluruh Acceptance Criteria AC M8, AC M9, dan AC M10, memastikan keandalan operasional mandiri di Lapas Narkotika Kelas IIA Banjarmasin tanpa ketergantungan internet dan siap pulih dari bencana perangkat keras secara cepat.
 
 ---
 
@@ -456,7 +456,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
      - Lingkungan produksi menggunakan **`ProductionSeeder`** yang berdiri sendiri.
   2. **Spesifikasi `ProductionSeeder`:**
      - Murni hanya menginisialisasi 6 peran resmi Spatie Permission (`super_admin`, `admin_spion`, `petugas_p2u`, `validator`, `pimpinan`, `pegawai`).
-     - Menginisialisasi pengaturan default instansi di tabel `settings` (Kop Lapas Narkotika Cirebon, batas maksimal 2 HP per pegawai, retensi cadangan 30 hari).
+     - Menginisialisasi pengaturan default instansi di tabel `settings` (Kop Lapas Narkotika Banjarmasin, batas maksimal 2 HP per pegawai, retensi cadangan 30 hari).
      - **100% Bebas Data Dummy:** Tidak membuat akun demo, tidak membuat pegawai contoh, tidak membuat ponsel dummy, dan tidak membuat rekaman log palsu.
   3. **Integrasi Perintah Inisialisasi:**
      - Console command `spion:init-admin` secara otomatis memanggil `ProductionSeeder` saat inisialisasi instalasi awal dijalankan oleh installer.
@@ -549,7 +549,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
        - Metode baru: Selesai hanya dalam **276.73 ms** (jauh di bawah target < 500 ms) dengan 0.00 MB memori tambahan dan keakuratan angka 100%. Pada cache hit berikutnya, respons berlangsung < 1 ms.
   9. **Halaman Galat Kustom Indonesia Berpita Biru Tua (T-09):**
      - Menyiapkan berkas tampilan galat statis murni tanpa query database pada `resources/views/errors/`: `404.blade.php`, `419.blade.php` (dilengkapi tombol "Muat Ulang Halaman" dan penjelasan sesi kedaluwarsa), `500.blade.php`, `503.blade.php`, serta memperbarui `403.blade.php`.
-     - Seluruh halaman galat mengusung identitas visual pita resmi biru tua Lapas Narkotika Kelas IIA Cirebon.
+     - Seluruh halaman galat mengusung identitas visual pita resmi biru tua Lapas Narkotika Kelas IIA Banjarmasin.
   10. **Layar Scan: Overlay Sesi Berakhir & Masa Aktif Sesi 720 Menit:**
       - Menambahkan pendengar hook kegagalan permintaan Livewire (`fail` callback untuk status 419, 401, 403) pada `resources/views/livewire/scan/index.blade.php` yang menampilkan modal overlay layar penuh *"Sesi berakhir, silakan masuk kembali"* dengan tautan langsung ke halaman login.
       - Menetapkan `SESSION_LIFETIME = 720` menit (12 jam kerja, mencakup 1 shift penuh pos jaga P2U) pada `config/session.php`, `.env.example`, dan `.env`.
@@ -562,7 +562,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
       - Terkonfirmasi bahwa `.env` mengarahkan database ke `database/database.sqlite` secara default. Ketiadaan indeks sekunder pada DB pengembangan lama disebabkan oleh eksekusi seeder awal batch 1, sedangkan pengujian bersih pada migrasi fresh dan lingkungan pengujian menghasilkan 29 indeks sekunder secara lengkap. Database pengembangan dipertahankan utuh sesuai instruksi PM.
   14. **Matriks Akses Rute Sesi Nyata:**
       - Membuat berkas pengujian otomatis `tests/Feature/RouteAccessMatrixTest.php` yang memverifikasi matriks otorisasi seluruh rute HTTP (GET, POST, PUT, DELETE, unduhan) untuk semua 6 peran pengguna menggunakan autentikasi sesi nyata (`POST /login`).
-- **Alasan:** Menutup seluruh celah keamanan dan temuan pengujian dari LAPORAN-TEMUAN.md secara komprehensif, mengoptimalkan kecepatan dashboard monitoring menjadi sub-detik, serta menjamin kehandalan sistem pada jaringan LAN Pos Jaga P2U Lapas Cirebon.
+- **Alasan:** Menutup seluruh celah keamanan dan temuan pengujian dari LAPORAN-TEMUAN.md secara komprehensif, mengoptimalkan kecepatan dashboard monitoring menjadi sub-detik, serta menjamin kehandalan sistem pada jaringan LAN Pos Jaga P2U Lapas Banjarmasin.
 
 ---
 
@@ -628,8 +628,8 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
 - **Sumber Brief:** Perubahan N1 (Penggantian Nama Aplikasi SPION ke SIPANDA)
 - **Keputusan:**
   1. **Rebranding Nama Aplikasi:**
-     - Nama resmi aplikasi diganti secara menyeluruh dari SPION menjadi **SIPANDA** (Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon).
-     - Kepanjangan resmi SIPANDA belum ditentukan oleh pihak klien, sehingga dilarang mengarang kepanjangan; subjudul resmi saat ini menggunakan `"Lapas Narkotika Kelas IIA Cirebon"` dan penanda `TODO-KEPANJANGAN` disematkan di seluruh kode untuk memudahkan pembaruan kepanjangan di masa depan.
+     - Nama resmi aplikasi diganti secara menyeluruh dari SPION menjadi **SIPANDA** (Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin).
+     - Kepanjangan resmi SIPANDA belum ditentukan oleh pihak klien, sehingga dilarang mengarang kepanjangan; subjudul resmi saat ini menggunakan `"Lapas Narkotika Kelas IIA Banjarmasin"` dan penanda `TODO-KEPANJANGAN` disematkan di seluruh kode untuk memudahkan pembaruan kepanjangan di masa depan.
   2. **Ruang Lingkup Perubahan Tampilan (Butir A):**
      - Antarmuka web (Blade/Livewire), title bar/tab peramban, navigasi sidebar dan mobile bottom bar, header, footer, halaman galat kustom (403, 404, 419, 500, 503), template stiker QR PDF, dan nama berkas unduhan/ekspor diperbarui ke SIPANDA.
   3. **Identitas Teknis & Backward-Compatibility CLI (Butir B):**
@@ -650,7 +650,7 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
      - Riwayat migrasi lama tidak dimodifikasi.
      - Backing value enum Spatie Permission `UserRole::ADMIN_SPION` dipertahankan nilainya `'admin_spion'` pada basis data, dengan label antarmuka `'Administrator SIPANDA'`.
      - Entri log keputusan ADR lama (D-001 hingga D-028) dipertahankan utuh sebagai catatan historis.
-- **Alasan:** Melakukan standardisasi identitas merek baru instansi sebelum aplikasi diserahterimakan dan dipasang secara resmi di Lapas Narkotika Kelas IIA Cirebon, dengan tetap menjaga keamanan data, stabilitas sistem, dan kompatibilitas penuh terhadap aset yang sudah ada.
+- **Alasan:** Melakukan standardisasi identitas merek baru instansi sebelum aplikasi diserahterimakan dan dipasang secara resmi di Lapas Narkotika Kelas IIA Banjarmasin, dengan tetap menjaga keamanan data, stabilitas sistem, dan kompatibilitas penuh terhadap aset yang sudah ada.
 
 
 ---
@@ -681,4 +681,4 @@ Dokumen ini mencatat seluruh keputusan arsitektur, teknologi, dan aturan bisnis 
   5. **Pengujian & Dokumentasi:**
      - Seluruh 44 asersi uji deployment lulus di `deploy/windows/tests/Deployment.Tests.ps1`, termasuk uji simulasi dry-run instalasi, pembaruan, pencopotan aman, dan deteksi berkas rahasia.
      - Disediakan panduan instalasi awam lengkap di `docs/PANDUAN-INSTALASI-GIT.md` untuk Varian A (Git Clone) dan Varian B (Download ZIP).
-- **Alasan:** Memenuhi kebutuhan distribusi alternatif bagi tim IT Lapas Narkotika Cirebon untuk memasang dan memperbarui aplikasi secara instan tanpa tergantung pada berkas installer .exe tunggal, dengan jaminan keamanan data dan otomatisasi pemeliharaan yang setara.
+- **Alasan:** Memenuhi kebutuhan distribusi alternatif bagi tim IT Lapas Narkotika Banjarmasin untuk memasang dan memperbarui aplikasi secara instan tanpa tergantung pada berkas installer .exe tunggal, dengan jaminan keamanan data dan otomatisasi pemeliharaan yang setara.

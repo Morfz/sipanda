@@ -1,6 +1,6 @@
 # ===============================================================================
 # SIPANDA - Apache 2.4 HTTP Server Configuration Template
-# Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+# Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 # ===============================================================================
 
 Define SRVROOT "@@SRVROOT@@"

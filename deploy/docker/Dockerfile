@@ -1,7 +1,7 @@
 # ===============================================================================
 # SIPANDA — Sistem Pengawasan Internal Handphone
 # Dockerfile Jalur D (Cadangan)
-# Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+# Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 # ===============================================================================
 
 FROM php:8.3-cli-alpine

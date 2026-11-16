@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ $title ?? config('app.name', 'SIPANDA') }} — Lapas Narkotika Kelas IIA Cirebon</title>
+        <title>{{ $title ?? config('app.name', 'SIPANDA') }} — Lapas Narkotika Kelas IIA Banjarmasin</title>
 
         <!-- Offline Native System Fonts -->
         <style>
@@ -55,7 +55,7 @@
                         </div>
                         <div>
                             <span class="text-lg font-black tracking-tight text-white block leading-none">SIPANDA</span>
-                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mt-1">Lapas Narkotika Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></span>
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mt-1">Lapas Narkotika Banjarmasin<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></span>
                         </div>
                     </a>
                 </div>

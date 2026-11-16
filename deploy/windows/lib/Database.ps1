@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Manajemen Basis Data SQLite, Migrasi, Cadangan, dan Rollback
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyediakan fungsi inisialisasi folder data, cadangan pra-pembaruan,
     eksekusi migrasi skema database, inisialisasi super admin, serta rollback otomatis.
@@ -140,7 +140,7 @@ function Invoke-InitAdmin {
         [string]$AppDir,
         [Parameter(Mandatory = $true)]
         [string]$Password,
-        [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon",
+        [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
         [string]$PhpExe = "$AppDir\php\php.exe",
         [switch]$DryRun
     )

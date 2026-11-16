@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Jembatan Pemasang Inno Setup ke Pustaka PowerShell
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Titik masuk (entry-point) yang dipanggil oleh berkas sipanda-setup.iss / spion-setup.iss
     untuk mengeksekusi logika instalasi, pembaruan, dan pencopotan tanpa duplikasi logika di Pascal Script.
@@ -16,7 +16,7 @@ param (
     [string]$AppDir = "C:\SIPANDA",
     [string]$DataDir = "C:\SIPANDA-Data",
     [int]$Port = 80,
-    [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon",
+    [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
     [string]$PasswordFile = "",
     [int]$IsUpgrade = 0,
     [int]$KeepData = 1,

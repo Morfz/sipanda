@@ -3,20 +3,20 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>404 Halaman Tidak Ditemukan - SIPANDA Lapas Cirebon</title>
+    <title>404 Halaman Tidak Ditemukan - SIPANDA Lapas Banjarmasin</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 antialiased">
     <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
-        <!-- Pita Biru Tua Khas Lapas Cirebon -->
+        <!-- Pita Biru Tua Khas Lapas Banjarmasin -->
         <div class="bg-blue-950 border-b border-blue-900/60 px-6 py-4 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white shadow-sm text-sm">
                     S
                 </div>
                 <div>
-                    <h2 class="text-xs font-bold text-white tracking-wide uppercase">SIPANDA LAPAS CIREBON</h2>
-                    <p class="text-[10px] text-blue-300">Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></p>
+                    <h2 class="text-xs font-bold text-white tracking-wide uppercase">SIPANDA LAPAS BANJARMASIN</h2>
+                    <p class="text-[10px] text-blue-300">Lapas Narkotika Kelas IIA Banjarmasin<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --></p>
                 </div>
             </div>
             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-900/80 text-blue-200 border border-blue-700/50">
@@ -52,7 +52,7 @@
             </div>
 
             <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-400">
-                SIPANDA &bull; Lapas Narkotika Kelas IIA Cirebon<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --><br>
+                SIPANDA &bull; Lapas Narkotika Kelas IIA Banjarmasin<!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien --><br>
                 Kementerian Imigrasi dan Pemasyarakatan Republik Indonesia
             </div>
         </div>

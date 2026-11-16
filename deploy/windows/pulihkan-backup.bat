@@ -3,7 +3,7 @@ title SIPANDA — Pemulihan Basis Data dari Cadangan
 color 0E
 echo ===============================================================================
 echo            PEMULIHAN BASIS DATA SIPANDA DARI CADANGAN (RESTORE)
-echo             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+echo             Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 echo ===============================================================================
 echo.
 echo Membuka wizard pemulihan data SIPANDA...

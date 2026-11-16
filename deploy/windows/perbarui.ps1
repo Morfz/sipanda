@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Skrip Pembaruan SIPANDA (In-Place Upgrade)
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menjalankan pembaruan sistem di tempat:
     - Membuat cadangan database otomatis sebelum pembaruan (pre-upgrade backup)
@@ -68,7 +68,7 @@ try {
 
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host "                PEMBARUAN SISTEM SIPANDA (IN-PLACE UPGRADE)                    " -ForegroundColor Yellow
-    Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    " -ForegroundColor Cyan
+    Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                    " -ForegroundColor Cyan
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host "Direktori Aplikasi : $AppDir"
     Write-Host "Direktori Data     : $DataDir"

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     SIPANDA - Peluncur Cloudflare Tunnel (Bagikan Link Online)
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menghubungkan aplikasi lokal SIPANDA ke jaringan Cloudflare Tunnel
     sehingga Pos P2U dan Ka. KPLP dapat mengakses aplikasi lewat peramban
@@ -19,7 +19,7 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..\..\")
 Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "            SIPANDA - PELUNCUR CLOUDFLARE TUNNEL (LINK ONLINE)                 " -ForegroundColor Cyan
-Write-Host "          Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                   " -ForegroundColor Cyan
+Write-Host "          Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                   " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -132,7 +132,7 @@ try {
 $fileContent = @"
 ===============================================================================
                      LINK AKSES ONLINE APLIKASI SIPANDA
-             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+             Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 ===============================================================================
 Waktu Dibuat : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
 Status Link  : AKTIF (via Cloudflare Tunnel Resmi)

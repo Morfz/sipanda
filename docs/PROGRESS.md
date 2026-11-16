@@ -230,7 +230,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
   - Deteksi duplikasi NIP internal antar baris berkas impor maupun terhadap database sistem.
   - Modal laporan hasil impor transparan: menampilkan kartu jumlah baris sukses vs gagal, serta tabel rincian kesalahan baris demi baris (Nomor baris, NIP, Nama, Alasan error).
 - [x] **Seeder 30 Pegawai Dummy Lapas:**
-  - Membuat `database/seeders/EmployeeSeeder.php` yang menginisialisasi 30 data pegawai realistis khas Lapas Narkotika Kelas IIA Cirebon di 5 unit kerja.
+  - Membuat `database/seeders/EmployeeSeeder.php` yang menginisialisasi 30 data pegawai realistis khas Lapas Narkotika Kelas IIA Banjarmasin di 5 unit kerja.
   - Terintegrasi pada `DatabaseSeeder.php` dan aman dari eksekusi di lingkungan produksi (`!app()->isProduction()`).
 - [x] **Audit Trail & Keamanan Akses:**
   - Seluruh tindakan penambahan, pengubahan, penghapusan soft delete, toggle status, dan impor massal tercatat di Spatie Activitylog.
@@ -247,7 +247,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 - [x] Impor Excel/CSV dapat memproses berkas dan menampilkan laporan baris sukses vs gagal secara transparan.
 - [x] Baris error dilaporkan dengan jelas mencakup nomor baris dan alasan spesifik.
 - [x] Uji kinerja impor 100 baris data pegawai selesai < 10 detik (hasil uji: **0.20 detik**).
-- [x] Seeder 30 dummy pegawai Lapas Cirebon siap digunakan untuk pengujian offline.
+- [x] Seeder 30 dummy pegawai Lapas Banjarmasin siap digunakan untuk pengujian offline.
 - [x] Seluruh 53 pengujian Pest (234 assertions) dan 8/8 tes deployment PowerShell lulus 100%.
 
 ---
@@ -279,7 +279,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
   - Template PDF cetak massal [`resources/views/pdf/stickers-mass.blade.php`](file:///d:/Project%202026/spion/resources/views/pdf/stickers-mass.blade.php) (lembar kertas A4 grid 3 x 7, 21 stiker per halaman lengkap dengan garis potong).
   - Controller [`app/Http/Controllers/PhoneController.php`](file:///d:/Project%202026/spion/app/Http/Controllers/PhoneController.php) dengan validasi: hanya HP berstatus `APPROVED` yang diizinkan dicetak stikernya.
 - [x] **Seeder Data Dummy Handphone:**
-  - Membuat `database/seeders/PhoneSeeder.php` yang mendaftarkan 18 handphone dummy untuk pegawai Lapas Cirebon dengan variasi status (`APPROVED`, `PENDING`, `REJECTED`, `REVOKED`).
+  - Membuat `database/seeders/PhoneSeeder.php` yang mendaftarkan 18 handphone dummy untuk pegawai Lapas Banjarmasin dengan variasi status (`APPROVED`, `PENDING`, `REJECTED`, `REVOKED`).
   - Terintegrasi pada `DatabaseSeeder.php` dan dilindungi dari lingkungan produksi.
 - [x] **Audit Trail & Keamanan Akses:**
   - Seluruh manipulasi HP dan pengaturan batas tercatat di `activity_log`.
@@ -543,7 +543,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 ### Tugas Sprint 7:
 - [x] **Seeder Produksi Bersih (ProductionSeeder):**
-  - Membuat `database/seeders/ProductionSeeder.php` yang murni menginisialisasi 6 peran resmi dan pengaturan instansi default (Kop Lapas Narkotika Cirebon, batas max 2 HP, retensi cadangan 30 hari).
+  - Membuat `database/seeders/ProductionSeeder.php` yang murni menginisialisasi 6 peran resmi dan pengaturan instansi default (Kop Lapas Narkotika Banjarmasin, batas max 2 HP, retensi cadangan 30 hari).
   - 100% bebas dari data dummy (tanpa demo user, tanpa employee contoh, tanpa phone dummy).
   - Menghubungkan `ProductionSeeder` ke console command `spion:init-admin`.
 - [x] **Penyempurnaan Pemasang Windows (Inno Setup 6):**
@@ -570,7 +570,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
   - `docs/TROUBLESHOOTING.md`: Tabel gejala → penyebab → tindakan mandiri untuk staf non-teknis dengan kode galat awam.
   - `docs/NASKAH-VIDEO.md`: Naskah video pelatihan ringkas (durasi 3-5 menit) untuk sosialisasi operasional Pos P2U dan Ka.KPLP.
   - `docs/CHANGELOG.md`: Catatan rilis resmi SPION v1.0.0 siap produksi.
-  - `docs/BAST-DRAFT.md`: Draft Berita Acara Serah Terima (BAST) resmi aplikasi SPION untuk Lapas Narkotika Kelas IIA Cirebon.
+  - `docs/BAST-DRAFT.md`: Draft Berita Acara Serah Terima (BAST) resmi aplikasi SPION untuk Lapas Narkotika Kelas IIA Banjarmasin.
   - `docs/DAFTAR-AKUN-SERAH-TERIMA.md`: Formulir resmi serah terima kredensial akun dinas.
 - [x] **Pengujian Otomatis Komprehensif:**
   - Seluruh **164 pengujian Pest (798 assertions)** lulus 100%.
@@ -697,7 +697,7 @@ Dokumen ini memantau status pengerjaan setiap sprint, checklist Acceptance Crite
 
 9. **[T-09] Halaman Galat Kustom Indonesia Berpita Biru Tua (404, 419, 500, 503):**
    - *Komitmen:* `9271a5a`
-   - *Perubahan:* Berkas tampilan galat statis tanpa query database di `resources/views/errors/` untuk status 404, 419 (tombol muat ulang + penjelasan sesi berakhir), 500, 503, dan 403 berpita biru tua Lapas Cirebon.
+   - *Perubahan:* Berkas tampilan galat statis tanpa query database di `resources/views/errors/` untuk status 404, 419 (tombol muat ulang + penjelasan sesi berakhir), 500, 503, dan 403 berpita biru tua Lapas Banjarmasin.
    - *Pengujian:* `tests/Feature/CustomErrorPagesTest.php` (5 passed, 17 assertions).
 
 10. **Layar Scan: Overlay Sesi Berakhir & SESSION_LIFETIME 720 Menit:**
@@ -1044,8 +1044,8 @@ Pada tangkapan layar Chrome desktop lebar ~1900px, sidebar kiri hilang dan bilah
 
 ### Latar Belakang & Keputusan PM:
 1. **Peluang Rebranding Total:**
-   - Aplikasi belum dipasang secara resmi di Lapas Narkotika Kelas IIA Cirebon, sehingga saat ini adalah saat termurah untuk mengganti nama aplikasi secara menyeluruh (tampilan antarmuka dan identitas teknis).
-   - Kepanjangan resmi SIPANDA belum ditentukan oleh pihak klien: dilarang mengarang kepanjangan. Subjudul resmi menggunakan `"Lapas Narkotika Kelas IIA Cirebon"` dan penanda `TODO-KEPANJANGAN` disematkan di seluruh kode.
+   - Aplikasi belum dipasang secara resmi di Lapas Narkotika Kelas IIA Banjarmasin, sehingga saat ini adalah saat termurah untuk mengganti nama aplikasi secara menyeluruh (tampilan antarmuka dan identitas teknis).
+   - Kepanjangan resmi SIPANDA belum ditentukan oleh pihak klien: dilarang mengarang kepanjangan. Subjudul resmi menggunakan `"Lapas Narkotika Kelas IIA Banjarmasin"` dan penanda `TODO-KEPANJANGAN` disematkan di seluruh kode.
 2. **Aturan Preservasi (Aturan E):**
    - Nama tabel dan kolom database (`phone_logs`, `phones`, `employees`, `violations`, dll) tidak diubah sama sekali demi integritas data operasional.
    - Riwayat berkas migrasi lama tidak diubah.

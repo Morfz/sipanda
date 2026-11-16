@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Pengujian Otomatis Skrip Deployment Windows SPION
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Memvalidasi keberhasilan eksekusi, sintaks, dan keluaran dari:
     - cek-prasyarat.ps1 (Pemeriksa kelayakan sistem)

@@ -3,7 +3,7 @@ title SIPANDA — Build Installer Offline
 color 0B
 echo ===============================================================================
 echo              BUILD PEMASANG WINDOWS OFFLINE SIPANDA (INNO SETUP)
-echo              Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+echo              Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 echo ===============================================================================
 echo.
 echo Menjalankan skrip PowerShell untuk kompilasi installer...

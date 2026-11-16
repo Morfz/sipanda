@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Fungsi Umum dan Utilitas Bersama (Common Library)
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyediakan fungsi pencatatan log, pengecekan hak administrator,
     format jalur direktori, dan deteksi nilai default sistem.

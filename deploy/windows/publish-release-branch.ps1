@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Publikasi Branch Lokal 'release' (Jalur B: Git & ZIP)
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyiapkan bundel produksi mandiri yang sama persis dengan pemasang .exe:
     - Aplikasi Laravel 13 dengan vendor produksi (composer install --no-dev)
@@ -31,7 +31,7 @@ $libDir = "$scriptDir\lib"
 
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "          PUBLIKASI BRANCH LOKAL 'RELEASE' (JALUR B: GIT / ZIP)                 " -ForegroundColor Yellow
-Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    " -ForegroundColor Cyan
+Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                    " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 
 # 1. Dapatkan Informasi Commit Sumber
@@ -224,7 +224,7 @@ try {
     $releaseInfoContent = @"
 ===============================================================================
               SIPANDA — INFORMASI ARTEFAK RILIS (BRANCH: RELEASE)              
-              Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon               
+              Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin               
 ===============================================================================
 
 Nama Aplikasi       : SIPANDA (Sistem Pengawasan Peredaran Handphone)

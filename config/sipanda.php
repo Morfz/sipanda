@@ -4,7 +4,7 @@ return [
     /*
     |--------------------------------------------------------------------------
     | Konfigurasi Inti Aplikasi SIPANDA
-    | Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    | Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
     |--------------------------------------------------------------------------
     |
     | Berkas konfigurasi terpusat untuk aplikasi SIPANDA (sebelumnya SPION).
@@ -15,7 +15,7 @@ return [
 
     'app_name' => env('APP_NAME', 'SIPANDA'),
 
-    'institution_name' => env('SIPANDA_INSTITUTION_NAME', env('SPION_INSTITUTION_NAME', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon')),
+    'institution_name' => env('SIPANDA_INSTITUTION_NAME', env('SPION_INSTITUTION_NAME', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin')),
 
     'post_name' => env('SIPANDA_POST_NAME', env('SPION_POST_NAME', 'P2U')),
 

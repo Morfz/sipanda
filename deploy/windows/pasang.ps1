@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Skrip Pemasangan SIPANDA (Jalur B / Skrip Mandiri)
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menjalankan pemasangan lengkap aplikasi SIPANDA:
     konfigurasi Apache 2.4, PHP 8.3 ZTS, SQLite WAL, layanan Windows Service,
@@ -13,7 +13,7 @@ param (
     [string]$AppDir = "",
     [string]$DataDir = "C:\SIPANDA-Data",
     [int]$Port = 0,
-    [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon",
+    [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
     [string]$AdminPassword = "",
     [switch]$IsUpgrade,
     [switch]$DryRun
@@ -57,7 +57,7 @@ try {
 
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host "             PEMASANGAN SISTEM SIPANDA (JALUR B / SKRIP MANDIRI)               " -ForegroundColor Yellow
-    Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    " -ForegroundColor Cyan
+    Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                    " -ForegroundColor Cyan
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host "Direktori Aplikasi : $AppDir"
     Write-Host "Direktori Data     : $DataDir"

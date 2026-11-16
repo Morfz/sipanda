@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Skrip Pemulihan & Pemeriksaan Mandiri SIPANDA ("Perbaiki SIPANDA")
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Memeriksa kesehatan layanan SIPANDA, database SQLite (integrity check),
     ruang disk, dan port web. Memulai ulang layanan secara otomatis bila terhenti.
@@ -36,7 +36,7 @@ if (!$service) {
 
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "                PINTASAN PERBAIKI SISTEM SIPANDA MANDIRI                       " -ForegroundColor Yellow
-Write-Host "             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                 " -ForegroundColor Cyan
+Write-Host "             Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                 " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""
 

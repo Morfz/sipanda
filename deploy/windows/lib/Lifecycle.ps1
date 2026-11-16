@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Orkestrator Siklus Hidup Aplikasi SIPANDA (Pasang, Perbarui, Hapus)
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyatukan seluruh modul pustaka lib ke dalam tiga alur utama:
     - Install-SipandaApp (Pemasangan baru / fresh install & upgrade)
@@ -25,7 +25,7 @@ function Install-SipandaApp {
         [string]$AppDir = (Get-DefaultAppDir),
         [string]$DataDir = (Get-DefaultDataDir),
         [int]$Port = 0,
-        [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon",
+        [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
         [string]$AdminPassword = "",
         [string]$PasswordFile = "",
         [switch]$IsUpgrade,

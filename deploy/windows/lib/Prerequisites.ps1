@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Pemeriksaan Prasyarat Sistem & Jaringan
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyediakan fungsi pendeteksi IP LAN, pengecekan ketersediaan port,
     arsitektur sistem 64-bit, RAM, ruang disk, dan runtime VC++ 2015-2022.

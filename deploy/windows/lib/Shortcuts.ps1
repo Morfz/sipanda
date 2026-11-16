@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Manajemen Pintasan Desktop dan Berkas Informasi Alamat
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyediakan fungsi pembuatan berkas panduan alamat ALAMAT-SIPANDA.txt,
     pintasan peramban web (Buka SIPANDA, Layar Scan), serta pintasan utilitas pemeliharaan.
@@ -34,7 +34,7 @@ function Create-AlamatInfoFile {
     $infoContent = @"
 ===============================================================================
                 ALAMAT AKSES APLIKASI SIPANDA (LAN POS JAGA)                   
-              Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon               
+              Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin               
 ===============================================================================
 
 Alamat untuk PC ini (Server)   : $urlLocal

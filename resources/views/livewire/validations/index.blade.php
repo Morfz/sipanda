@@ -382,7 +382,7 @@
                             Rekapitulasi Harian: {{ $selectedValidation->date->translatedFormat('l, d F Y') }}
                         </h2>
                         <p class="text-xs text-slate-300 mt-0.5">
-                            Verifikasi keluar-masuk handphone pegawai Lapas Narkotika Kelas IIA Cirebon.
+                            Verifikasi keluar-masuk handphone pegawai Lapas Narkotika Kelas IIA Banjarmasin.
                         </p>
                     </div>
 

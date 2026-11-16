@@ -42,7 +42,7 @@ test('paket pendukung resmi spion terdaftar dan dapat diakses', function () {
 test('perintah inisialisasi spion:init-admin berhasil membuat super_admin dan role', function () {
     $exitCode = Artisan::call('spion:init-admin', [
         '--password' => 'TesSuperAdmin123!',
-        '--institution' => 'Lapas Narkotika Cirebon',
+        '--institution' => 'Lapas Narkotika Banjarmasin',
         '--email' => 'admin@spion.local',
     ]);
 

@@ -1,7 +1,7 @@
-# SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+# SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 <!-- TODO-KEPANJANGAN: Tambahkan kepanjangan resmi SIPANDA setelah ditentukan klien -->
 
-**SIPANDA** (sebelumnya dikembangkan dengan nama kode SPION) adalah aplikasi web pencatatan dan pengawasan administratif keluar-masuk handphone pribadi milik **pegawai** di Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon. Sistem ini menggunakan teknologi barcode/QR Code yang dipindai di Pos Pintu Utama (P2U) untuk mencatat kejadian secara real-time pada jaringan lokal (LAN) instansi.
+**SIPANDA** (sebelumnya dikembangkan dengan nama kode SPION) adalah aplikasi web pencatatan dan pengawasan administratif keluar-masuk handphone pribadi milik **pegawai** di Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin. Sistem ini menggunakan teknologi barcode/QR Code yang dipindai di Pos Pintu Utama (P2U) untuk mencatat kejadian secara real-time pada jaringan lokal (LAN) instansi.
 
 ---
 

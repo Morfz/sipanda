@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Skrip Kompilasi Pemasang Offline Windows SIPANDA
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyiapkan bundel aplikasi lengkap, Apache 2.4 (VS16 Win64), runtime PHP 8.3 ZTS,
     berkas konfigurasi produksi, dan mengompilasinya menjadi satu berkas instalasi offline (.exe).
@@ -23,7 +23,7 @@ $vendorDir = "$scriptDir\vendor"
 
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "            MEMULAI PROSES BUILD PEMASANG WINDOWS OFFLINE SIPANDA               " -ForegroundColor Yellow
-Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    " -ForegroundColor Cyan
+Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                    " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "Versi Target : v$Version"
 Write-Host "Project Root : $projectRoot"

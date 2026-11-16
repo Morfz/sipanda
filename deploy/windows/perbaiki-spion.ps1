@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Skrip Pemulihan & Pemeriksaan Mandiri SPION ("Perbaiki SPION")
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Memeriksa kesehatan layanan SPION, database SQLite (integrity check),
     ruang disk, dan port web. Memulai ulang layanan secara otomatis bila terhenti.
@@ -24,7 +24,7 @@ if (Test-Path $datadirFile) {
 
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "                 PINTASAN PERBAIKI SISTEM SPION MANDIRI                        " -ForegroundColor Yellow
-Write-Host "             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                 " -ForegroundColor Cyan
+Write-Host "             Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                 " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""
 

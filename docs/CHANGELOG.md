@@ -1,6 +1,6 @@
 # Catatan Rilis Resmi SIPANDA (CHANGELOG.md)
 ### Sistem Pengawasan Internal Handphone Pegawai
-**Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
+**Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin**
 
 Seluruh perubahan dan riwayat pengembangan sistem dicatat secara transparan pada dokumen ini mengikuti standar penomoran versi Semantik (*Semantic Versioning*).
 

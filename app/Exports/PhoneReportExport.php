@@ -139,7 +139,7 @@ class PhoneReportExport extends ExplicitStringValueBinder implements FromCollect
                 // Blok Tanda Tangan
                 $signRow = $statsRow + 3;
                 $sheet->setCellValue("C{$signRow}", "Mengetahui / Memeriksa,");
-                $sheet->setCellValue("G{$signRow}", "Cirebon, " . now()->translatedFormat('d F Y'));
+                $sheet->setCellValue("G{$signRow}", "Banjarmasin, " . now()->translatedFormat('d F Y'));
                 
                 $sheet->setCellValue("C" . ($signRow + 1), "Kepala Kesatuan Pengamanan Lapas");
                 $sheet->setCellValue("G" . ($signRow + 1), "Kepala Lembaga Pemasyarakatan");

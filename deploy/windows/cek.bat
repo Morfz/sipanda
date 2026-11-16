@@ -15,7 +15,7 @@ cd /d "%~dp0"
 
 echo ===================================================================
 echo            PEMERIKSAAN KELAYAKAN SISTEM SIPANDA (CEK)             
-echo         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon         
+echo         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin         
 echo ===================================================================
 echo.
 

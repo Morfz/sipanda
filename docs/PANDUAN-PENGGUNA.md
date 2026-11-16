@@ -1,6 +1,6 @@
 # Panduan Pengguna SIPANDA Berdasarkan Peran (Role)
 ### Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai
-**Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
+**Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin**
 
 ---
 
@@ -125,7 +125,7 @@ Sesuai SOP Lapas, Kepala Kesatuan Pengamanan Lapas (Ka.KPLP) wajib memeriksa dan
    * **Jenis Laporan:** Laporan Harian (1 Hari), Laporan Mingguan (7 Hari), Laporan Bulanan, atau Rentang Tanggal Kustom.
    * **Filter:** Seluruh data, hanya anomali/pelanggaran, atau berdasarkan unit kerja.
 3. Klik tombol:
-   * **Unduh PDF (Kop Resmi):** Menghasilkan berkas naskah dinas PDF resmi lengkap dengan Kop Surat Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon, tabel log pengawasan, dan blok tanda tangan basah Ka.KPLP serta Kalapas.
+   * **Unduh PDF (Kop Resmi):** Menghasilkan berkas naskah dinas PDF resmi lengkap dengan Kop Surat Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin, tabel log pengawasan, dan blok tanda tangan basah Ka.KPLP serta Kalapas.
    * **Unduh Excel (.xlsx):** Menghasilkan berkas spreadsheet terformat rapi untuk keperluan arsip digital dinas.
 
 ---

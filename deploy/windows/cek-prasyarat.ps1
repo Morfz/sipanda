@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Skrip Pemeriksa Prasyarat Sistem SIPANDA (Mode --cek)
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Memeriksa kesiapan perangkat keras, sistem operasi, hak akses, ruang penyimpanan,
     dan ketersediaan port jaringan sebelum pemasangan aplikasi SIPANDA.
@@ -53,7 +53,7 @@ function Get-WindowsFriendlyName([int]$build, [string]$rawProductName = "") {
 
 Add-ReportLine "================================================================================"
 Add-ReportLine "       LAPORAN PEMERIKSAAN KELAYAKAN SISTEM SIPANDA (MODE --CEK)               "
-Add-ReportLine "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    "
+Add-ReportLine "         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                    "
 Add-ReportLine "================================================================================"
 Add-ReportLine "Waktu Pemeriksaan : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 Add-ReportLine "Nama Komputer     : $env:COMPUTERNAME"

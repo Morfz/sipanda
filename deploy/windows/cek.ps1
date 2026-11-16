@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Skrip Pemeriksaan Kelayakan Sistem (Alias Ringkas)
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menjalankan cek-prasyarat.ps1 dengan penulisan log terpusat ke C:\SIPANDA-Data\logs\cek.log.
 #>

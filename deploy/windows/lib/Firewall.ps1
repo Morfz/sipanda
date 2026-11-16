@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Manajemen Aturan Windows Defender Firewall
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyediakan fungsi pembukaan dan penghapusan port HTTP masuk (Inbound)
     pada Windows Firewall untuk profil Private dan Domain LAN Lapas.

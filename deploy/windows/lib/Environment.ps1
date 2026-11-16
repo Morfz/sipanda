@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Konfigurasi Lingkungan, Apache, PHP, dan Hak Akses Berkas
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyiapkan berkas .env produksi, httpd.conf Apache 2.4, php.ini,
     menyimpan metadata port & data dir, serta menegakkan Least Privilege (icacls).
@@ -163,7 +163,7 @@ function Configure-LaravelEnv {
         [Parameter(Mandatory = $true)]
         [string]$DataDir,
         [int]$Port = 80,
-        [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon"
+        [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin"
     )
 
     $envFile = "$AppDir\.env"

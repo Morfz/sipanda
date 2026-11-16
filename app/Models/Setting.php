@@ -71,7 +71,7 @@ class Setting extends Model
      */
     public static function institutionName(): string
     {
-        return (string) static::get('institution_name', config('sipanda.institution_name', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon'));
+        return (string) static::get('institution_name', config('sipanda.institution_name', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin'));
     }
 
     /**
@@ -79,7 +79,7 @@ class Setting extends Model
      */
     public static function institutionAddress(): string
     {
-        return (string) static::get('institution_address', 'Jl. Pangeran Antasari No. 1, Kec. Klangenan, Kab. Cirebon, Jawa Barat 45156');
+        return (string) static::get('institution_address', 'Jl. Pangeran Antasari No. 1, Kec. Klangenan, Kab. Banjarmasin, Jawa Barat 45156');
     }
 
     /**
@@ -87,7 +87,7 @@ class Setting extends Model
      */
     public static function institutionPhone(): string
     {
-        return (string) static::get('institution_phone', 'Telepon: (0231) 830388 | Email: lapas.narkotika.cirebon@kemenkumham.go.id');
+        return (string) static::get('institution_phone', 'Telepon: (0231) 830388 | Email: lapas.narkotika.banjarmasin@kemenkumham.go.id');
     }
 
     /**

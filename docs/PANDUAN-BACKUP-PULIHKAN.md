@@ -1,6 +1,6 @@
 # Panduan Pencadangan & Pemulihan Basis Data (Backup & Restore)
 ### Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai
-**Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
+**Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin**
 
 Pencadangan (*backup*) dan pemulihan (*restore*) adalah pilar utama keberlangsungan operasional aplikasi SIPANDA di lingkungan Lapas. Seluruh data transaksi pemindaian Pos P2U, data master pegawai, dan riwayat validasi harus terjamin keamanannya dari risiko kerusakan perangkat keras maupun pemadaman listrik tiba-tiba.
 
@@ -58,7 +58,7 @@ Jendela konsol pemulihan akan terbuka dan menampilkan seluruh berkas cadangan ya
 ```text
 ===========================================================
  PEMULIHAN BASIS DATA SIPANDA DARI CADANGAN (RESTORE)
- Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+ Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 ===========================================================
 
 Daftar berkas cadangan yang tersedia:

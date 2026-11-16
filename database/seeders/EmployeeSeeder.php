@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 class EmployeeSeeder extends Seeder
 {
     /**
-     * Jalankan seeder 30 pegawai dummy Lapas Narkotika Kelas IIA Cirebon.
+     * Jalankan seeder 30 pegawai dummy Lapas Narkotika Kelas IIA Banjarmasin.
      */
     public function run(): void
     {

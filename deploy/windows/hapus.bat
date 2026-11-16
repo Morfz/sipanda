@@ -15,7 +15,7 @@ cd /d "%~dp0"
 
 echo ===================================================================
 echo               PENGHAPUSAN SISTEM APLIKASI SIPANDA                 
-echo         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon         
+echo         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin         
 echo ===================================================================
 echo.
 

@@ -1,8 +1,8 @@
 # Panduan Penanganan Masalah Mandiri (TROUBLESHOOTING.md)
 ### Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai
-**Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
+**Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin**
 
-Panduan ini disusun menggunakan bahasa awam dan kode galat terstruktur agar staf pengelola sistem di Lapas Narkotika Cirebon dapat mengidentifikasi, mendiagnosis, dan menyelesaikan kendala teknis secara mandiri tanpa memerlukan bantuan jarak jauh dari pengembang (*remote developer*).
+Panduan ini disusun menggunakan bahasa awam dan kode galat terstruktur agar staf pengelola sistem di Lapas Narkotika Banjarmasin dapat mengidentifikasi, mendiagnosis, dan menyelesaikan kendala teknis secara mandiri tanpa memerlukan bantuan jarak jauh dari pengembang (*remote developer*).
 
 ---
 
@@ -28,7 +28,7 @@ Pintasan **Perbaiki SIPANDA** (`perbaiki-sipanda.bat`) yang berada di Desktop PC
 ```powershell
 ================================================================================
                 PINTASAN PERBAIKI SISTEM SIPANDA MANDIRI                        
-              Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                 
+              Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                 
 ================================================================================
 
 1. Memeriksa Folder Data (C:\SIPANDA-Data)... [SEHAT]

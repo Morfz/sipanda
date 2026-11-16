@@ -29,13 +29,13 @@ test('pengaturan berhasil diperbarui dan divalidasi dengan benar', function () {
     $this->actingAs($this->superAdmin);
 
     Livewire::test(\App\Livewire\System\Settings::class)
-        ->set('institution_name', 'Lapas Narkotika Cirebon Updated')
+        ->set('institution_name', 'Lapas Narkotika Banjarmasin Updated')
         ->set('max_phones_per_employee', 3)
         ->set('kalapas_name', 'Nama Kalapas Baru, S.H.')
         ->call('saveSettings')
         ->assertSee('Konfigurasi instansi, kop surat, dan batasan HP berhasil disimpan');
 
-    expect(Setting::institutionName())->toBe('Lapas Narkotika Cirebon Updated');
+    expect(Setting::institutionName())->toBe('Lapas Narkotika Banjarmasin Updated');
     expect(Setting::maxPhonesPerEmployee())->toBe(3);
     expect(Setting::kalapasName())->toBe('Nama Kalapas Baru, S.H.');
 });

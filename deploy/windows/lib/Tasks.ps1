@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Manajemen Tugas Terjadwal Windows Task Scheduler
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyediakan fungsi pembuatan dan penghapusan tugas terjadwal
     (SIPANDA-Scheduler per menit dan SIPANDA-Backup-Harian setiap pukul 02:00)

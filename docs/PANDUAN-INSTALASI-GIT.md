@@ -1,6 +1,6 @@
 # PANDUAN INSTALASI & PEMELIHARAAN SIPANDA (JALUR B: GIT & ZIP)
 **Sistem Informasi Pengawasan Handphone (SIPANDA)**  
-*Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon*
+*Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin*
 
 ---
 
@@ -207,4 +207,4 @@ Bila sistem perlu dicopot atau dipindahkan:
 | **Windows SmartScreen / Antivirus memblokir skrip** | Buka PowerShell sebagai Administrator dan jalankan: `Set-ExecutionPolicy RemoteSigned -Scope LocalMachine` serta pastikan berkas ZIP telah di-unblock (`Unblock-File`). |
 
 ---
-*Dokumen ini merupakan bagian dari Dokumentasi Resmi SIPANDA Lapas Narkotika Kelas IIA Cirebon.*
+*Dokumen ini merupakan bagian dari Dokumentasi Resmi SIPANDA Lapas Narkotika Kelas IIA Banjarmasin.*

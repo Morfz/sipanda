@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Skrip Pengumpul Berkas Diagnosa Anonim SIPANDA ("Kirim Diagnosa")
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Mengumpulkan log instalasi, log error web/Laravel, dan ringkasan status sistem
     ke dalam berkas ZIP di Desktop.
@@ -34,7 +34,7 @@ $tempFolder = Join-Path -Path $env:TEMP -ChildPath "SIPANDA-Diagnosa-$timestamp"
 
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "                 PENGUMPUL BERKAS DIAGNOSA SIPANDA                              " -ForegroundColor Yellow
-Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    " -ForegroundColor Cyan
+Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                    " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Mengumpulkan informasi teknis untuk bantuan jarak jauh..."

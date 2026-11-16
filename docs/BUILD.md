@@ -1,6 +1,6 @@
 # Panduan Build Pemasang Windows & Integritas Rantai Pasok (BUILD.md)
 **Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai (SIPANDA)**  
-**Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
+**Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin**
 
 Dokumen ini memuat spesifikasi komponen vendor pihak ketiga, rekam jejak integritas kriptografis (SHA-256), ketentuan lisensi, serta prosedur perakitan (*build*) pemasang offline Windows (`SIPANDA-Setup-vX.Y.Z.exe`).
 

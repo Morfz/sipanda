@@ -1,6 +1,6 @@
 # Naskah Video Pelatihan Pengoperasian SIPANDA (NASKAH-VIDEO.md)
 ### Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai
-**Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
+**Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin**
 *Durasi Target: 3 – 5 Menit*
 
 ---
@@ -13,10 +13,10 @@
 ---
 
 ## SCENE 1: PEMBUKAAN (00:00 - 00:30)
-* **Visual:** Logo Kementerian Hukum dan HAM, Logo Pemasyarakatan, judul teks: *"SIPANDA — Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai Lapas Narkotika Kelas IIA Cirebon"*. Sorotan kamera beralih ke halaman login sistem.
+* **Visual:** Logo Kementerian Hukum dan HAM, Logo Pemasyarakatan, judul teks: *"SIPANDA — Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai Lapas Narkotika Kelas IIA Banjarmasin"*. Sorotan kamera beralih ke halaman login sistem.
 * **Audio / Musik:** Musik instrumental kedinasan tempo sedang yang berwibawa.
 * **Narasi (Voiceover):**
-  > "Halo rekan-rekan petugas Pemasyarakatan. Selamat datang dalam video panduan operasional SIPANDA — Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai pada Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon. Sistem ini dibangun untuk menegakkan Peraturan Menteri Hukum dan HAM Nomor 8 Tahun 2024 tentang Pengamanan pada Unit Pelaksana Teknis Pemasyarakatan, menjamin sterilisasi area dalam lapas dari alat komunikasi terlarang secara akuntabel, transparan, dan terintegrasi."
+  > "Halo rekan-rekan petugas Pemasyarakatan. Selamat datang dalam video panduan operasional SIPANDA — Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai pada Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin. Sistem ini dibangun untuk menegakkan Peraturan Menteri Hukum dan HAM Nomor 8 Tahun 2024 tentang Pengamanan pada Unit Pelaksana Teknis Pemasyarakatan, menjamin sterilisasi area dalam lapas dari alat komunikasi terlarang secara akuntabel, transparan, dan terintegrasi."
 
 ---
 
@@ -64,4 +64,4 @@
 * **Visual:** Teks penutup: *"SIPANDA — Disiplin, Akuntabel, dan Profesional Menuju Pemasyarakatan Maju"*. Menampilkan kontak bantuan teknis internal Lapas.
 * **Audio / Musik:** Musik penutup memuncak lalu melandai (*fade out*).
 * **Narasi (Voiceover):**
-  > "Dengan SIPANDA, pengawasan operasional handphone di Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon kini semakin teratur, akuntabel, dan bebas penyimpangan. Mari wujudkan tata kelola pemasyarakatan yang bersih, aman, dan berintegritas. Terima kasih, salam pemasyarakatan!"
+  > "Dengan SIPANDA, pengawasan operasional handphone di Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin kini semakin teratur, akuntabel, dan bebas penyimpangan. Mari wujudkan tata kelola pemasyarakatan yang bersih, aman, dan berintegritas. Terima kasih, salam pemasyarakatan!"

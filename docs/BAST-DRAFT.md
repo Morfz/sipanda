@@ -4,7 +4,7 @@
 
 ---
 
-Pada hari ini, **................** tanggal **...** bulan **................** tahun **Dua Ribu Dua Puluh Enam** (..-..-2026), bertempat di Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon, kami yang bertanda tangan di bawah ini:
+Pada hari ini, **................** tanggal **...** bulan **................** tahun **Dua Ribu Dua Puluh Enam** (..-..-2026), bertempat di Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin, kami yang bertanda tangan di bawah ini:
 
 1. **Nama** : ....................................................  
    **Jabatan** : Tim Pengembang Perangkat Lunak / Pemilik Proposal SIPANDA  
@@ -14,16 +14,16 @@ Pada hari ini, **................** tanggal **...** bulan **................** t
 2. **Nama** : ....................................................  
    **NIP** : ....................................................  
    **Pangkat/Gol** : ....................................................  
-   **Jabatan** : Kepala Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon  
-   **Alamat** : Jl. Pangeran Drajat No. 59, Kesambi, Kota Cirebon, Jawa Barat  
-   Bertindak untuk dan atas nama Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon, yang selanjutnya disebut sebagai **PIHAK KEDUA**.
+   **Jabatan** : Kepala Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin  
+   **Alamat** : Jl. Pangeran Drajat No. 59, Kesambi, Kota Banjarmasin, Jawa Barat  
+   Bertindak untuk dan atas nama Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin, yang selanjutnya disebut sebagai **PIHAK KEDUA**.
 
 Secara bersama-sama menyatakan bahwa:
 
 ### PASAL 1: PERNYATAAN SERAH TERIMA
 PIHAK PERTAMA telah menyerahkan kepada PIHAK KEDUA, dan PIHAK KEDUA telah menerima dari PIHAK PERTAMA hasil pekerjaan pengembangan perangkat lunak:
 * **Nama Sistem:** Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai (SIPANDA) Versi 1.0.0
-* **Lingkungan Operasional:** Server Lokal Komputer Windows Lapas Narkotika Kelas IIA Cirebon (Jalur I Offline Tanpa Ketergantungan Internet)
+* **Lingkungan Operasional:** Server Lokal Komputer Windows Lapas Narkotika Kelas IIA Banjarmasin (Jalur I Offline Tanpa Ketergantungan Internet)
 
 ---
 
@@ -65,7 +65,7 @@ PIHAK KEDUA telah melakukan pengujian menyeluruh pada komputer server dan klien 
 ---
 
 ### PASAL 4: KEPEMILIKAN DATA & KERAHAASIAAN
-1. Seluruh data pegawai, data nomor handphone, foto, rekaman log pergerakan, dan basis data adalah **hak milik penuh Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**.
+1. Seluruh data pegawai, data nomor handphone, foto, rekaman log pergerakan, dan basis data adalah **hak milik penuh Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin**.
 2. PIHAK PERTAMA menjamin bahwa tidak ada pintu belakang (*backdoor*), pelacakan jarak jauh (*telemetry*), maupun penyimpanan data di server luar lapas.
 3. Kerahasiaan akun administrator beralih sepenuhnya kepada PIHAK KEDUA terhitung sejak penandatanganan Berita Acara ini.
 
@@ -75,6 +75,6 @@ Demikian Berita Acara Serah Terima ini dibuat dalam rangkap 2 (dua) bermeterai c
 
 <br><br>
 
-| **PIHAK PERTAMA**<br>Tim Pengembang Aplikasi SIPANDA | **PIHAK KEDUA**<br>Kepala Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon |
+| **PIHAK PERTAMA**<br>Tim Pengembang Aplikasi SIPANDA | **PIHAK KEDUA**<br>Kepala Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin |
 | :---: | :---: |
 | <br><br><br><br>**( .................................................... )** | <br><br><br><br>**( .................................................... )**<br>NIP. .................................................... |

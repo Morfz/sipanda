@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Manajemen Layanan Windows Service (Apache SIPANDA-Web)
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyediakan fungsi pasang, mulai, hentikan, dan hapus layanan Windows Service
     menggunakan akun berhak akses minimum (NT AUTHORITY\LocalService).

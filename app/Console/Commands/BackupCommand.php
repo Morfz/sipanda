@@ -29,7 +29,7 @@ class BackupCommand extends Command
      */
     public function handle(BackupService $backupService): int
     {
-        $this->info('Memulai proses pencadangan data SIPANDA Lapas Narkotika Cirebon...');
+        $this->info('Memulai proses pencadangan data SIPANDA Lapas Narkotika Banjarmasin...');
 
         try {
             $customName = $this->option('name');

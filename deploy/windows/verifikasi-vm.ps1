@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Skrip Verifikasi & Audit Lingkungan VM Produksi SIPANDA
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Dijalankan oleh Administrator di mesin VM produksi untuk memverifikasi kesiapan
     dan kepatuhan pengerasan sistem:
@@ -73,7 +73,7 @@ if (Test-Path $datadirFile) {
 
 Log-Line "================================================================================"
 Log-Line "          LAPORAN VERIFIKASI & AUDIT SISTEM VM PRODUKSI SIPANDA                "
-Log-Line "             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                 "
+Log-Line "             Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                 "
 Log-Line "================================================================================"
 Log-Line "Waktu Verifikasi : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') WIB"
 Log-Line "Nama Mesin Host  : $env:COMPUTERNAME"

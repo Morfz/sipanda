@@ -1,6 +1,6 @@
 # Panduan Deployment Jalur D: Docker Compose (Cadangan)
 
-Jalur D disediakan sebagai **jalur cadangan** apabila PC server yang disediakan di Lapas Narkotika Kelas IIA Cirebon berbasis Linux atau staf instansi menghendaki deployment berbasis container Docker.
+Jalur D disediakan sebagai **jalur cadangan** apabila PC server yang disediakan di Lapas Narkotika Kelas IIA Banjarmasin berbasis Linux atau staf instansi menghendaki deployment berbasis container Docker.
 
 ---
 

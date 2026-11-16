@@ -1,7 +1,7 @@
 <service>
   <id>SIPANDAService</id>
-  <name>SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon</name>
-  <description>Layanan web lokal SIPANDA di Lapas Narkotika Kelas IIA Cirebon untuk pencatatan dan pengawasan HP pegawai di Pos P2U.</description>
+  <name>SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin</name>
+  <description>Layanan web lokal SIPANDA di Lapas Narkotika Kelas IIA Banjarmasin untuk pencatatan dan pengawasan HP pegawai di Pos P2U.</description>
   <executable>%BASE%\php\php.exe</executable>
   <arguments>artisan serve --host=0.0.0.0 --port=80</arguments>
   <workingdirectory>%BASE%</workingdirectory>

@@ -1,6 +1,6 @@
 # Panduan Instalasi SIPANDA Offline (Windows)
 ### Sistem Informasi Pengawasan dan Administrasi Perangkat Pegawai
-**Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon**
+**Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin**
 
 Dokumen ini ditujukan bagi petugas atau tim pengelola teknologi informasi Lapas untuk melakukan instalasi aplikasi SIPANDA secara mandiri di komputer server lokal tanpa memerlukan koneksi internet (*100% Full Offline*).
 
@@ -75,7 +75,7 @@ Jalankan berkas `SIPANDA-Setup-v1.0.0.exe` dengan cara **Klik Kanan → Run as a
 ```
 
 ### Layar 1: Selamat Datang
-* Pemasang menampilkan informasi ringkas mengenai aplikasi SIPANDA Lapas Narkotika Cirebon.
+* Pemasang menampilkan informasi ringkas mengenai aplikasi SIPANDA Lapas Narkotika Banjarmasin.
 * Klik tombol **Lanjut >**.
 
 ### Layar 2: Deteksi Port & Alamat IP Jaringan
@@ -87,7 +87,7 @@ Jalankan berkas `SIPANDA-Setup-v1.0.0.exe` dengan cara **Klik Kanan → Run as a
 
 ### Layar 3: Pengaturan Instansi & Kata Sandi Super Admin
 *(Hanya muncul saat instalasi baru. Jika melakukan pembaruan/upgrade, layar ini otomatis dilewati).*
-* **Nama Instansi:** Bawaan terisi `Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon`.
+* **Nama Instansi:** Bawaan terisi `Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin`.
 * **Kata Sandi Super Administrator:** Masukkan kata sandi administrator awal (minimal 10 karakter).
   > [!IMPORTANT]
   > Catat kata sandi ini dengan aman. Kata sandi ini digunakan untuk login perdana dengan username/email: `admin` / `admin@sipanda.local`.
@@ -119,7 +119,7 @@ Setelah instalasi selesai, sebuah berkas teks bernama `ALAMAT-SIPANDA.txt` akan 
 ```text
 ===============================================================================
                  ALAMAT AKSES APLIKASI SIPANDA (LAN POS JAGA)                  
-               Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon               
+               Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin               
 ===============================================================================
 
 Alamat untuk PC ini (Server)   : http://localhost (atau http://localhost:8080)

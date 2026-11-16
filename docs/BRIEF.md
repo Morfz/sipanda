@@ -124,7 +124,7 @@ Repositori: **`https://github.com/Morfz/spion`** (harus **Private**).
 
 ### 1.1 Inti (satu paragraf)
 
-**SIPANDA** (sebelumnya bernama **SPION**, *Sistem Pengawasan Internal Handphone*; kepanjangan SIPANDA **belum ditentukan klien**, jangan mengarangnya): Aplikasi untuk **mencatat dan mengawasi keluar-masuk handphone pribadi milik PEGAWAI** (bukan warga binaan) di Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon. Setiap HP pegawai didaftarkan dan diberi **QR Code/barcode**. Saat pegawai melewati **Pos Pintu Utama (P2U)**, petugas **memindai QR** dengan barcode scanner, memeriksa HP secara fisik, dan sistem mencatat kejadian itu otomatis. Pimpinan memantau lewat **dashboard** dan menerima **laporan otomatis**.
+**SIPANDA** (sebelumnya bernama **SPION**, *Sistem Pengawasan Internal Handphone*; kepanjangan SIPANDA **belum ditentukan klien**, jangan mengarangnya): Aplikasi untuk **mencatat dan mengawasi keluar-masuk handphone pribadi milik PEGAWAI** (bukan warga binaan) di Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin. Setiap HP pegawai didaftarkan dan diberi **QR Code/barcode**. Saat pegawai melewati **Pos Pintu Utama (P2U)**, petugas **memindai QR** dengan barcode scanner, memeriksa HP secara fisik, dan sistem mencatat kejadian itu otomatis. Pimpinan memantau lewat **dashboard** dan menerima **laporan otomatis**.
 
 ### 1.2 ⚠️ Yang BUKAN SIPANDA (penting untuk menghindari salah paham)
 

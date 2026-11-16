@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Skrip Pencopotan SIPANDA (Data-Safe Uninstallation)
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Mencopot layanan Windows Service, tugas terjadwal, aturan firewall, dan pintasan desktop.
     Secara default mempertahankan seluruh berkas database dan riwayat log di folder data.
@@ -66,7 +66,7 @@ try {
 
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host "               PENGHAPUSAN SISTEM SIPANDA (UNINSTALLATION)                      " -ForegroundColor Yellow
-    Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon                    " -ForegroundColor Cyan
+    Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                    " -ForegroundColor Cyan
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host "Direktori Aplikasi : $AppDir"
     Write-Host "Direktori Data     : $DataDir"

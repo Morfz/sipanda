@@ -3,7 +3,7 @@ title SIPANDA — Pemeriksa Kelayakan Sistem
 color 1F
 echo ===============================================================================
 echo            PEMERIKSA KELAYAKAN SISTEM SIPANDA (MODE --CEK)
-echo             Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon
+echo             Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 echo ===============================================================================
 echo.
 echo Sedang memeriksa kesiapan perangkat keras, sistem operasi, dan jaringan...

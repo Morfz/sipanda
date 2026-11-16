@@ -169,7 +169,7 @@
                 <tr>
                     <td>
                         <div class="instansi-title">SIPANDA &bull; TANDA IZIN BAWA HP</div>
-                        <div class="instansi-sub">LAPAS NARKOTIKA KELAS IIA CIREBON</div>
+                        <div class="instansi-sub">LAPAS NARKOTIKA KELAS IIA BANJARMASIN</div>
                     </td>
                     <td style="text-align: right; width: 10mm;">
                         <span class="badge-approved">RESMI</span>

@@ -412,7 +412,7 @@ class BackupService
             $systemInfoContent = implode("\n", [
                 "===========================================================",
                 " LAPORAN DIAGNOSA MANDIRI SISTEM SIPANDA (M10)",
-                " Lembaga Pemasyarakatan Narkotika Kelas IIA Cirebon",
+                " Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
                 " Waktu Pembuatan: " . now()->translatedFormat('l, d F Y H:i:s') . ' WIB',
                 "===========================================================",
                 "",

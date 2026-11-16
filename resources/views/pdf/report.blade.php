@@ -344,7 +344,7 @@
                 <div>NIP. {{ $institution['kakplp_nip'] }}</div>
             </td>
             <td>
-                Cirebon, {{ now()->translatedFormat('d F Y') }}<br>
+                Banjarmasin, {{ now()->translatedFormat('d F Y') }}<br>
                 Mengesahkan,<br>
                 <strong>Kepala Lembaga Pemasyarakatan</strong>
                 <div class="signature-space"></div>

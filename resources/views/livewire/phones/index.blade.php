@@ -888,7 +888,7 @@
                         {{-- Tampilan Stiker Kartu --}}
                         <div class="p-4 bg-slate-50 border-2 border-slate-800 rounded-2xl mb-4 text-center">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                                SIPANDA &bull; LAPAS NARKOTIKA CIREBON
+                                SIPANDA &bull; LAPAS NARKOTIKA BANJARMASIN
                             </span>
                             
                             {{-- Gambar QR Code --}}
