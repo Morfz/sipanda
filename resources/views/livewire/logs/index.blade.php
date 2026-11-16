@@ -114,15 +114,15 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
-                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px] text-center">
                         <th class="py-3.5 px-3 text-center w-24 whitespace-nowrap">Waktu</th>
                         <th class="py-3.5 px-2 text-center w-20 whitespace-nowrap">Arah</th>
-                        <th class="py-3.5 px-4">Pegawai & Unit</th>
-                        <th class="py-3.5 px-3">Perangkat HP</th>
+                        <th class="py-3.5 px-4 text-center">Pegawai & Unit</th>
+                        <th class="py-3.5 px-3 text-center">Perangkat HP</th>
                         <th class="py-3.5 px-2 text-center w-20 whitespace-nowrap hidden sm:table-cell">Hasil Fisik</th>
-                        <th class="py-3.5 px-3">Anomali / Status</th>
-                        <th class="py-3.5 px-3 hidden lg:table-cell max-w-[130px]">Petugas</th>
-                        <th class="py-3.5 px-4 text-right w-44 whitespace-nowrap">Aksi</th>
+                        <th class="py-3.5 px-3 text-center">Anomali / Status</th>
+                        <th class="py-3.5 px-3 text-center hidden lg:table-cell max-w-[130px]">Petugas</th>
+                        <th class="py-3.5 px-4 text-center w-44 whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -225,8 +225,8 @@
                             </td>
 
                             <!-- Aksi Rincian -->
-                            <td class="py-3 px-4 text-right whitespace-nowrap">
-                                <div class="inline-flex items-center space-x-1.5">
+                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                <div class="inline-flex items-center justify-center space-x-1.5">
                                     @if($log->violation)
                                         @if($log->violation->isOpen())
                                             @can('handle-anomaly')

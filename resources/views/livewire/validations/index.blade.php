@@ -234,16 +234,16 @@
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
+                <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 text-center">
                     <tr>
-                        <th class="py-3.5 px-5">Tanggal Rekapitulasi</th>
+                        <th class="py-3.5 px-5 text-center">Tanggal Rekapitulasi</th>
                         <th class="py-3.5 px-2 text-center w-16">Masuk</th>
                         <th class="py-3.5 px-2 text-center w-16">Keluar</th>
                         <th class="py-3.5 px-2 text-center w-16">Total</th>
                         <th class="py-3.5 px-3 text-center w-24">Anomali</th>
                         <th class="py-3.5 px-4 text-center w-36">Status Validasi</th>
-                        <th class="py-3.5 px-4 w-44">Validator</th>
-                        <th class="py-3.5 px-5 text-right w-44">Aksi</th>
+                        <th class="py-3.5 px-4 text-center w-44">Validator</th>
+                        <th class="py-3.5 px-5 text-center w-44">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
@@ -326,10 +326,10 @@
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                            <td class="py-3.5 px-5 text-center whitespace-nowrap">
                                 <button type="button" 
                                         wire:click.stop="openReviewModal({{ $item->id }})" 
-                                        class="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-sm {{ $isLocked ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-100' }}">
+                                        class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-sm {{ $isLocked ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-100' }}">
                                     @if($isLocked)
                                         <svg class="w-3.5 h-3.5 me-1 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
