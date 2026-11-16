@@ -59,15 +59,37 @@ Metode ini adalah cara paling praktis dan cepat untuk langsung menjalankan aplik
 
 ---
 
-### Jalur B: Server Produksi Windows (Layanan Otomatis / Windows Service)
-Untuk komputer server tetap di Lapas yang membutuhkan sistem berjalan otomatis 24/7 di latar belakang tanpa jendela terminal terbuka:
-1. Buka folder `deploy\windows\`.
-2. Klik kanan pada berkas **`pasang.bat`**, lalu pilih **Run as administrator**.
-3. Pemasang otomatis:
-   - Membuat direktori data terpisah yang aman di `C:\SIPANDA-Data` (data tidak akan terhapus walau aplikasi diperbarui/dicopot).
-   - Memasang server web Apache 2.4 dan modul PHP 8.3 sebagai Windows Service resmi.
-   - Mendaftarkan tugas terjadwal otomatis (Task Scheduler) untuk pencadangan setiap malam dan pengingat WA.
-   - Membuka port Windows Firewall dan membuat pintasan di Desktop.
+### Jalur B: Server Produksi Windows (Layanan Mandiri 24/7 / Windows Service)
+**Jalur B ditujukan untuk Komputer Server Tetap di Lapas** yang digunakan untuk operasional dinas sehari-hari:
+
+#### 💡 Apa Bedanya Jalur A dan Jalur B?
+* **Jalur A (`mulai-dev.bat`):** Untuk evaluasi/laptop pribadi. Aplikasi berjalan selama jendela terminal hitam terbuka. Jika terminal ditutup atau komputer dimatikan, aplikasi mati. Menggunakan Port 8000.
+* **Jalur B (`pasang.bat`):** Untuk Server Resmi Lapas. Aplikasi dipasang sebagai **Layanan Windows Latar Belakang (*Windows Service: SIPANDA-Web*)** berbasis Apache 2.4.
+  - **Berjalan Senyap:** Tidak ada jendela terminal hitam yang mengganggu layar.
+  - **Otomatis Menyala (*Auto-Start*):** Jika PC server restart atau listrik padam lalu nyala lagi, SIPANDA langsung aktif otomatis tanpa perlu ada orang yang login Windows atau klik apapun.
+  - **Pemisahan Data Mutlak (`C:\SIPANDA-Data`):** Kode program berada di `C:\SIPANDA`, sedangkan seluruh database, foto HP pegawai, log audit, dan backup disimpan terpisah di `C:\SIPANDA-Data`. Data dijamin **100% aman dan tidak akan hilang** saat aplikasi di-update atau diinstal ulang.
+  - **Port Standar HTTP (Port 80):** Komputer Pos Jaga P2U cukup mengetik IP server (contoh: `http://192.168.1.10/scan`) tanpa embel-embel `:8000`.
+  - **Tugas Terjadwal Otomatis (Task Scheduler):** Pencadangan data tiap malam pukul 02:00 WITA dan reminder WhatsApp berjalan otomatis.
+
+#### 📋 Tutorial Langkah demi Langkah Pemasangan Jalur B:
+1. **Letakkan Folder:** Pastikan folder aplikasi berada di direktori `C:\SIPANDA` (atau ekstrak berkas ZIP ke `C:\SIPANDA`).
+2. **Buka Folder Pemasang:** Masuk ke sub-folder `deploy\windows\`.
+3. **Jalankan sebagai Administrator:** Klik kanan pada berkas **`pasang.bat`**, lalu pilih **Run as administrator**.
+4. **Atur Kata Sandi Super Admin:** Layar instalasi akan meminta Anda memasukkan kata sandi awal untuk akun `admin` (minimal 8 karakter). Ketik kata sandi lalu tekan **Enter**.
+5. **Proses Otomatis Selesai (± 1 Menit):**
+   - Apache 2.4 dan PHP 8.3 ZTS didaftarkan sebagai Windows Service (`SIPANDA-Web`).
+   - Direktori `C:\SIPANDA-Data` disiapkan secara aman.
+   - Port 80 Windows Firewall otomatis dibuka agar komputer lain di jaringan LAN bisa mengakses.
+   - Berkas petunjuk `ALAMAT-SIPANDA.txt` dan pintasan dibuat di Desktop server.
+6. **Cara Mengakses dari Komputer Lain:**
+   - **PC Pos Jaga P2U:** Buka Google Chrome dan ketik `http://[IP-KOMPUTER-SERVER]/scan`
+   - **PC Ka. KPLP / Admin:** Buka Google Chrome dan ketik `http://[IP-KOMPUTER-SERVER]`
+
+#### 🛠️ Pemeliharaan Jalur B:
+* **Perbarui Aplikasi:** Jika ada pembaruan kode, cukup klik kanan `deploy\windows\perbarui.bat` ➔ *Run as administrator*. Seluruh data di `C:\SIPANDA-Data` tetap aman.
+* **Periksa Kesehatan:** Klik kanan `deploy\windows\cek.bat` untuk memverifikasi status Apache, database, dan RAM.
+* **Pulihkan Data Cadangan:** Klik kanan `deploy\windows\pulihkan-backup.bat` untuk mengembalikan database dari arsip ZIP cadangan.
+* **Copot Pemasangan:** Klik kanan `deploy\windows\hapus.bat` (tersedia opsi mempertahankan data di `C:\SIPANDA-Data`).
 
 ---
 
