@@ -54,20 +54,24 @@ if (Test-Path $DataDir) {
 # 2. Periksa Status Windows Service
 Write-Host "2. Memeriksa Layanan SIPANDA ($ServiceName)..." -NoNewline
 if ($service) {
-    Write-Host " [Menyegarkan layanan $ServiceName...]" -ForegroundColor Yellow
-    try {
-        Restart-Service -Name $ServiceName -Force -ErrorAction Stop
-        Start-Sleep -Seconds 2
-        $service.Refresh()
-        if ($service.Status -eq 'Running') {
-            Write-Host "   -> Layanan '$ServiceName' aktif dan berjalan normal!" -ForegroundColor Green
-        } else {
-            Write-Host "   -> [GAGAL] Tidak dapat memulai layanan. Kode: ERR_SVC_START" -ForegroundColor Red
+    if ($service.Status -eq 'Running') {
+        Write-Host " [BERJALAN NORMAL]" -ForegroundColor Green
+    } else {
+        Write-Host " [TERHENTI - Sedang memulai ulang...]" -ForegroundColor Yellow
+        try {
+            Start-Service -Name $ServiceName -ErrorAction Stop
+            Start-Sleep -Seconds 3
+            $service.Refresh()
+            if ($service.Status -eq 'Running') {
+                Write-Host "   -> Layanan berhasil dihidupkan kembali!" -ForegroundColor Green
+            } else {
+                Write-Host "   -> [GAGAL] Tidak dapat memulai layanan. Kode: ERR_SVC_START" -ForegroundColor Red
+                $issuesCount++
+            }
+        } catch {
+            Write-Host "   -> [GAGAL] Galat memulai layanan: $($_.Exception.Message)" -ForegroundColor Red
             $issuesCount++
         }
-    } catch {
-        Write-Host "   -> [GAGAL] Galat menyegarkan layanan: $($_.Exception.Message)" -ForegroundColor Red
-        $issuesCount++
     }
 } else {
     Write-Host " [TIDAK DITEMUKAN / Mode Portabel]" -ForegroundColor Yellow
@@ -87,9 +91,10 @@ if (Test-Path $dbPath) {
         $phpExe = Join-Path $PSScriptRoot "..\php\php.exe"
         if (!(Test-Path $phpExe)) { $phpExe = "php.exe" }
         
+        $dbForwardSlash = $dbPath.Replace('\', '/')
         $integrityResult = & $phpExe -r "
             try {
-                `$db = new PDO('sqlite:' . '$([regex]::Escape($dbPath))');
+                `$db = new PDO('sqlite:$dbForwardSlash');
                 `$res = `$db->query('PRAGMA integrity_check;')->fetchColumn();
                 echo `$res;
             } catch (Exception `$e) {
