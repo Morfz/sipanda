@@ -29,6 +29,68 @@
         </div>
     @endif
 
+    <!-- Banner Tautan Online Cloudflare Tunnel (Jika Aktif) -->
+    @if ($tunnelInfo && !empty($tunnelInfo['public_url']))
+        @php
+            $waShareText = "🌐 *LINK AKSES ONLINE SIPANDA*\n🏛️ " . \App\Models\Setting::institutionName() . "\n\n📍 *Pos P2U:* " . ($tunnelInfo['scan_url'] ?? '') . "\n📊 *Dashboard:* " . $tunnelInfo['public_url'] . "\n📱 *QR Code:* " . ($tunnelInfo['qr_url'] ?? '') . "\n_Akses online via Cloudflare Tunnel._";
+            $waShareUrl = "https://api.whatsapp.com/send?text=" . urlencode($waShareText);
+        @endphp
+        <div class="rounded-2xl bg-gradient-to-r from-sky-50 via-indigo-50 to-blue-50 border border-sky-200 p-5 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-start space-x-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-sky-600/30">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse me-1"></span> ONLINE AKTIF
+                            </span>
+                            <span class="text-xs text-slate-500">Cloudflare Tunnel Resmi</span>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-900 mt-1">Tautan Akses Online Publik</h4>
+                        <div class="flex flex-wrap items-center gap-3 mt-1.5">
+                            <a href="{{ $tunnelInfo['public_url'] }}" target="_blank" class="text-xs font-mono font-bold text-sky-700 hover:text-sky-900 underline flex items-center">
+                                {{ $tunnelInfo['public_url'] }}
+                                <svg class="w-3.5 h-3.5 ms-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                            </a>
+                            <span class="text-slate-300">|</span>
+                            <a href="{{ $tunnelInfo['scan_url'] ?? ($tunnelInfo['public_url'] . '/scan') }}" target="_blank" class="text-xs font-mono text-indigo-700 hover:text-indigo-900 underline">
+                                Khusus Pos P2U (/scan)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button wire:click="sendTunnelToWhatsapp"
+                            wire:loading.attr="disabled"
+                            type="button"
+                            class="inline-flex items-center px-3.5 py-2 text-xs font-bold rounded-xl text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm shadow-emerald-600/30 transition">
+                        <svg wire:loading.class="animate-spin" class="w-4 h-4 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                        </svg>
+                        <span wire:loading.remove wire:target="sendTunnelToWhatsapp">Kirim Tautan ke WA</span>
+                        <span wire:loading wire:target="sendTunnelToWhatsapp">Mengirim...</span>
+                    </button>
+
+                    <a href="{{ $waShareUrl }}" target="_blank" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-xl text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 transition">
+                        Bagi via WA Web
+                    </a>
+
+                    @if (!empty($tunnelInfo['qr_url']))
+                    <a href="{{ $tunnelInfo['qr_url'] }}" target="_blank" class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-xl text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 shadow-sm transition" title="Lihat QR Code">
+                        <svg class="w-4 h-4 me-1 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
+                        QR Code
+                    </a>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
+
     <!-- Toolbar Aksi Utama -->
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

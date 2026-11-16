@@ -2,8 +2,10 @@
 
 namespace App\Livewire\System;
 
+use App\Models\Setting;
 use App\Services\BackupService;
 use App\Services\SystemHealthService;
+use App\Services\WhatsappService;
 use Exception;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
@@ -17,6 +19,7 @@ class Status extends Component
     public array $diskHealth = [];
     public array $serverEnv = [];
     public array $backups = [];
+    public ?array $tunnelInfo = null;
     public bool $isCreatingBackup = false;
 
     /**
@@ -48,6 +51,54 @@ class Status extends Component
         $this->diskHealth = $healthService->getDiskHealth();
         $this->serverEnv = $healthService->getServerEnvironment();
         $this->backups = $backupService->getBackups();
+
+        // Muat status Cloudflare Tunnel jika aktif
+        $tunnelPath = storage_path('app/tunnel.json');
+        if (File::exists($tunnelPath)) {
+            $data = json_decode(File::get($tunnelPath), true);
+            if (! empty($data['active']) && ! empty($data['public_url'])) {
+                $this->tunnelInfo = $data;
+            } else {
+                $this->tunnelInfo = null;
+            }
+        } else {
+            $this->tunnelInfo = null;
+        }
+    }
+
+    /**
+     * Kirim tautan online Cloudflare Tunnel dan QR Code ke WhatsApp.
+     */
+    public function sendTunnelToWhatsapp(WhatsappService $whatsappService): void
+    {
+        Gate::authorize('manage-system');
+
+        if (! $this->tunnelInfo || empty($this->tunnelInfo['public_url'])) {
+            session()->flash('error', 'Tidak ada tautan online Cloudflare Tunnel yang aktif saat ini.');
+            return;
+        }
+
+        $pub = $this->tunnelInfo['public_url'];
+        $scan = $this->tunnelInfo['scan_url'] ?? ($pub . '/scan');
+        $qrUrl = $this->tunnelInfo['qr_url'] ?? ('https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=' . urlencode($pub));
+
+        $msg = "🌐 *LINK AKSES ONLINE SIPANDA*\n";
+        $msg .= "🏛️ *" . Setting::institutionName() . "*\n\n";
+        $msg .= "Berikut tautan resmi akses online SIPANDA (via Cloudflare Tunnel):\n\n";
+        $msg .= "📍 *Layar Scan Barcode Pos P2U:*\n{$scan}\n\n";
+        $msg .= "📊 *Dashboard & Validasi Ka. KPLP / Admin:*\n{$pub}\n\n";
+        $msg .= "📱 *QR Code Akses Cepat:*\n{$qrUrl}\n\n";
+        $msg .= "🕒 Diterbitkan: " . now()->translatedFormat('d/m/Y H:i:s') . " " . Setting::timezoneAbbr() . "\n";
+        $msg .= "_Akses aman tanpa kabel LAN / IP publik._";
+
+        $res = $whatsappService->sendRaw($msg);
+
+        if ($res['success'] ?? false) {
+            session()->flash('success', 'Tautan akses online & QR Code berhasil dikirim ke WhatsApp!');
+        } else {
+            $err = $res['error'] ?? 'Layanan WhatsApp belum terhubung.';
+            session()->flash('error', "Gagal kirim ke WhatsApp: {$err}");
+        }
     }
 
     /**

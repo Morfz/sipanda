@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     SIPANDA - Peluncur Cloudflare Tunnel (Bagikan Link Online)
     Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
@@ -124,7 +124,7 @@ if (-not $desktopDir -or -not (Test-Path $desktopDir)) {
 }
 $linkFile = Join-Path $desktopDir "LINK-ONLINE-SIPANDA.txt"
 
-# 4. Salin ke Clipboard & Buat Berkas di Desktop
+# 4. Salin ke Clipboard & Buat Berkas di Desktop serta Status Aplikasi
 try {
     Set-Clipboard -Value $publicUrl -ErrorAction SilentlyContinue
 } catch {}
@@ -147,6 +147,9 @@ Status Link  : AKTIF (via Cloudflare Tunnel Resmi)
    * Buka link ini di Google Chrome PC Ka. KPLP atau Admin.
    * Login sebagai Ka. KPLP (validator) untuk memantau grafik dan berita acara.
 
+3. QR CODE AKSES CEPAT (SMARTPHONE):
+   https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=$([System.Uri]::EscapeDataString($publicUrl))
+
 ===============================================================================
 CATATAN PENTING:
 - Link di atas otomatis aktif selama jendela 'SIPANDA - Cloudflare Tunnel'
@@ -159,7 +162,24 @@ try {
     $fileContent | Out-File -FilePath $linkFile -Encoding UTF8 -Force
 } catch {}
 
-# 5. Tampilkan Banner Sukses yang Jelas & Ramah
+# Simpan metadata tunnel ke storage/app/tunnel.json agar terbaca oleh antarmuka SIPANDA
+$storageAppDir = Join-Path $root "storage\app"
+$tunnelJsonPath = Join-Path $storageAppDir "tunnel.json"
+try {
+    if (-not (Test-Path $storageAppDir)) {
+        New-Item -ItemType Directory -Path $storageAppDir -Force | Out-Null
+    }
+    $tunnelData = @{
+        active = $true
+        public_url = $publicUrl
+        scan_url = $scanUrl
+        qr_url = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=$([System.Uri]::EscapeDataString($publicUrl))"
+        created_at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+    } | ConvertTo-Json
+    $tunnelData | Out-File -FilePath $tunnelJsonPath -Encoding UTF8 -Force
+} catch {}
+
+# 5. Tampilkan Banner Sukses & QR Code di Terminal
 Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Green
 Write-Host "                    LINK ONLINE SIPANDA TELAH AKTIF!                           " -ForegroundColor Green
@@ -171,16 +191,94 @@ Write-Host ""
 Write-Host "  2. UNTUK KOMPUTER KA. KPLP & ADMIN (Validasi & Dashboard):" -ForegroundColor White
 Write-Host "     $publicUrl" -ForegroundColor Cyan
 Write-Host ""
+
+# Tampilkan QR Code ASCII di terminal jika Node.js dan qrcode-terminal tersedia
+$qrModule = Join-Path $root "services\whatsapp\node_modules\qrcode-terminal"
+if (Test-Path $qrModule) {
+    Write-Host "  📱 PINDAI QR CODE INI MENGGUNAKAN KAMERA HP / TABLET:" -ForegroundColor Yellow
+    Write-Host ""
+    try {
+        & node -e "require('./services/whatsapp/node_modules/qrcode-terminal').generate('$publicUrl', {small: true})"
+    } catch {}
+    Write-Host ""
+}
+
 Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
-Write-Host "  [v] Link telah OTOMATIS DISALIN ke Clipboard Anda (Bisa langsung Ctrl+V di WA)!" -ForegroundColor Green
+Write-Host "  [v] Link telah OTOMATIS DISALIN ke Clipboard (Bisa langsung Ctrl+V di WA)!" -ForegroundColor Green
 Write-Host "  [v] Petunjuk juga tersimpan di Desktop: LINK-ONLINE-SIPANDA.txt" -ForegroundColor Green
 Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
+
+# 6. Opsi Pengiriman Tautan & QR Code ke WhatsApp
+$qrImageUrl = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=$([System.Uri]::EscapeDataString($publicUrl))"
+$waMessage = "🌐 *LINK AKSES ONLINE SIPANDA*`n🏛️ *Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin*`n`nBerikut tautan resmi akses online SIPANDA (via Cloudflare Tunnel):`n`n📍 *Layar Scan Barcode Pos P2U:*`n$scanUrl`n`n📊 *Dashboard & Validasi Ka. KPLP / Admin:*`n$publicUrl`n`n📱 *QR Code Akses Cepat:*`n$qrImageUrl`n`n🕒 Diterbitkan: $(Get-Date -Format 'dd/MM/yyyy HH:mm:ss') WITA`n_Jaga kerahasiaan tautan ini hanya untuk petugas kedinasan._"
+$encodedWa = [System.Uri]::EscapeDataString($waMessage)
+$waWebShareUrl = "https://api.whatsapp.com/send?text=$encodedWa"
+
 Write-Host ""
-Write-Host "  PERINGATAN: JANGAN TUTUP jendela ini selama aplikasi sedang digunakan!" -ForegroundColor Yellow
-Write-Host "  Tekan Ctrl+C untuk menghentikan link online." -ForegroundColor Gray
+Write-Host "================================================================================" -ForegroundColor Cyan
+Write-Host "           PILIHAN PENGIRIMAN TAUTAN & QR CODE KE WHATSAPP                     " -ForegroundColor Cyan
+Write-Host "================================================================================" -ForegroundColor Cyan
+Write-Host "  [1] Kirim otomatis via WhatsApp Gateway Baileys (Port 3721)" -ForegroundColor White
+Write-Host "  [2] Buka tautan WhatsApp Web di Browser untuk kirim 1-klik ke Kontak/Grup" -ForegroundColor White
+Write-Host "  [Enter / 3] Lewati (Tautan tetap aktif di latar belakang)" -ForegroundColor Gray
 Write-Host ""
 
-# 6. Stream log latar belakang agar proses tetap hidup
+$waChoice = Read-Host "  Pilih tindakan [1/2/3, default: 3]"
+
+if ($waChoice -eq "1") {
+    $targetInput = Read-Host "  Masukkan nomor WA / ID Grup tujuan [contoh: 628123456789 atau kosongkan untuk grup bawaan]"
+    
+    # Periksa status service WhatsApp
+    $waServiceReady = $false
+    try {
+        $statusResp = Invoke-RestMethod -Uri "http://127.0.0.1:3721/status" -Method Get -TimeoutSec 3 -ErrorAction SilentlyContinue
+        if ($statusResp -and $statusResp.status -eq 'connected') {
+            $waServiceReady = $true
+        }
+    } catch {}
+
+    if ($waServiceReady) {
+        try {
+            $bodyObj = @{
+                message = $waMessage
+            }
+            if ($targetInput -and $targetInput.Trim() -ne "") {
+                $bodyObj.to = $targetInput.Trim()
+            }
+            $jsonBody = $bodyObj | ConvertTo-Json
+            $sendResp = Invoke-RestMethod -Uri "http://127.0.0.1:3721/send" -Method Post -Body $jsonBody -ContentType "application/json" -TimeoutSec 10
+            if ($sendResp -and $sendResp.success) {
+                Write-Host "  [SUKSES] Tautan online & QR Code berhasil dikirim ke WhatsApp!" -ForegroundColor Green
+            } else {
+                $errMsg = if ($sendResp.error) { $sendResp.error } else { "Gagal mengirim" }
+                Write-Host "  [PERINGATAN] Gagal kirim ke WhatsApp: $errMsg" -ForegroundColor Yellow
+                Write-Host "  Membuka opsi WhatsApp Web..." -ForegroundColor Cyan
+                Start-Process $waWebShareUrl
+            }
+        } catch {
+            Write-Host "  [PERINGATAN] Terjadi kesalahan saat memanggil service WhatsApp: $($_.Exception.Message)" -ForegroundColor Yellow
+            Start-Process $waWebShareUrl
+        }
+    } else {
+        Write-Host "  [INFO] Service WhatsApp (port 3721) belum terhubung atau QR belum di-scan." -ForegroundColor Yellow
+        Write-Host "  Membuka WhatsApp Web di browser untuk berbagi 1-klik..." -ForegroundColor Cyan
+        Start-Process $waWebShareUrl
+    }
+} elseif ($waChoice -eq "2") {
+    Write-Host "  Membuka WhatsApp Web di browser..." -ForegroundColor Green
+    Start-Process $waWebShareUrl
+} else {
+    Write-Host "  [INFO] Pengiriman dilewati. Tautan online tetap berjalan normal." -ForegroundColor Gray
+}
+
+Write-Host ""
+Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
+Write-Host "  PERINGATAN: JANGAN TUTUP jendela ini selama aplikasi sedang digunakan!" -ForegroundColor Yellow
+Write-Host "  Tekan Ctrl+C untuk menghentikan link online." -ForegroundColor Gray
+Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
+Write-Host ""
+
+# 7. Stream log latar belakang agar proses tetap hidup
 try {
     while (-not $proc.HasExited) {
         $line = $proc.StandardError.ReadLine()
@@ -194,4 +292,14 @@ try {
     if (-not $proc.HasExited) {
         $proc.Kill()
     }
+    # Hapus penanda aktif di storage/app/tunnel.json
+    try {
+        if (Test-Path $tunnelJsonPath) {
+            $inactiveData = @{
+                active = $false
+                closed_at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+            } | ConvertTo-Json
+            $inactiveData | Out-File -FilePath $tunnelJsonPath -Encoding UTF8 -Force
+        }
+    } catch {}
 }

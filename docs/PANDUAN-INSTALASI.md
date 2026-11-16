@@ -149,3 +149,4 @@ Pemasang menyediakan pintasan resmi di Desktop untuk kemudahan operasional:
 3. **Perbaiki SIPANDA (`perbaiki-sipanda.bat`):** Alat diagnostik mandiri 1-klik untuk memeriksa keutuhan basis data (`PRAGMA integrity_check`), ruang disk, dan merestart layanan otomatis jika terhenti.
 4. **Pulihkan SIPANDA dari Cadangan (`pulihkan-backup.bat`):** Wizard pemulihan mandiri untuk merestore data dari berkas ZIP cadangan.
 5. **Kirim Diagnosa SIPANDA (`kirim-diagnosa.bat`):** Mengumpulkan berkas ZIP diagnosa teknis di Desktop (bebas dari data pribadi pegawai) untuk dikirimkan ke pihak pendamping teknis jika diperlukan.
+6. **Peluncur Portabel Cepat (`mulai-dev.bat`, `bagikan-link.bat`, `berhenti-dev.bat`):** Untuk evaluasi cepat tanpa memasang Windows Service, cukup ekstrak folder dan klik ganda `mulai-dev.bat` untuk menjalankan Web + WhatsApp Baileys, serta `bagikan-link.bat` untuk membuat link online Cloudflare Tunnel dan mengirimkan tautan beserta QR code ke WhatsApp.

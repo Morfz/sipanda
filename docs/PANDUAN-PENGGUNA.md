@@ -151,3 +151,30 @@ Sesuai SOP Lapas, Kepala Kesatuan Pengamanan Lapas (Ka.KPLP) wajib memeriksa dan
 
 ### C. Audit Trail Spatie (`/system/audit`)
 * Mencatat seluruh riwayat operasional tingkat tinggi: pembuatan akun, perubahan peran, reset kata sandi, persetujuan handphone, validasi harian, hingga pencadangan data lengkap dengan perbandingan nilai lama dan nilai baru (*diff metadata*).
+
+---
+
+## 7. Panduan Peluncur 1-Klik & Akses Online (Cloudflare Tunnel)
+
+Untuk kemudahan operasional harian bagi petugas non-teknis, SIPANDA menyediakan 3 berkas peluncur praktis di folder utama tanpa perlu mengetik perintah terminal:
+
+### A. 🟢 `mulai-dev.bat` (Mulai Aplikasi 1-Klik)
+1. Cukup klik ganda berkas **`mulai-dev.bat`**.
+2. Skrip otomatis memeriksa ketersediaan PHP dan Node.js portable, menyalakan WhatsApp Baileys (Port 3721), dan menyalakan Web Server Laravel (Port 8000).
+3. Buka browser di alamat `http://localhost:8000` (atau IP LAN Komputer Pusat).
+
+### B. 🌐 `bagikan-link.bat` (Bagikan Link Online & QR Code ke WhatsApp)
+1. Saat aplikasi sedang berjalan, klik ganda berkas **`bagikan-link.bat`**.
+2. Menghubungkan sistem ke Cloudflare Tunnel resmi dan menghasilkan:
+   * **Tautan Publik HTTPS:** Aman diakses dari mana saja tanpa kabel LAN / IP publik.
+   * **QR Code di Layar Terminal:** Dapat dipindai langsung dari kamera smartphone / tablet.
+   * **Berkas Ringkasan di Desktop:** Otomatis membuat berkas `LINK-ONLINE-SIPANDA.txt` dan menyalin tautan ke clipboard.
+3. **Pilihan Kirim ke WhatsApp:**
+   * **Pilihan 1 (Kirim via Gateway WhatsApp):** Otomatis mengirim pesan resmi berisikan link P2U, link dashboard, dan tautan gambar QR code langsung ke nomor petugas atau grup dinas melalui port 3721.
+   * **Pilihan 2 (Buka WhatsApp Web):** Membuka browser dengan pesan siap kirim (1-klik share).
+   * **Pilihan 3 (Lewati):** Tautan tetap aktif tanpa mengirim ke WhatsApp.
+4. Di antarmuka web menu **Status Sistem (`/system/status`)**, muncul banner indikator online aktif lengkap dengan tombol **Kirim Tautan ke WA**.
+
+### C. 🔴 `berhenti-dev.bat` (Hentikan Layanan 1-Klik)
+1. Saat selesai bertugas atau mematikan server, klik ganda berkas **`berhenti-dev.bat`**.
+2. Seluruh proses (Laravel Server, WhatsApp Gateway, dan Cloudflare Tunnel) akan dihentikan secara bersamaan dengan bersih dan aman.

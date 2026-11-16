@@ -11,7 +11,7 @@ Bagi pengguna atau petugas yang ingin langsung mencoba aplikasi setelah mengundu
 | Berkas Peluncur | Fungsi Utama | Cara Penggunaan |
 |---|---|---|
 | 🟢 **`mulai-dev.bat`** | **1-Klik Mulai & Jalankan Sistem:**<br>Otomatis mendeteksi PHP & Node.js (baik versi sistem maupun portable), menyiapkan konfigurasi `.env`, memasang dependensi WhatsApp bila belum ada, lalu menyalakan **Web Server SIPANDA (Port 8000)** dan **Layanan WhatsApp Gateway (Port 3721)** secara bersamaan di jendela terpisah. | **Cukup klik ganda (dobel klik) `mulai-dev.bat`** setelah mengekstrak folder aplikasi. |
-| 🌐 **`bagikan-link.bat`** | **1-Klik Bagikan Link Online (Cloudflare Tunnel):**<br>Menghubungkan SIPANDA ke jaringan Cloudflare Tunnel secara instan. Menghasilkan **tautan HTTPS publik resmi & QR Code di terminal**, sehingga aplikasi bisa langsung diakses dari HP pegawai, laptop pimpinan, atau PC Pos P2U **tanpa kabel LAN, tanpa konfigurasi router, dan tanpa IP publik**. | **Klik ganda `bagikan-link.bat`** saat aplikasi sedang berjalan. Salin URL publik atau pindai QR Code yang tampil. |
+| 🌐 **`bagikan-link.bat`** | **1-Klik Bagikan Link Online (Cloudflare Tunnel):**<br>Menghubungkan SIPANDA ke jaringan Cloudflare Tunnel secara instan. Menghasilkan **tautan HTTPS publik resmi & QR Code di terminal**, sehingga aplikasi bisa langsung diakses dari HP pegawai, laptop pimpinan, atau PC Pos P2U **tanpa kabel LAN, tanpa konfigurasi router, dan tanpa IP publik**.<br>*Dilengkapi menu interaktif untuk **mengirim tautan dan QR Code langsung ke WhatsApp** (via Baileys API atau WhatsApp Web 1-klik).* | **Klik ganda `bagikan-link.bat`** saat aplikasi sedang berjalan. Pilih opsi kirim ke WhatsApp atau salin URL/QR Code yang tampil. |
 | 🔴 **`berhenti-dev.bat`** | **1-Klik Hentikan Semua Layanan:**<br>Secara otomatis mematikan proses Laravel Server (Port 8000), WhatsApp Service (Port 3721), dan Cloudflare Tunnel (`cloudflared`) dengan bersih dan aman. | **Klik ganda `berhenti-dev.bat`** saat ingin mengakhiri sesi penggunaan. |
 
 ---
@@ -90,12 +90,16 @@ Untuk komputer server tetap di Lapas yang ingin berjalan 24/7 sebagai Windows Se
 
 ---
 
-### B. Membagikan Link Online (Cloudflare Tunnel 1-Klik):
+### B. Membagikan Link Online & QR Code ke WhatsApp (Cloudflare Tunnel 1-Klik):
 Jika Anda ingin aplikasi dapat diakses langsung oleh pegawai/pimpinan melalui smartphone mereka, atau menghubungkan PC Pos Jaga P2U yang berada di gedung terpisah tanpa menarik kabel LAN:
 1. **Klik ganda berkas `bagikan-link.bat`**.
 2. Skrip akan mendeteksi server SIPANDA yang sedang aktif, lalu memanggil `cloudflared.exe`.
-3. Terminal akan menampilkan **Tautan Publik Resmi HTTPS** (contoh: `https://contoh-acak.trycloudflare.com`) beserta **Barcode / QR Code**.
-4. Bagikan link tersebut ke pengguna atau pindai QR Code langsung dari kamera smartphone.
+3. Terminal akan menampilkan **Tautan Publik Resmi HTTPS** (contoh: `https://contoh-acak.trycloudflare.com`) beserta **QR Code ASCII** yang siap dipindai kamera smartphone.
+4. **Pilihan Kirim ke WhatsApp:**
+   - **Ketik `1`:** Otomatis mengirim pesan berisikan link P2U, link dashboard, dan QR code langsung ke WhatsApp dinas melalui WhatsApp Gateway.
+   - **Ketik `2`:** Membuka WhatsApp Web di browser untuk berbagi 1-klik ke nomor atau grup pilihan.
+   - **Tekan Enter / `3`:** Melewati pengiriman jika hanya ingin menggunakan link sendiri.
+5. Anda juga dapat mengirimkan tautan online ini sewaktu-waktu melalui tombol **Kirim Tautan ke WA** di menu web **Status Sistem (`/system/status`)**.
 
 ---
 

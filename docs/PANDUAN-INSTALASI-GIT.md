@@ -207,4 +207,22 @@ Bila sistem perlu dicopot atau dipindahkan:
 | **Windows SmartScreen / Antivirus memblokir skrip** | Buka PowerShell sebagai Administrator dan jalankan: `Set-ExecutionPolicy RemoteSigned -Scope LocalMachine` serta pastikan berkas ZIP telah di-unblock (`Unblock-File`). |
 
 ---
+
+## 8. Mode Portabel Cepat 1-Klik (`mulai-dev.bat`, `bagikan-link.bat`, `berhenti-dev.bat`)
+
+Bagi pengembang atau tim evaluasi yang mengekstrak ZIP repositori dan ingin langsung menjalankan aplikasi tanpa memasang Windows Service:
+
+1. **`mulai-dev.bat` (Mulai Sekali Klik):**
+   - Otomatis mendeteksi PHP dan Node.js (sistem maupun folder portable).
+   - Menyiapkan konfigurasi `.env` dan dependensi WhatsApp secara otomatis.
+   - Menjalankan WhatsApp Baileys di port 3721 dan Laravel Server di port 8000.
+2. **`bagikan-link.bat` (Bagikan Link Online & QR Code ke WhatsApp):**
+   - Mengaktifkan Cloudflare Tunnel instan tanpa konfigurasi IP publik atau router.
+   - Menampilkan QR Code ASCII di layar terminal dan menyalin link publik HTTPS ke clipboard.
+   - Menyediakan menu interaktif untuk **mengirimkan tautan resmi dan QR code langsung ke WhatsApp** (via Baileys API atau link WhatsApp Web 1-klik).
+   - Menyediakan tombol pemantauan dan pengiriman langsung di halaman web `/system/status`.
+3. **`berhenti-dev.bat` (Hentikan Sekali Klik):**
+   - Menutup semua proses Laravel, WhatsApp, dan Cloudflare Tunnel sekaligus dengan aman.
+
+---
 *Dokumen ini merupakan bagian dari Dokumentasi Resmi SIPANDA Lapas Narkotika Kelas IIA Banjarmasin.*

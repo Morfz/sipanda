@@ -143,3 +143,37 @@ test('kondisi kegagalan cadangan disimulasikan tampil merah dengan saran tindaka
         ->assertSee('Merah')
         ->assertSee('Periksa ruang disk yang tersisa');
 });
+
+test('komponen status sistem menampilkan banner cloudflare tunnel dan dapat mengirim ke whatsapp', function () {
+    $this->actingAs($this->superAdmin);
+
+    $tunnelPath = storage_path('app/tunnel.json');
+    File::put($tunnelPath, json_encode([
+        'active' => true,
+        'public_url' => 'https://sipanda-demo.trycloudflare.com',
+        'scan_url' => 'https://sipanda-demo.trycloudflare.com/scan',
+        'qr_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=https%3A%2F%2Fsipanda-demo.trycloudflare.com',
+        'created_at' => now()->format('Y-m-d H:i:s'),
+    ]));
+
+    // Mock Http call to Whatsapp service
+    \Illuminate\Support\Facades\Http::fake([
+        'http://127.0.0.1:3721/send' => \Illuminate\Support\Facades\Http::response(['success' => true], 200),
+    ]);
+
+    Setting::set('whatsapp_enabled', '1');
+    Setting::set('whatsapp_group_id', '628123456789-123456');
+
+    try {
+        Livewire::test(\App\Livewire\System\Status::class)
+            ->assertSee('https://sipanda-demo.trycloudflare.com')
+            ->assertSee('ONLINE AKTIF')
+            ->assertSee('Kirim Tautan ke WA')
+            ->call('sendTunnelToWhatsapp')
+            ->assertSee('Tautan akses online & QR Code berhasil dikirim ke WhatsApp!');
+    } finally {
+        if (File::exists($tunnelPath)) {
+            File::delete($tunnelPath);
+        }
+    }
+});
