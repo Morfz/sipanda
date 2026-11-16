@@ -34,10 +34,10 @@ function Install-ScheduledTasks {
     Write-SipandaLog -Message "Mendaftarkan tugas terjadwal ke Windows Task Scheduler (LocalService)..." -Level "INFO"
 
     # Hapus tugas lama jika ada (termasuk tugas SPION)
-    & schtasks.exe /Delete /F /TN "SPION-Scheduler" 2>&1 | Out-Null
-    & schtasks.exe /Delete /F /TN "SPION-Backup-Harian" 2>&1 | Out-Null
-    & schtasks.exe /Delete /F /TN "SIPANDA-Scheduler" 2>&1 | Out-Null
-    & schtasks.exe /Delete /F /TN "SIPANDA-Backup-Harian" 2>&1 | Out-Null
+    cmd.exe /c "schtasks.exe /Delete /F /TN `"SPION-Scheduler`" >nul 2>&1"
+    cmd.exe /c "schtasks.exe /Delete /F /TN `"SPION-Backup-Harian`" >nul 2>&1"
+    cmd.exe /c "schtasks.exe /Delete /F /TN `"SIPANDA-Scheduler`" >nul 2>&1"
+    cmd.exe /c "schtasks.exe /Delete /F /TN `"SIPANDA-Backup-Harian`" >nul 2>&1"
 
     $artisan = "$AppDir\artisan"
 
@@ -62,10 +62,10 @@ function Uninstall-ScheduledTasks {
     }
 
     Write-SipandaLog -Message "Menghapus tugas terjadwal SIPANDA dan SPION..." -Level "INFO"
-    & schtasks.exe /Delete /F /TN "SIPANDA-Scheduler" 2>&1 | Out-Null
-    & schtasks.exe /Delete /F /TN "SIPANDA-Backup-Harian" 2>&1 | Out-Null
-    & schtasks.exe /Delete /F /TN "SPION-Scheduler" 2>&1 | Out-Null
-    & schtasks.exe /Delete /F /TN "SPION-Backup-Harian" 2>&1 | Out-Null
+    cmd.exe /c "schtasks.exe /Delete /F /TN `"SIPANDA-Scheduler`" >nul 2>&1"
+    cmd.exe /c "schtasks.exe /Delete /F /TN `"SIPANDA-Backup-Harian`" >nul 2>&1"
+    cmd.exe /c "schtasks.exe /Delete /F /TN `"SPION-Scheduler`" >nul 2>&1"
+    cmd.exe /c "schtasks.exe /Delete /F /TN `"SPION-Backup-Harian`" >nul 2>&1"
     Write-SipandaLog -Message "Seluruh tugas terjadwal SIPANDA berhasil dicopot." -Level "SUCCESS"
 }
 

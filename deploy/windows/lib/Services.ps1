@@ -116,7 +116,7 @@ function Install-ApacheService {
 
     # Konfigurasi akun layanan ke NT AUTHORITY\LocalService (Least Privilege)
     Write-SipandaLog -Message "Mengonfigurasi layanan berjalan dengan akun 'NT AUTHORITY\LocalService'..." -Level "INFO"
-    & sc.exe config $ServiceName obj= "NT AUTHORITY\LocalService" password= "" start= auto
+    & sc.exe config $ServiceName obj= "NT AUTHORITY\LocalService" start= auto
     & sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/5000/restart/10000
 
     # Jalankan layanan
