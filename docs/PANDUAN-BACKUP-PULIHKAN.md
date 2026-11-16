@@ -23,7 +23,7 @@ SIPANDA menggunakan pendekatan **Arsip ZIP Mandiri** (*Self-Contained Portable A
 
 Aplikasi SIPANDA telah dilengkapi dengan tugas terjadwal Windows (*Windows Task Scheduler*) yang berjalan di latar belakang menggunakan hak akses akun `NT AUTHORITY\SYSTEM`:
 
-* **Jadwal Eksekusi:** Setiap hari pukul **02:00 WIB**.
+* **Jadwal Eksekusi:** Setiap hari pukul **02:00 WITA**.
 * **Perintah:** `php artisan sipanda:backup`
 * **Kebijakan Retensi Otomatis:** Sistem secara otomatis membersihkan berkas cadangan lama yang berusia lebih dari **30 hari** (*rotasi otomatis*) agar ruang hard disk server tidak penuh. Parameter jumlah hari retensi ini dapat disesuaikan melalui menu **Pengaturan Instansi** (`/system/settings`).
 * **Verifikasi Otomatis:** Setiap kali arsip ZIP selesai dibuat, sistem memeriksa integritas arsip untuk memastikan berkas tidak korup. Riwayat pencadangan otomatis tercatat pada modul **Status Sistem (M10)** dan log sistem.

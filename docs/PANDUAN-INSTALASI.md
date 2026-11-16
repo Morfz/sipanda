@@ -105,7 +105,7 @@ Jalankan berkas `SIPANDA-Setup-v1.0.0.exe` dengan cara **Klik Kanan → Run as a
   2. Mengonfigurasi berkas lingkungan `.env` dan membangkitkan `APP_KEY` unik.
   3. Menjalankan migrasi skema tabel basis data SQLite (mode WAL).
   4. Mendaftarkan dan mengaktifkan Windows Service **SIPANDA-Web** (berjalan otomatis di latar belakang saat komputer hidup).
-  5. Mendaftarkan **Task Scheduler** untuk auto-run scheduler per menit dan backup otomatis harian tiap pukul 02:00 WIB.
+  5. Mendaftarkan **Task Scheduler** untuk auto-run scheduler per menit dan backup otomatis harian tiap pukul 02:00 WITA.
   6. Menambahkan aturan izin masuk pada **Windows Firewall** untuk port HTTP yang dipilih.
   7. Membuat berkas `ALAMAT-SIPANDA.txt` serta 4 pintasan mandiri di Desktop komputer.
 * Centang opsi *"Buka SIPANDA di Peramban Web Sekarang"* dan klik **Selesai**.
