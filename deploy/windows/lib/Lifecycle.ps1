@@ -66,6 +66,7 @@ function Install-SipandaApp {
 
     # 4. Konfigurasi Lingkungan
     Configure-LaravelEnv -AppDir $AppDir -DataDir $DataDir -Port $Port -InstitutionName $InstitutionName
+    Ensure-PhpBinaries -AppDir $AppDir
     Ensure-ApacheBinaries -AppDir $AppDir
     Configure-ApacheHttpd -AppDir $AppDir -DataDir $DataDir -Port $Port -DryRun:$DryRun
     Configure-PhpIni -AppDir $AppDir -DataDir $DataDir -DryRun:$DryRun

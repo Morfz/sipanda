@@ -10,6 +10,38 @@
 $libDir = $PSScriptRoot
 . "$libDir\Common.ps1"
 
+function Ensure-PhpBinaries {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory = $true)]
+        [string]$AppDir
+    )
+
+    $phpDestDir = "$AppDir\php"
+    if (!(Test-Path "$phpDestDir\php.exe") -or !(Test-Path "$phpDestDir\php8ts.dll") -or !(Test-Path "$phpDestDir\php8apache2_4.dll")) {
+        $phpSourceDir = $null
+        $phpCmd = Get-Command php -ErrorAction SilentlyContinue
+        if ($phpCmd -and (Test-Path $phpCmd.Source)) {
+            $phpSourceDir = Split-Path -Parent $phpCmd.Source
+        }
+        if (!$phpSourceDir -or !(Test-Path "$phpSourceDir\php.exe")) {
+            $wingetDir = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\PHP.PHP.8.3_Microsoft.Winget.Source_8wekyb3d8bbwe"
+            if (Test-Path "$wingetDir\php.exe") {
+                $phpSourceDir = $wingetDir
+            } elseif (Test-Path "C:\php\php.exe") {
+                $phpSourceDir = "C:\php"
+            } elseif (Test-Path "C:\SIPANDA\php\php.exe") {
+                $phpSourceDir = "C:\SIPANDA\php"
+            }
+        }
+        if ($phpSourceDir -and (Test-Path $phpSourceDir)) {
+            Write-SipandaLog -Message "Menyiapkan biner runtime PHP dari $phpSourceDir..." -Level "INFO"
+            if (!(Test-Path $phpDestDir)) { New-Item -ItemType Directory -Path $phpDestDir -Force | Out-Null }
+            Copy-Item -Path "$phpSourceDir\*" -Destination $phpDestDir -Recurse -Force
+        }
+    }
+}
+
 function Ensure-ApacheBinaries {
     [CmdletBinding()]
     param (
@@ -49,6 +81,7 @@ function Install-ApacheService {
         return
     }
 
+    Ensure-PhpBinaries -AppDir $AppDir
     Ensure-ApacheBinaries -AppDir $AppDir
 
     $httpdExe = "$AppDir\apache\bin\httpd.exe"
@@ -64,22 +97,27 @@ function Install-ApacheService {
         $svc = Get-Service -Name $svcName -ErrorAction SilentlyContinue
         if ($svc) {
             Write-SipandaLog -Message "Mencopot layanan Apache lama '$svcName'..." -Level "INFO"
-            try {
-                & $httpdExe -k uninstall -n $svcName >$null 2>&1
-            } catch {}
-            & sc.exe delete $svcName >$null 2>&1
+            cmd.exe /c "`"$httpdExe`" -k uninstall -n $svcName >nul 2>&1"
+            cmd.exe /c "sc.exe delete $svcName >nul 2>&1"
         }
     }
 
-    # Pasang layanan baru
+    # Pasang layanan baru via cmd.exe untuk mengisolasi penulisan banner STDERR Apache dari pipeline PowerShell
     Write-SipandaLog -Message "Memasang layanan Apache via httpd.exe..." -Level "INFO"
     $httpdConf = "$AppDir\apache\conf\httpd.conf"
-    & $httpdExe -k install -n $ServiceName -f "$httpdConf" >$null 2>&1
+    cmd.exe /c "`"$httpdExe`" -k install -n $ServiceName -f `"$httpdConf`" >nul 2>&1"
+
+    $svc = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
+    if (!$svc) {
+        # Ambil pesan diagnosa Apache jika pendaftaran gagal
+        $diag = & $httpdExe -t -f "$httpdConf" 2>&1
+        throw "Gagal mendaftarkan Windows Service '$ServiceName'. Diagnosa Apache:`n$diag"
+    }
 
     # Konfigurasi akun layanan ke NT AUTHORITY\LocalService (Least Privilege)
     Write-SipandaLog -Message "Mengonfigurasi layanan berjalan dengan akun 'NT AUTHORITY\LocalService'..." -Level "INFO"
-    & sc.exe config $ServiceName obj= "NT AUTHORITY\LocalService" password= "" start= auto >$null 2>&1
-    & sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/5000/restart/10000 >$null 2>&1
+    & sc.exe config $ServiceName obj= "NT AUTHORITY\LocalService" password= "" start= auto
+    & sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/5000/restart/10000
 
     # Jalankan layanan
     Start-ApacheService -ServiceName $ServiceName
