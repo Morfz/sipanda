@@ -29,6 +29,7 @@
 *.tar.gz
 !database/templates/*.xlsx
 !tests/Fixtures/**
+!deploy/windows/vendor/*.zip
 
 # Storage & Logs
 /storage/*.key
@@ -48,7 +49,8 @@
 # Builds & Installers
 /deploy/windows/Output/
 /deploy/windows/bundle/
-/deploy/windows/vendor/
+/deploy/windows/vendor/*
+!/deploy/windows/vendor/httpd-*.zip
 /deploy/windows/*.exe
 *.exe
 /php/

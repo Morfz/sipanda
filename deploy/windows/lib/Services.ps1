@@ -26,6 +26,22 @@ function Install-ApacheService {
 
     $httpdExe = "$AppDir\apache\bin\httpd.exe"
     if (!(Test-Path $httpdExe)) {
+        # Cek apakah arsip zip Apache tersedia di deploy\windows\vendor
+        $zipCandidate = Get-ChildItem -Path "$AppDir\deploy\windows\vendor" -Filter "httpd-*.zip" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($zipCandidate -and (Test-Path $zipCandidate.FullName)) {
+            Write-SipandaLog -Message "Mengekstrak biner Apache dari $($zipCandidate.Name)..." -Level "INFO"
+            $tempExtract = "$AppDir\apache_temp_extract"
+            if (Test-Path $tempExtract) { Remove-Item -Path $tempExtract -Recurse -Force -ErrorAction SilentlyContinue }
+            Expand-Archive -Path $zipCandidate.FullName -DestinationPath $tempExtract -Force
+            if (Test-Path "$tempExtract\Apache24") {
+                if (!(Test-Path "$AppDir\apache")) { New-Item -ItemType Directory -Path "$AppDir\apache" -Force | Out-Null }
+                Copy-Item -Path "$tempExtract\Apache24\*" -Destination "$AppDir\apache" -Recurse -Force
+            }
+            Remove-Item -Path $tempExtract -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    if (!(Test-Path $httpdExe)) {
         throw "Biner Apache httpd.exe tidak ditemukan di: $httpdExe"
     }
 
