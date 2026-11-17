@@ -61,6 +61,7 @@
 *.mov
 *.mp4
 *.pdf
+!docs/BUKU-PANDUAN-LENGKAP-SIPANDA.pdf
 !docs/*.md
 
 # IDE & OS Files
