@@ -53,6 +53,8 @@ $logFile = "$DataDir\logs\pasang.log"
 try {
     if (-not $DryRun) {
         Assert-IsAdmin
+        # Buka blokir tanda unduhan Windows (Mark of the Web / Zone.Identifier) agar tidak diblokir Smart App Control
+        Get-ChildItem -Path $AppDir -Recurse -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
     }
 
     Write-Host "================================================================================" -ForegroundColor Cyan

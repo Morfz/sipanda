@@ -130,6 +130,9 @@ function Create-SipandaShortcuts {
         $scTunnel.Save()
     }
 
+    # Buka blokir seluruh pintasan desktop yang baru dibuat agar tidak dicekal Smart App Control
+    Get-ChildItem -Path $DesktopPath -Filter "*SIPANDA*" -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
+
     Write-SipandaLog -Message "Seluruh pintasan desktop SIPANDA berhasil disiapkan." -Level "SUCCESS"
 }
 
