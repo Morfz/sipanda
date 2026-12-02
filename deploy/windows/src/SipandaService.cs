@@ -9,7 +9,7 @@ namespace Sipanda.WindowsService
     public class SipandaService : ServiceBase
     {
         public const string ServiceNameString = "SIPANDA-Web";
-        public const string DisplayNameString = "SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin";
+        public const string DisplayNameString = "SIPANDA — Lapas Kelas II Banjarmasin";
         private Process _workerProcess;
         private Thread _monitorThread;
         private bool _isStopping = false;

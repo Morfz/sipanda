@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "sipanda/sipanda",
     "type": "project",
-    "description": "SIPANDA - Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
+    "description": "SIPANDA - Lapas Kelas II Banjarmasin",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {

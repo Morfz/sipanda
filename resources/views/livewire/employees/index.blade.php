@@ -305,7 +305,7 @@
                                     <h3 class="text-lg font-bold text-slate-900" id="modal-title">
                                         {{ $employeeId ? 'Ubah Data Pegawai' : 'Tambah Pegawai Baru' }}
                                     </h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">Lengkapi identitas resmi pegawai Lapas Narkotika Banjarmasin</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Lengkapi identitas resmi pegawai {{ \App\Models\Setting::institutionName() }}</p>
                                 </div>
                                 <button type="button" 
                                         wire:click="$set('showFormModal', false)" 

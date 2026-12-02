@@ -127,7 +127,7 @@ class Setting extends Model
      */
     public static function institutionName(): string
     {
-        return (string) static::get('institution_name', config('sipanda.institution_name', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin'));
+        return (string) static::get('institution_name', config('sipanda.institution_name', 'Lapas Kelas II Banjarmasin'));
     }
 
     /**
@@ -135,7 +135,7 @@ class Setting extends Model
      */
     public static function institutionShortName(): string
     {
-        return (string) static::get('institution_short_name', config('sipanda.institution_short_name', 'Lapas Narkotika Banjarmasin'));
+        return (string) static::get('institution_short_name', config('sipanda.institution_short_name', 'Lapas Kelas II Banjarmasin'));
     }
 
     /**
@@ -167,7 +167,7 @@ class Setting extends Model
      */
     public static function institutionEmail(): string
     {
-        return (string) static::get('institution_email', config('sipanda.institution_email', 'lapasnarkotika.banjarmasin@kemenkumham.go.id'));
+        return (string) static::get('institution_email', config('sipanda.institution_email', 'lapas.banjarmasin@kemenkumham.go.id'));
     }
 
     /**

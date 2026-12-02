@@ -33,7 +33,7 @@ class MigratePhotosCommand extends Command
 
         $this->info('================================================================================');
         $this->info('      MIGRASI BERKAS FOTO PEGAWAI KE PENYIMPANAN PRIVATE SIPANDA                ');
-        $this->info('         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                     ');
+        $this->info('         Lapas Kelas II Banjarmasin                                                 ');
         $this->info('================================================================================');
 
         if ($isDryRun) {

@@ -19,7 +19,7 @@
                     Selamat Datang, {{ Auth::user()->name }}!
                 </h2>
                 <p class="text-xs sm:text-sm text-indigo-100 max-w-2xl leading-relaxed">
-                    Anda masuk sebagai <strong class="text-white">{{ Auth::user()->roles->first()?->name ? \App\Enums\UserRole::tryFrom(Auth::user()->roles->first()->name)?->label() ?? Auth::user()->roles->first()->name : 'Pengguna' }}</strong> di Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin.
+                    Anda masuk sebagai <strong class="text-white">{{ Auth::user()->roles->first()?->name ? \App\Enums\UserRole::tryFrom(Auth::user()->roles->first()->name)?->label() ?? Auth::user()->roles->first()->name : 'Pengguna' }}</strong> di {{ \App\Models\Setting::institutionName() }}.
                 </p>
             </div>
 

@@ -95,7 +95,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h3 class="text-base font-bold text-slate-900">Pusat Diagnosa & Pemeliharaan Mandiri</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Pemantauan visual untuk pengelola sistem Lapas Narkotika Kelas IIA Banjarmasin</p>
+            <p class="text-xs text-slate-500 mt-0.5">Pemantauan visual untuk pengelola sistem {{ \App\Models\Setting::institutionName() }}</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">

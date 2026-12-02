@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div>
             <h1 class="text-xl font-bold text-slate-900 tracking-tight">{{ $title ?? 'Modul SIPANDA' }}</h1>
-            <p class="text-xs text-slate-500 mt-0.5">{{ $subtitle ?? 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin' }}</p>
+            <p class="text-xs text-slate-500 mt-0.5">{{ $subtitle ?? \App\Models\Setting::institutionName() }}</p>
         </div>
     </x-slot>
 

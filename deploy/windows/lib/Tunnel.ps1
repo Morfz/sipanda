@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     SIPANDA - Peluncur Cloudflare Tunnel (Bagikan Link Online)
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+    Lapas Kelas II Banjarmasin
 .DESCRIPTION
     Menghubungkan aplikasi lokal SIPANDA ke jaringan Cloudflare Tunnel
     sehingga Pos P2U dan Ka. KPLP dapat mengakses aplikasi lewat peramban
@@ -19,7 +19,7 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..\..\")
 Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "            SIPANDA - PELUNCUR CLOUDFLARE TUNNEL (LINK ONLINE)                 " -ForegroundColor Cyan
-Write-Host "          Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                   " -ForegroundColor Cyan
+Write-Host "                     Lapas Kelas II Banjarmasin                                  " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -132,7 +132,7 @@ try {
 $fileContent = @"
 ===============================================================================
                      LINK AKSES ONLINE APLIKASI SIPANDA
-             Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+                         Lapas Kelas II Banjarmasin
 ===============================================================================
 Waktu Dibuat : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
 Status Link  : AKTIF (via Cloudflare Tunnel Resmi)
@@ -210,7 +210,7 @@ Write-Host "--------------------------------------------------------------------
 
 # 6. Opsi Pengiriman Tautan & QR Code ke WhatsApp
 $qrImageUrl = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=$([System.Uri]::EscapeDataString($publicUrl))"
-$waMessage = "🌐 *LINK AKSES ONLINE SIPANDA*`n🏛️ *Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin*`n`nBerikut tautan resmi akses online SIPANDA (via Cloudflare Tunnel):`n`n📍 *Layar Scan Barcode Pos P2U:*`n$scanUrl`n`n📊 *Dashboard & Validasi Ka. KPLP / Admin:*`n$publicUrl`n`n📱 *QR Code Akses Cepat:*`n$qrImageUrl`n`n🕒 Diterbitkan: $(Get-Date -Format 'dd/MM/yyyy HH:mm:ss') WITA`n_Jaga kerahasiaan tautan ini hanya untuk petugas kedinasan._"
+$waMessage = "🌐 *LINK AKSES ONLINE SIPANDA*`n🏛️ *Lapas Kelas II Banjarmasin*`n`nBerikut tautan resmi akses online SIPANDA (via Cloudflare Tunnel):`n`n📍 *Layar Scan Barcode Pos P2U:*`n$scanUrl`n`n📊 *Dashboard & Validasi Ka. KPLP / Admin:*`n$publicUrl`n`n📱 *QR Code Akses Cepat:*`n$qrImageUrl`n`n🕒 Diterbitkan: $(Get-Date -Format 'dd/MM/yyyy HH:mm:ss') WITA`n_Jaga kerahasiaan tautan ini hanya untuk petugas kedinasan._"
 $encodedWa = [System.Uri]::EscapeDataString($waMessage)
 $waWebShareUrl = "https://api.whatsapp.com/send?text=$encodedWa"
 

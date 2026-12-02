@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Schedule;
 /*
 |--------------------------------------------------------------------------
 | Console Routes & Task Scheduler SIPANDA
-| Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+| Lapas Kelas II Banjarmasin
 |--------------------------------------------------------------------------
 */
 

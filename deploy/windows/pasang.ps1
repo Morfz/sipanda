@@ -13,7 +13,7 @@ param (
     [string]$AppDir = "",
     [string]$DataDir = "C:\SIPANDA-Data",
     [int]$Port = 0,
-    [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
+    [string]$InstitutionName = "Lapas Kelas II Banjarmasin",
     [string]$AdminPassword = "",
     [switch]$IsUpgrade,
     [switch]$DryRun
@@ -59,7 +59,7 @@ try {
 
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host "             PEMASANGAN SISTEM SIPANDA (JALUR B / SKRIP MANDIRI)               " -ForegroundColor Yellow
-    Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                    " -ForegroundColor Cyan
+    Write-Host "                     Lapas Kelas II Banjarmasin                                  " -ForegroundColor Cyan
     Write-Host "================================================================================" -ForegroundColor Cyan
     Write-Host "Direktori Aplikasi : $AppDir"
     Write-Host "Direktori Data     : $DataDir"

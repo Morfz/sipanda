@@ -11,7 +11,7 @@
                 </span>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                Dashboard Monitoring &bull; Pengawasan lalu lintas handphone pegawai secara real-time di Pos Pintu Utama (P2U) Lapas Narkotika Banjarmasin.
+                Dashboard Monitoring &bull; Pengawasan lalu lintas handphone pegawai secara real-time di Pos Pintu Utama (P2U) {{ \App\Models\Setting::institutionName() }}.
             </p>
         </div>
 

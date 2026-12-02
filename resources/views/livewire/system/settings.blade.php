@@ -68,7 +68,7 @@
                                     {{ !empty($institution_regional_office) ? $institution_regional_office : 'KANTOR WILAYAH KALIMANTAN SELATAN' }}
                                 </h3>
                                 <h1 class="text-sm font-black text-slate-950 tracking-wider uppercase mt-0.5">
-                                    {{ !empty($institution_name) ? $institution_name : 'LEMBAGA PEMASYARAKATAN NARKOTIKA KELAS IIA BANJARMASIN' }}
+                                    {{ !empty($institution_name) ? $institution_name : 'LAPAS KELAS II BANJARMASIN' }}
                                 </h1>
                                 <p class="text-[10px] text-slate-600 mt-1">
                                     {{ !empty($institution_address) ? $institution_address : 'Alamat kantor instansi' }}
@@ -170,7 +170,7 @@
                     </label>
                     <input type="text" 
                            wire:model.live.debounce.300ms="institution_name" 
-                           placeholder="Contoh: Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin"
+                           placeholder="Contoh: Lapas Kelas II Banjarmasin"
                            class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-bold">
                     @error('institution_name') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                 </div>
@@ -182,7 +182,7 @@
                     </label>
                     <input type="text" 
                            wire:model.live.debounce.300ms="institution_short_name" 
-                           placeholder="Contoh: Lapas Narkotika Banjarmasin"
+                           placeholder="Contoh: Lapas Kelas II Banjarmasin"
                            class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-medium">
                     @error('institution_short_name') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                     <p class="text-[11px] text-slate-400 mt-1">Ditampilkan pada judul bilah navigasi kiri (sidebar) dan header aplikasi.</p>
@@ -232,7 +232,7 @@
                     </label>
                     <input type="email" 
                            wire:model.live.debounce.300ms="institution_email" 
-                           placeholder="Contoh: lapasnarkotika.banjarmasin@kemenkumham.go.id"
+                           placeholder="Contoh: lapas.banjarmasin@kemenkumham.go.id"
                            class="w-full text-xs rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-mono">
                     @error('institution_email') <span class="text-[11px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                 </div>

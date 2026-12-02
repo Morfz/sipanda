@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 echo ===============================================================================
 echo            SIPANDA - PELUNCUR LINK ONLINE (CLOUDFLARE TUNNEL)
-echo          Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+echo          Lapas Kelas II Banjarmasin
 echo ===============================================================================
 echo.
 echo Menghubungkan aplikasi SIPANDA ke Cloudflare Tunnel...

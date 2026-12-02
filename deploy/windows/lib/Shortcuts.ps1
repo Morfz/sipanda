@@ -34,7 +34,7 @@ function Create-AlamatInfoFile {
     $infoContent = @"
 ===============================================================================
                 ALAMAT AKSES APLIKASI SIPANDA (LAN POS JAGA)                   
-              Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin               
+                         Lapas Kelas II Banjarmasin                         
 ===============================================================================
 
 Alamat untuk PC ini (Server)   : $urlLocal

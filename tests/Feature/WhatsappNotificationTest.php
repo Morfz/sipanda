@@ -240,7 +240,7 @@ test('whatsapp service memformat pesan rekapitulasi dengan benar dan menghasilka
     $service = new WhatsappService();
     $reportData = [
         'institution' => [
-            'name' => 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin',
+            'name' => 'Lapas Kelas II Banjarmasin',
             'post_name' => 'Pos Pintu Utama (P2U)',
         ],
         'type_name' => 'Laporan Harian',
@@ -260,7 +260,7 @@ test('whatsapp service memformat pesan rekapitulasi dengan benar dan menghasilka
     $message = $service->formatRecapMessage($reportData);
 
     expect($message)->toContain('REKAPITULASI PENGAWASAN HP (SIPANDA)')
-        ->and($message)->toContain('Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin')
+        ->and($message)->toContain('Lapas Kelas II Banjarmasin')
         ->and($message)->toContain('Total Scan : *15*')
         ->and($message)->toContain('Total Masuk (IN) : *10*')
         ->and($message)->toContain('Total Keluar (OUT) : *5*')

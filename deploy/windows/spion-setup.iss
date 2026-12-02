@@ -5,9 +5,9 @@
 ; ===============================================================================
 
 #define MyAppName "SIPANDA"
-#define MyAppFullName "SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin"
+#define MyAppFullName "SIPANDA — Lapas Kelas II Banjarmasin"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "Lapas Narkotika Kelas IIA Banjarmasin"
+#define MyAppPublisher "Lapas Kelas II Banjarmasin"
 #define MyAppURL "https://lapasbanjarmasin.kemenkumham.go.id"
 
 [Setup]
@@ -42,7 +42,7 @@ Name: "indonesian"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
 indonesian.WelcomeLabel1=Selamat Datang di Pemasang SIPANDA
-indonesian.WelcomeLabel2=Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin.%n%nPemasang ini akan menyiapkan aplikasi web lokal SIPANDA, web server Apache 2.4, modul PHP 8.3 ZTS, basis data SQLite (mode WAL), Task Scheduler, dan layanan Windows Service secara otomatis dan offline.
+indonesian.WelcomeLabel2=Lapas Kelas II Banjarmasin.%n%nPemasang ini akan menyiapkan aplikasi web lokal SIPANDA, web server Apache 2.4, modul PHP 8.3 ZTS, basis data SQLite (mode WAL), Task Scheduler, dan layanan Windows Service secara otomatis dan offline.
 indonesian.ButtonNext=&Lanjut >
 indonesian.ButtonBack=< &Kembali
 indonesian.ButtonInstall=&Pasang
@@ -313,7 +313,7 @@ begin
     'Informasi ini digunakan untuk menginisialisasi sistem pengawasan handphone.');
 
   ConfigPage.Add('Nama Satuan Kerja / Lapas:', False);
-  ConfigPage.Values[0] := 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin';
+  ConfigPage.Values[0] := 'Lapas Kelas II Banjarmasin';
 
   ConfigPage.Add('Kata Sandi Super Administrator (admin@sipanda.local):', True);
   ConfigPage.Values[1] := '';

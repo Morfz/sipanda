@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Cetak Massal Stiker QR SIPANDA - Lapas Banjarmasin</title>
+    <title>Cetak Massal Stiker QR SIPANDA - {{ \App\Models\Setting::institutionShortName() }}</title>
     <style>
         @page {
             size: a4 portrait;

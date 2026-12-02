@@ -11,7 +11,7 @@ use Illuminate\Database\Seeder;
 class PhoneSeeder extends Seeder
 {
     /**
-     * Jalankan seeder handphone pegawai dummy Lapas Banjarmasin.
+     * Jalankan seeder handphone pegawai dummy Lapas Kelas II Banjarmasin.
      */
     public function run(): void
     {

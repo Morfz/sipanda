@@ -16,7 +16,7 @@ param (
     [string]$AppDir = "C:\SIPANDA",
     [string]$DataDir = "C:\SIPANDA-Data",
     [int]$Port = 80,
-    [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
+    [string]$InstitutionName = "Lapas Kelas II Banjarmasin",
     [string]$PasswordFile = "",
     [int]$IsUpgrade = 0,
     [int]$KeepData = 1,

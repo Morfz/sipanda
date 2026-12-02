@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Route;
 /*
 |--------------------------------------------------------------------------
 | Web Routes SIPANDA
-| Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+| Lapas Kelas II Banjarmasin
 |--------------------------------------------------------------------------
 */
 

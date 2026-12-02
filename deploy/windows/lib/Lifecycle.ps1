@@ -25,7 +25,7 @@ function Install-SipandaApp {
         [string]$AppDir = (Get-DefaultAppDir),
         [string]$DataDir = (Get-DefaultDataDir),
         [int]$Port = 0,
-        [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
+        [string]$InstitutionName = "Lapas Kelas II Banjarmasin",
         [string]$AdminPassword = "",
         [string]$PasswordFile = "",
         [switch]$IsUpgrade,

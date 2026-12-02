@@ -169,7 +169,7 @@ function Configure-LaravelEnv {
         [Parameter(Mandatory = $true)]
         [string]$DataDir,
         [int]$Port = 80,
-        [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin"
+        [string]$InstitutionName = "Lapas Kelas II Banjarmasin"
     )
 
     $envFile = "$AppDir\.env"

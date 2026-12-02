@@ -4,7 +4,7 @@ return [
     /*
     |--------------------------------------------------------------------------
     | Konfigurasi Inti Aplikasi SIPANDA
-    | Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+    | Lapas Kelas II Banjarmasin
     |--------------------------------------------------------------------------
     |
     | Berkas konfigurasi terpusat untuk aplikasi SIPANDA (sebelumnya SPION).
@@ -21,9 +21,9 @@ return [
 
     'institution_regional_office' => env('SIPANDA_INSTITUTION_REGIONAL_OFFICE', 'KANTOR WILAYAH KALIMANTAN SELATAN'),
 
-    'institution_name' => env('SIPANDA_INSTITUTION_NAME', env('SPION_INSTITUTION_NAME', 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin')),
+    'institution_name' => env('SIPANDA_INSTITUTION_NAME', env('SPION_INSTITUTION_NAME', 'Lapas Kelas II Banjarmasin')),
 
-    'institution_short_name' => env('SIPANDA_INSTITUTION_SHORT_NAME', 'Lapas Narkotika Banjarmasin'),
+    'institution_short_name' => env('SIPANDA_INSTITUTION_SHORT_NAME', 'Lapas Kelas II Banjarmasin'),
 
     'institution_city' => env('SIPANDA_INSTITUTION_CITY', 'Banjarmasin'),
 
@@ -31,7 +31,7 @@ return [
 
     'institution_phone' => env('SIPANDA_INSTITUTION_PHONE', '(0231) 203875'),
 
-    'institution_email' => env('SIPANDA_INSTITUTION_EMAIL', 'lapasnarkotika.banjarmasin@kemenkumham.go.id'),
+    'institution_email' => env('SIPANDA_INSTITUTION_EMAIL', 'lapas.banjarmasin@kemenkumham.go.id'),
 
     'institution_website' => env('SIPANDA_INSTITUTION_WEBSITE', 'lapasbanjarmasin.kemenkumham.go.id'),
 

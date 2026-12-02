@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SIPANDA — Lapas Narkotika Kelas IIA Banjarmasin</title>
+    <title>SIPANDA — Lapas Kelas II Banjarmasin</title>
 
     <!-- Offline System Fonts & Vite Assets -->
     <style>
@@ -24,7 +24,7 @@
                 </div>
                 <div>
                     <h1 class="text-lg font-bold text-slate-900 leading-tight tracking-tight">SIPANDA</h1>
-                    <p class="text-xs text-slate-500 font-medium">Lapas Narkotika Kelas IIA Banjarmasin</p>
+                    <p class="text-xs text-slate-500 font-medium">Lapas Kelas II Banjarmasin</p>
                 </div>
             </div>
 
@@ -59,7 +59,7 @@
                 </h2>
 
                 <p class="text-base sm:text-lg text-slate-600 leading-relaxed">
-                    Aplikasi pengawasan handphone pegawai di Pos Pintu Utama (P2U) Lapas Narkotika Kelas IIA Banjarmasin. Memastikan kepatuhan pembatasan perangkat komunikasi pribadi sesuai Nota Dinas Kalapas dan Program Akselerasi Kementerian Imigrasi & Pemasyarakatan.
+                    Aplikasi pengawasan handphone pegawai di Pos Pintu Utama (P2U) Lapas Kelas II Banjarmasin. Memastikan kepatuhan pembatasan perangkat komunikasi pribadi sesuai Nota Dinas Kalapas dan Program Akselerasi Kementerian Imigrasi & Pemasyarakatan.
                 </p>
 
                 <div class="pt-4 flex flex-wrap gap-4 items-center">
@@ -118,7 +118,7 @@
     <!-- Footer -->
     <footer class="border-t border-slate-200 bg-white py-6">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 space-y-1">
-            <p class="font-semibold text-slate-700">SIPANDA &copy; {{ date('Y') }} Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin</p>
+            <p class="font-semibold text-slate-700">SIPANDA &copy; {{ date('Y') }} Lapas Kelas II Banjarmasin</p>
             <p>Kementerian Imigrasi dan Pemasyarakatan Republik Indonesia</p>
         </div>
     </footer>

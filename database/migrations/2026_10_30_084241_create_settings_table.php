@@ -30,7 +30,7 @@ return new class extends Migration
             ],
             [
                 'key' => 'institution_name',
-                'value' => 'Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin',
+                'value' => 'Lapas Kelas II Banjarmasin',
                 'description' => 'Nama resmi instansi pemasyarakatan',
                 'created_at' => now(),
                 'updated_at' => now(),

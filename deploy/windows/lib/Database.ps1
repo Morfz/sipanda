@@ -164,7 +164,7 @@ function Invoke-InitAdmin {
         [string]$AppDir,
         [Parameter(Mandatory = $true)]
         [string]$Password,
-        [string]$InstitutionName = "Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin",
+        [string]$InstitutionName = "Lapas Kelas II Banjarmasin",
         [string]$PhpExe = "$AppDir\php\php.exe",
         [switch]$DryRun
     )

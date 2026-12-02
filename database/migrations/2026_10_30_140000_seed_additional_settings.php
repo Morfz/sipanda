@@ -20,7 +20,7 @@ return new class extends Migration
             ],
             [
                 'key' => 'institution_phone',
-                'value' => 'Telepon: (0231) 830388 | Email: lapas.narkotika.banjarmasin@kemenkumham.go.id',
+                'value' => 'Telepon: (0231) 830388 | Email: lapas.banjarmasin@kemenkumham.go.id',
                 'description' => 'Nomor telepon dan kontak instansi untuk kop surat resmi',
                 'created_at' => now(),
                 'updated_at' => now(),
