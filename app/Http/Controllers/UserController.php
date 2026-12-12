@@ -6,7 +6,6 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -51,7 +50,7 @@ class UserController extends Controller
     {
         Gate::authorize('manage-users');
 
-        return view('users.create', ['roles' => $this->assignableRoles()]);
+        return view('users.create', ['roles' => UserRole::allowedCases()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -97,7 +96,7 @@ class UserController extends Controller
     {
         Gate::authorize('manage-users');
 
-        return view('users.edit', ['user' => $user, 'roles' => $this->assignableRoles()]);
+        return view('users.edit', ['user' => $user, 'roles' => UserRole::allowedCases()]);
     }
 
     public function update(Request $request, User $user): RedirectResponse
@@ -123,7 +122,7 @@ class UserController extends Controller
                 ->whereHas('roles', fn ($q) => $q->whereIn('name', UserRole::adminRoles()))
                 ->count();
 
-            if ($activeAdminCount <= 1) {
+            if ($user->is_active && $activeAdminCount <= 1) {
                 return back()->with('error', 'Tidak dapat menurunkan peran Administrator aktif terakhir dalam sistem.');
             }
         }
@@ -272,11 +271,6 @@ class UserController extends Controller
         ], "Memulihkan akun pengguna yang sebelumnya diarsipkan: {$user->name}");
 
         return back()->with('status', "Akun pengguna {$user->name} berhasil dipulihkan dari arsip.");
-    }
-
-    private function assignableRoles(): Collection
-    {
-        return collect(UserRole::allowedCases());
     }
 
     private function ensureNotReservedByArchived(Request $request, ?int $ignoreId = null): void

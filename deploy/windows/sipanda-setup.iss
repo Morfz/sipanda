@@ -67,7 +67,6 @@ indonesian.ClickFinish=Klik Selesai untuk menutup panduan pemasangan.
 Source: "bundle\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Pustaka PowerShell bersama (Single Source of Truth)
 Source: "lib\*"; DestDir: "{app}\tools\lib"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "lib\*"; DestDir: "{tmp}\lib"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Skrip utilitas mandiri dan klik-ganda
 Source: "hapus.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "hapus.ps1"; DestDir: "{app}"; Flags: ignoreversion
@@ -183,7 +182,7 @@ begin
 
   if not Result then
   begin
-    if FileExists(ExpandConstant('{autopf}\SIPANDA\artisan')) or FileExists(ExpandConstant('{autopf}\SPION\artisan')) or
+    if FileExists('C:\SIPANDA\artisan') or FileExists(ExpandConstant('{autopf}\SIPANDA\artisan')) or FileExists(ExpandConstant('{autopf}\SPION\artisan')) or
        FileExists('C:\SIPANDA-Data\database\database.sqlite') or FileExists('C:\SPION-Data\database\database.sqlite') then
       Result := True;
   end;
@@ -244,6 +243,8 @@ begin
         ExistingDataDirFile := AddBackslash(ExistingDataDirStr) + 'datadir.txt';
     end;
     if ExistingDataDirFile = '' then
+      ExistingDataDirFile := 'C:\SIPANDA\datadir.txt';
+    if not FileExists(ExistingDataDirFile) then
       ExistingDataDirFile := ExpandConstant('{autopf}\SIPANDA\datadir.txt');
     if not FileExists(ExistingDataDirFile) then
       ExistingDataDirFile := ExpandConstant('{autopf}\SPION\datadir.txt');
@@ -270,6 +271,8 @@ begin
         ExistingPortFile := AddBackslash(ExistingPortStr) + 'port.txt';
     end;
     if ExistingPortFile = '' then
+      ExistingPortFile := 'C:\SIPANDA\port.txt';
+    if not FileExists(ExistingPortFile) then
       ExistingPortFile := ExpandConstant('{autopf}\SIPANDA\port.txt');
     if not FileExists(ExistingPortFile) then
       ExistingPortFile := ExpandConstant('{autopf}\SPION\port.txt');
@@ -317,7 +320,7 @@ begin
            'Alamat Komputer Utama (Admin)  : http://localhost%s' + #13#10#13#10 +
            '%s' + #13#10#13#10 +
            'Untuk akses komputer Pos Jaga P2U dan Kasubsi Keamanan yang berbeda jaringan/Wi-Fi:' + #13#10 +
-           'Jalankan pintasan "Bagikan Link Online SIPANDA" (Cloudflare Tunnel) setelah instalasi selesai.' + #13#10 +
+           'Buka aplikasi "Panel Kontrol SIPANDA" di Start Menu lalu aktifkan "Link Online Antar-Jaringan".' + #13#10 +
            '(Jika kebetulan masih 1 jaringan LAN/Wi-Fi yang sama: http://%s%s)', [
            DetectedPort, PortSuffix, PortStatusText, DetectedIP, PortSuffix]
     ));
@@ -359,9 +362,6 @@ begin
 
   DataDirPage.Add('Folder Data Utama:');
   DataDirPage.Values[0] := SelectedDataDir;
-
-  DataDirPage.Add('Folder Cadangan Kedua (Opsional / Drive Eksternal):');
-  DataDirPage.Values[1] := 'D:\SIPANDA-Backup';
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -455,7 +455,7 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
-  AppDir, ScriptPath, HelperParams, InitPassFile: String;
+  AppDir, ScriptPath, HelperParams, InitPassFile, SafeInstName: String;
   UpgradeFlag: Integer;
 begin
   AppDir := ExpandConstant('{app}');
@@ -465,7 +465,7 @@ begin
   // ---------------------------------------------------------------------------
   // TAHAP 1: ssInstall (Sebelum Berkas Disalin)
   // Hentikan layanan & proses pengunci file secara langsung sebelum [Files],
-  // lalu jalankan PreInstall via Setup-Helper jika sudah tersedia di {app} atau {tmp}
+  // lalu jalankan PreInstall via Setup-Helper jika sudah tersedia di {app}
   // ---------------------------------------------------------------------------
   if CurStep = ssInstall then
   begin
@@ -473,13 +473,11 @@ begin
       '-NoProfile -ExecutionPolicy Bypass -Command "' +
       'Stop-Service -Name SIPANDA-Web,SPION-Web -Force -ErrorAction SilentlyContinue; ' +
       'Stop-Process -Name httpd,SIPANDA-Panel,cloudflared -Force -ErrorAction SilentlyContinue; ' +
-      'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match ''panel-sipanda\.ps1|services[/\\]whatsapp'' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; ' +
+      'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match ''services[/\\]whatsapp'' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; ' +
       'Start-Sleep -Milliseconds 1500"',
       '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
     ScriptPath := AppDir + '\tools\lib\Setup-Helper.ps1';
-    if not FileExists(ScriptPath) then
-      ScriptPath := ExpandConstant('{tmp}\lib\Setup-Helper.ps1');
     if FileExists(ScriptPath) then
     begin
       HelperParams := Format('-NoProfile -ExecutionPolicy Bypass -File "%s" -Action PreInstall -AppDir "%s" -DataDir "%s" -IsUpgrade %d', [
@@ -503,11 +501,11 @@ begin
     end;
 
     ScriptPath := AppDir + '\tools\lib\Setup-Helper.ps1';
-    if not FileExists(ScriptPath) then
-      ScriptPath := ExpandConstant('{tmp}\lib\Setup-Helper.ps1');
+    SafeInstName := ConfigPage.Values[0];
+    StringChangeEx(SafeInstName, '"', '', True);
 
     HelperParams := Format('-NoProfile -ExecutionPolicy Bypass -File "%s" -Action PostInstall -AppDir "%s" -DataDir "%s" -Port %d -InstitutionName "%s" -PasswordFile "%s" -IsUpgrade %d', [
-      ScriptPath, AppDir, SelectedDataDir, DetectedPort, ConfigPage.Values[0], InitPassFile, UpgradeFlag]);
+      ScriptPath, AppDir, SelectedDataDir, DetectedPort, SafeInstName, InitPassFile, UpgradeFlag]);
 
     Exec('powershell.exe', HelperParams, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 

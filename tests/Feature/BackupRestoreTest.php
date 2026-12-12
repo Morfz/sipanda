@@ -96,3 +96,31 @@ test('restoreBackup menolak arsip ZIP berbahaya (Zip Slip atau berkas .php)', fu
         @unlink($phpZip);
     }
 });
+
+test('createBackup mengabaikan livewire-tmp xlsx sehingga hasil backup dapat di-restore', function () {
+    $tmpDir = storage_path('app/private/livewire-tmp');
+    $xlsxTmp = $tmpDir . DIRECTORY_SEPARATOR . 'import-test.xlsx';
+    $backupPath = null;
+
+    File::ensureDirectoryExists($tmpDir);
+    File::put($xlsxTmp, 'dummy-xlsx-content');
+
+    try {
+        $result = $this->backupService->createBackup('test-skip-livewire-tmp.zip');
+        $backupPath = $result['path'];
+
+        $zip = new \ZipArchive();
+        expect($zip->open($backupPath))->toBeTrue();
+        expect($zip->locateName('private/livewire-tmp/import-test.xlsx'))->toBeFalse();
+        $zip->close();
+
+        // Pastikan restore berjalan sukses tanpa ditolak oleh validator ekstensi
+        $this->backupService->restoreBackup($backupPath);
+        expect(true)->toBeTrue();
+    } finally {
+        File::delete($xlsxTmp);
+        if ($backupPath && File::exists($backupPath)) {
+            File::delete($backupPath);
+        }
+    }
+});

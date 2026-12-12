@@ -548,3 +548,44 @@ test('keamanan T-09: executeManualScan menolak pemindaian manual untuk HP bersta
     expect($phoneRevoked->fresh()->current_location)->toBe('outside');
     expect(PhoneLog::where('phone_id', $phoneRevoked->id)->count())->toBe(0);
 });
+
+test('saveFlag idempoten: memanggil saveFlag dua kali pada log sama tidak menggandakan Violation MANUAL_FLAG', function () {
+    $p2u = User::where('email', 'p2u@spion.local')->first();
+
+    $employee = Employee::create([
+        'nip' => '199105052016011005',
+        'full_name' => 'Rizky Pratama',
+        'position' => 'Petugas Pengamanan',
+        'unit' => 'Kamtib',
+        'is_active' => true,
+    ]);
+
+    $phone = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Xiaomi',
+        'model' => 'Redmi Note 12',
+        'color' => 'Biru',
+        'qr_token' => 'SIPANDA-IDEMPOTENT1',
+        'status' => PhoneStatus::APPROVED,
+        'current_location' => 'outside',
+        'registered_at' => now(),
+    ]);
+
+    $component = Livewire::actingAs($p2u)
+        ->test(\App\Livewire\Scan\Index::class)
+        ->set('scanInput', $phone->qr_token)
+        ->call('submitScan')
+        ->call('openFlagModal')
+        ->set('flagNotes', 'Segel rusak')
+        ->call('saveFlag');
+
+    $log = PhoneLog::where('phone_id', $phone->id)->firstOrFail();
+
+    // Panggil ulang openFlagModal + saveFlag pada log yang sama
+    $component
+        ->call('openFlagModal')
+        ->set('flagNotes', 'Ulang kedua')
+        ->call('saveFlag');
+
+    expect(Violation::where('phone_log_id', $log->id)->where('type', AnomalyType::MANUAL_FLAG->value)->count())->toBe(1);
+});

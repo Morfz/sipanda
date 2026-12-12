@@ -1,4 +1,4 @@
-<div data-qr-prefix="{{ preg_quote(rtrim(\App\Models\Setting::qrPrefix(), '-'), '/') }}" x-data="{
+<div data-qr-prefix="{{ \App\Models\Setting::qrPrefix() }}" x-data="{
     sessionExpired: false,
     httpError: null,
     isSubmitting: false,
@@ -104,8 +104,9 @@
         clearTimeout(this.debounceTimer);
 
         // Picu submit instan jika token cocok format resmi (case-insensitive terhadap Caps Lock)
-        const prefix = (this.$el.dataset.qrPrefix || 'SIPANDA');
-        const officialPattern = new RegExp('^(' + prefix + '|SIPANDA|SPION)-[A-Za-z0-9]{16}$', 'i');
+        const rawPrefix = (this.$el.dataset.qrPrefix || 'SIPANDA-');
+        const escapedPrefix = rawPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const officialPattern = new RegExp('^(' + escapedPrefix + '|SIPANDA-|SPION-)[A-Za-z0-9]{16}$', 'i');
         const trimmed = val.trim();
         if (officialPattern.test(trimmed)) {
             this.triggerSubmit();
@@ -113,7 +114,7 @@
         }
 
         // Fallback untuk scanner USB yang tidak mengirim tombol Enter atau token berformat kustom
-        const fallbackPattern = new RegExp('^(' + prefix + '|SIPANDA|SPION)-[A-Za-z0-9]{6,}$', 'i');
+        const fallbackPattern = new RegExp('^(' + escapedPrefix + '|SIPANDA-|SPION-)[A-Za-z0-9]{6,}$', 'i');
         if (fallbackPattern.test(trimmed)) {
             this.debounceTimer = setTimeout(() => this.triggerSubmit(), 350);
         }

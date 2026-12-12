@@ -179,10 +179,10 @@ Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Cyan
 if ($issuesCount -eq 0) {
     Write-Host "KESIMPULAN: Sistem SIPANDA dalam kondisi SEHAT & NORMAL." -ForegroundColor Green
-    Write-Host "Anda dapat membuka SIPANDA dari pintasan desktop 'Buka SIPANDA'." -ForegroundColor White
+    Write-Host "Anda dapat membuka SIPANDA melalui Panel Kontrol SIPANDA di Start Menu." -ForegroundColor White
 } else {
     Write-Host "KESIMPULAN: Ditemukan $issuesCount catatan/hambatan pada sistem." -ForegroundColor Red
-    Write-Host "Gunakan pintasan desktop 'Kirim Diagnosa' untuk membuat berkas laporan bantuan teknis." -ForegroundColor Yellow
+    Write-Host "Gunakan tombol 'Kirim Diagnosa' di Panel Kontrol SIPANDA untuk membuat berkas laporan bantuan teknis." -ForegroundColor Yellow
 }
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""

@@ -1,11 +1,10 @@
 ﻿<#
 .SYNOPSIS
-    Orkestrator Siklus Hidup Aplikasi SIPANDA (Pasang, Perbarui, Hapus)
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+    Orkestrator Siklus Hidup Aplikasi SIPANDA (Pasang & Hapus)
+    SIPANDA — Lapas Kelas II Banjarmasin
 .DESCRIPTION
-    Menyatukan seluruh modul pustaka lib ke dalam tiga alur utama:
+    Menyatukan seluruh modul pustaka lib ke dalam dua alur utama:
     - Install-SipandaApp (Pemasangan baru / fresh install & upgrade)
-    - Update-SipandaApp (Pembaruan in-place dengan backup & rollback)
     - Uninstall-SipandaApp (Pencopotan aman dengan retensi data)
 #>
 
@@ -92,7 +91,10 @@ function Install-SipandaApp {
             $passToUse = (Get-Content $PasswordFile -Raw).Trim()
         }
         if (![string]::IsNullOrEmpty($passToUse)) {
-            Invoke-InitAdmin -AppDir $AppDir -Password $passToUse -InstitutionName $InstitutionName -DryRun:$DryRun
+            $initOk = Invoke-InitAdmin -AppDir $AppDir -Password $passToUse -InstitutionName $InstitutionName -DryRun:$DryRun
+            if (-not $initOk) {
+                throw "Inisialisasi akun Admin SIPANDA gagal. Periksa log pemasangan."
+            }
         }
     }
 
@@ -121,113 +123,6 @@ function Install-SipandaApp {
     Remove-SipandaShortcuts -DryRun:$DryRun
 
     Write-SipandaLog -Message "PEMASANGAN SIPANDA BERHASIL DISELESAIKAN SECARA LENGKAP!" -Level "SUCCESS" -LogFile $LogFile
-    Write-SipandaLog -Message "================================================================================" -Level "INFO" -LogFile $LogFile
-}
-
-function Update-SipandaApp {
-    [CmdletBinding()]
-    param (
-        [string]$AppDir = (Get-DefaultAppDir),
-        [string]$DataDir = "",
-        [switch]$FromGit,
-        [switch]$DryRun,
-        [string]$LogFile = ""
-    )
-
-    if (-not $DryRun) {
-        Assert-IsAdmin
-    }
-
-    # Tentukan DataDir dari datadir.txt jika tidak disediakan
-    if ([string]::IsNullOrEmpty($DataDir)) {
-        $datadirFile = "$AppDir\datadir.txt"
-        if (Test-Path $datadirFile) {
-            $DataDir = (Get-Content $datadirFile -Raw).Trim()
-        }
-        if ([string]::IsNullOrEmpty($DataDir)) {
-            $DataDir = Get-DefaultDataDir
-        }
-    }
-
-    if ([string]::IsNullOrEmpty($LogFile)) {
-        $LogFile = "$DataDir\logs\perbarui.log"
-    }
-
-    Write-SipandaLog -Message "================================================================================" -Level "INFO" -LogFile $LogFile
-    Write-SipandaLog -Message "            MEMULAI PROSES PEMBARUAN SIPANDA (IN-PLACE UPGRADE)                 " -Level "INFO" -LogFile $LogFile
-    Write-SipandaLog -Message "Direktori Aplikasi : $AppDir" -Level "INFO" -LogFile $LogFile
-    Write-SipandaLog -Message "Direktori Data     : $DataDir" -Level "INFO" -LogFile $LogFile
-
-    # 1. Hentikan Layanan Web lebih dulu agar berkas SQLite WAL bersih saat pencadangan
-    Stop-ApacheService -ServiceName "SIPANDA-Web" -AppDir $AppDir -DryRun:$DryRun
-    Stop-ApacheService -ServiceName "SPION-Web" -AppDir $AppDir -DryRun:$DryRun
-
-    # 2. Buat Cadangan Pra-Pembaruan
-    $preBackup = Invoke-PreUpgradeBackup -DataDir $DataDir
-    if (-not $preBackup) {
-        Write-SipandaLog -Message "Peringatan: Berkas database belum ada atau kosong, melanjutkan tanpa cadangan." -Level "WARN" -LogFile $LogFile
-    }
-
-    # 3. Pembaruan Berkas Program
-    $isGitRepo = (Test-Path "$AppDir\.git") -or $FromGit
-    if ($isGitRepo) {
-        Write-SipandaLog -Message "Terdeteksi repositori Git. Menjalankan 'git fetch' & 'git reset --hard'..." -Level "INFO" -LogFile $LogFile
-        if (-not $DryRun) {
-            Push-Location $AppDir
-            try {
-                & git fetch --depth 1 origin release
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Gagal menjalankan 'git fetch --depth 1 origin release'."
-                }
-                & git reset --hard origin/release
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Gagal menjalankan 'git reset --hard origin/release'."
-                }
-            } finally {
-                Pop-Location
-            }
-        }
-        Write-SipandaLog -Message "Pembaruan berkas dari branch release berhasil disinkronkan." -Level "SUCCESS" -LogFile $LogFile
-    } else {
-        Write-SipandaLog -Message "Instalasi berbasis ZIP: Berkas program telah diperbarui di tempat." -Level "INFO" -LogFile $LogFile
-    }
-
-    # 4. Baca Port
-    $port = 80
-    $portFile = "$AppDir\port.txt"
-    if (Test-Path $portFile) {
-        $port = [int](Get-Content $portFile -Raw).Trim()
-    }
-
-    # 5. Konfigurasi Apache & PHP (jika ada template baru)
-    Configure-ApacheHttpd -AppDir $AppDir -DataDir $DataDir -Port $port -DryRun:$DryRun
-    Configure-PhpIni -AppDir $AppDir -DataDir $DataDir -DryRun:$DryRun
-
-    # 6. Eksekusi Migrasi Skema Database dengan Proteksi Rollback
-    $migrateSuccess = Invoke-DatabaseMigration -AppDir $AppDir -DryRun:$DryRun
-    if (-not $migrateSuccess) {
-        Write-SipandaLog -Message "Migrasi skema database gagal! Melakukan ROLLBACK otomatis..." -Level "ERROR" -LogFile $LogFile
-        if ($preBackup) {
-            Invoke-Rollback -DataDir $DataDir -BackupFile $preBackup
-        }
-        Start-ApacheService -ServiceName "SIPANDA-Web" -DryRun:$DryRun
-        throw "Pembaruan GAGAL pada tahap migrasi database. Basis data telah dikembalikan ke kondisi cadangan."
-    }
-
-    # 7. Tautan Storage Publik, Seeder Produksi & Optimasi Cache
-    if (-not $DryRun -and !(Test-Path "$AppDir\public\storage") -and (Test-Path "$AppDir\artisan")) {
-        $phpLink = if (Test-Path "$AppDir\php\php.exe") { "$AppDir\php\php.exe" } elseif (Get-Command php -ErrorAction SilentlyContinue) { (Get-Command php).Source } else { "" }
-        if ($phpLink) {
-            & $phpLink "$AppDir\artisan" storage:link --no-interaction 2>$null | Out-Null
-        }
-    }
-    Invoke-DatabaseSeed -AppDir $AppDir -DryRun:$DryRun | Out-Null
-    Invoke-CacheOptimization -AppDir $AppDir -DryRun:$DryRun
-
-    # 8. Nyalakan Kembali Layanan
-    Start-ApacheService -ServiceName "SIPANDA-Web" -DryRun:$DryRun
-
-    Write-SipandaLog -Message "PROSES PEMBARUAN SIPANDA BERHASIL SELESAI!" -Level "SUCCESS" -LogFile $LogFile
     Write-SipandaLog -Message "================================================================================" -Level "INFO" -LogFile $LogFile
 }
 

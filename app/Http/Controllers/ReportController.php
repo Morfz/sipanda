@@ -16,7 +16,7 @@ class ReportController extends Controller
      */
     public function exportPdf(Request $request, ReportService $reportService): Response
     {
-        [$filters, $suffix] = $this->extractFilters($request);
+        [$filters, $suffix] = $this->extractFilters($request, $reportService);
 
         return $reportService->generatePdf($filters)->download("laporan-sipanda-{$suffix}.pdf");
     }
@@ -31,10 +31,9 @@ class ReportController extends Controller
         return Excel::download(new PhoneReportExport($filters), "laporan-sipanda-{$suffix}.xlsx");
     }
 
-    private function extractFilters(Request $request, ?ReportService $reportService = null): array
+    private function extractFilters(Request $request, ReportService $reportService): array
     {
-        $service = $reportService ?? app(ReportService::class);
-        $filters = $service->normalizeFilters($request->only(['type', 'date_from', 'date_to', 'employee_id', 'unit']));
+        $filters = $reportService->normalizeFilters($request->only(['type', 'date_from', 'date_to', 'employee_id', 'unit']));
 
         return [$filters, "{$filters['type']}-{$filters['date_from']}"];
     }

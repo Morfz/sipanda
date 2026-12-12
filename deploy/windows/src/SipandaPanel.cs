@@ -30,7 +30,8 @@ namespace SipandaPanel
 {
     internal static class Program
     {
-        private const string AppVersion = "1.4.2";
+        private static readonly string AppVersion = ResolveAppVersion();
+        private static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
         private const string UpdateApiUrl = "https://api.github.com/repos/Morfz/sipanda/releases/latest";
         private const string ReleasesPageUrl = "https://github.com/Morfz/sipanda/releases/latest";
 
@@ -355,6 +356,24 @@ namespace SipandaPanel
             return null;
         }
 
+        private static string ResolveAppVersion()
+        {
+            try
+            {
+                object[] attrs = Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false);
+                if (attrs != null && attrs.Length > 0)
+                {
+                    AssemblyInformationalVersionAttribute attr = attrs[0] as AssemblyInformationalVersionAttribute;
+                    if (attr != null && !string.IsNullOrEmpty(attr.InformationalVersion))
+                    {
+                        return attr.InformationalVersion.Trim();
+                    }
+                }
+            }
+            catch { }
+            return "1.4.2";
+        }
+
         private static void BuildWindow(ImageSource winIcon)
         {
             MainWin = new Window();
@@ -393,204 +412,10 @@ namespace SipandaPanel
             shellGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             RootShell.Child = shellGrid;
 
-            // ═══════════════════════════════════════════════════════════════════════
-            // LEFT BRAND SIDEBAR
-            // ═══════════════════════════════════════════════════════════════════════
-            Border sidebar = new Border();
-            sidebar.CornerRadius = new CornerRadius(13, 0, 0, 13);
-            LinearGradientBrush sideGrad = new LinearGradientBrush(
-                ColorHex("#0A1628"), ColorHex("#13294B"), new Point(0, 0), new Point(0, 1)
-            );
-            sidebar.Background = sideGrad;
+            Border sidebar = BuildSidebar();
             Grid.SetColumn(sidebar, 0);
             shellGrid.Children.Add(sidebar);
 
-            DockPanel sideDock = new DockPanel();
-            sideDock.LastChildFill = true;
-            sidebar.Child = sideDock;
-
-            // Bottom Pinned App / Data Info
-            Border sideFoot = new Border();
-            sideFoot.BorderBrush = BrushHex("#1E3A5F");
-            sideFoot.BorderThickness = new Thickness(0, 1, 0, 0);
-            sideFoot.Padding = new Thickness(16, 10, 16, 12);
-            DockPanel.SetDock(sideFoot, Dock.Bottom);
-            sideDock.Children.Add(sideFoot);
-
-            StackPanel sideFootStack = new StackPanel();
-            sideFoot.Child = sideFootStack;
-
-            TextBlock appPathTb = new TextBlock();
-            appPathTb.Text = "App: " + AppDir;
-            appPathTb.FontSize = 10;
-            appPathTb.Foreground = Slate400;
-            appPathTb.TextTrimming = TextTrimming.CharacterEllipsis;
-            appPathTb.ToolTip = AppDir;
-            sideFootStack.Children.Add(appPathTb);
-
-            TextBlock dataPathTb = new TextBlock();
-            dataPathTb.Text = "Data: " + DataDir;
-            dataPathTb.FontSize = 10;
-            dataPathTb.Foreground = Slate400;
-            dataPathTb.Margin = new Thickness(0, 2, 0, 0);
-            dataPathTb.TextTrimming = TextTrimming.CharacterEllipsis;
-            dataPathTb.ToolTip = DataDir;
-            sideFootStack.Children.Add(dataPathTb);
-
-            // Sidebar Main Content
-            StackPanel sideBody = new StackPanel();
-            sideBody.Margin = new Thickness(16, 16, 16, 12);
-            sideDock.Children.Add(sideBody);
-
-            // Brand Header (draggable)
-            StackPanel sideHeader = new StackPanel();
-            sideHeader.Background = Brushes.Transparent;
-            sideHeader.MouseLeftButtonDown += OnDragMoveMouseDown;
-            sideBody.Children.Add(sideHeader);
-
-            Border logoRing = new Border();
-            logoRing.Width = 74;
-            logoRing.Height = 74;
-            logoRing.CornerRadius = new CornerRadius(37);
-            logoRing.Background = BrushHex("#1AFFFFFF");
-            logoRing.BorderBrush = BrushHex("#88D4AF37");
-            logoRing.BorderThickness = new Thickness(1.5);
-            logoRing.HorizontalAlignment = HorizontalAlignment.Center;
-            logoRing.Margin = new Thickness(0, 0, 0, 10);
-            sideHeader.Children.Add(logoRing);
-
-            string logoPng = System.IO.Path.Combine(AppDir, "public\\images\\logo-kemenimipas.png");
-            if (File.Exists(logoPng))
-            {
-                try
-                {
-                    BitmapImage bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.UriSource = new Uri(logoPng, UriKind.Absolute);
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.DecodePixelWidth = 128;
-                    bmp.EndInit();
-
-                    Image img = new Image();
-                    img.Source = bmp;
-                    img.Width = 62;
-                    img.Height = 62;
-                    img.Clip = new EllipseGeometry(new Point(31, 31), 31, 31);
-                    RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-                    logoRing.Child = img;
-                }
-                catch
-                {
-                    logoRing.Child = MakeLogoFallback();
-                }
-            }
-            else
-            {
-                logoRing.Child = MakeLogoFallback();
-            }
-
-            TextBlock brandTitle = new TextBlock();
-            brandTitle.Text = "SIPANDA";
-            brandTitle.FontSize = 18;
-            brandTitle.FontWeight = FontWeights.Bold;
-            brandTitle.Foreground = WhiteB;
-            brandTitle.HorizontalAlignment = HorizontalAlignment.Center;
-            sideHeader.Children.Add(brandTitle);
-
-            TextBlock brandSub = new TextBlock();
-            brandSub.Text = "Lapas Kelas II Banjarmasin";
-            brandSub.FontSize = 11;
-            brandSub.Foreground = BrushHex("#CBD5E1");
-            brandSub.HorizontalAlignment = HorizontalAlignment.Center;
-            brandSub.Margin = new Thickness(0, 2, 0, 8);
-            sideHeader.Children.Add(brandSub);
-
-            Border verPill = new Border();
-            verPill.CornerRadius = new CornerRadius(10);
-            verPill.Background = BrushHex("#22D4AF37");
-            verPill.BorderBrush = BrushHex("#44D4AF37");
-            verPill.BorderThickness = new Thickness(1);
-            verPill.Padding = new Thickness(10, 3, 10, 3);
-            verPill.HorizontalAlignment = HorizontalAlignment.Center;
-            verPill.Margin = new Thickness(0, 0, 0, 14);
-            TextBlock verText = new TextBlock();
-            verText.Text = "PANEL KONTROL • v" + AppVersion;
-            verText.FontSize = 9.5;
-            verText.FontWeight = FontWeights.Bold;
-            verText.Foreground = BrushHex("#FDE68A");
-            verPill.Child = verText;
-            sideHeader.Children.Add(verPill);
-
-            // Status Ringkas Card
-            Border statusCard = new Border();
-            statusCard.Background = BrushHex("#14FFFFFF");
-            statusCard.BorderBrush = BrushHex("#1EFFFFFF");
-            statusCard.BorderThickness = new Thickness(1);
-            statusCard.CornerRadius = new CornerRadius(10);
-            statusCard.Padding = new Thickness(12, 10, 12, 10);
-            statusCard.Margin = new Thickness(0, 0, 0, 14);
-            sideBody.Children.Add(statusCard);
-
-            StackPanel statusStack = new StackPanel();
-            statusCard.Child = statusStack;
-
-            TextBlock stHead = new TextBlock();
-            stHead.Text = "STATUS RINGKAS";
-            stHead.FontSize = 9.5;
-            stHead.FontWeight = FontWeights.Bold;
-            stHead.Foreground = BrushHex("#94A3B8");
-            stHead.Margin = new Thickness(0, 0, 0, 8);
-            statusStack.Children.Add(stHead);
-
-            statusStack.Children.Add(MakeSideStatusRow("Web Server", out SideWebDot, out SideWebStatus, 6));
-            statusStack.Children.Add(MakeSideStatusRow("WhatsApp", out SideWaDot, out SideWaStatus, 6));
-            statusStack.Children.Add(MakeSideStatusRow("Link Online", out SideCfDot, out SideCfStatus, 0));
-
-            // Akses Cepat Section
-            TextBlock navHead = new TextBlock();
-            navHead.Text = "AKSES CEPAT";
-            navHead.FontSize = 9.5;
-            navHead.FontWeight = FontWeights.Bold;
-            navHead.Foreground = BrushHex("#94A3B8");
-            navHead.Margin = new Thickness(2, 0, 0, 8);
-            sideBody.Children.Add(navHead);
-
-            LinearGradientBrush primaryNavBg = new LinearGradientBrush(
-                ColorHex("#2563EB"), ColorHex("#4F46E5"), new Point(0, 0), new Point(1, 0)
-            );
-            primaryNavBg.Freeze();
-            Button btnOpenSite = MakeNavButton("Buka Website SIPANDA", primaryNavBg, "#1D4ED8", "#FFFFFF", delegate { OpenBrowser(GetBaseUrl(CurrentPort)); });
-            btnOpenSite.Margin = new Thickness(0, 0, 0, 7);
-            sideBody.Children.Add(btnOpenSite);
-
-            Button btnScan = MakeNavButton("Layar Scan P2U", BrushHex("#14FFFFFF"), "#26FFFFFF", "#E2E8F0", delegate { OpenBrowser(GetBaseUrl(CurrentPort) + "/scan"); });
-            btnScan.Margin = new Thickness(0, 0, 0, 7);
-            sideBody.Children.Add(btnScan);
-
-            Button btnWaCfg = MakeNavButton("Pengaturan WhatsApp", BrushHex("#14FFFFFF"), "#26FFFFFF", "#E2E8F0", delegate { OpenBrowser(GetBaseUrl(CurrentPort) + "/system/settings"); });
-            btnWaCfg.Margin = new Thickness(0, 0, 0, 7);
-            sideBody.Children.Add(btnWaCfg);
-
-            Button btnDataDir = MakeNavButton("Buka Folder Data", BrushHex("#14FFFFFF"), "#26FFFFFF", "#E2E8F0", delegate { OpenFolder(Directory.Exists(DataDir) ? DataDir : AppDir); });
-            sideBody.Children.Add(btnDataDir);
-
-            Border sideDivider = new Border();
-            sideDivider.Height = 1;
-            sideDivider.Background = BrushHex("#1E3A5F");
-            sideDivider.Margin = new Thickness(0, 8, 0, 8);
-            sideBody.Children.Add(sideDivider);
-
-            UpdateBtn = MakeNavButton("Cek Pembaruan", BrushHex("#14FFFFFF"), "#26FFFFFF", "#E2E8F0", delegate { OnUpdateButtonClick(); });
-            UpdateBtn.Margin = new Thickness(0, 0, 0, 7);
-            sideBody.Children.Add(UpdateBtn);
-
-            Button btnUninstall = MakeNavButton("Hapus Aplikasi (Uninstall)", BrushHex("#24EF4444"), "#40EF4444", "#FCA5A5", delegate { UninstallAppAction(); });
-            btnUninstall.BorderBrush = BrushHex("#44EF4444");
-            sideBody.Children.Add(btnUninstall);
-
-            // ═══════════════════════════════════════════════════════════════════════
-            // RIGHT MAIN DASHBOARD
-            // ═══════════════════════════════════════════════════════════════════════
             Border rightShell = new Border();
             rightShell.CornerRadius = new CornerRadius(0, 13, 13, 0);
             rightShell.Background = Slate100;
@@ -601,219 +426,15 @@ namespace SipandaPanel
             mainDock.LastChildFill = true;
             rightShell.Child = mainDock;
 
-            // Custom Top Bar
-            Border topBar = new Border();
-            topBar.Background = WhiteB;
-            topBar.BorderBrush = Slate200;
-            topBar.BorderThickness = new Thickness(0, 0, 0, 1);
-            topBar.CornerRadius = new CornerRadius(0, 13, 0, 0);
-            topBar.Padding = new Thickness(18, 12, 14, 12);
-            topBar.MouseLeftButtonDown += OnDragMoveMouseDown;
+            Border topBar = BuildTopBar();
             DockPanel.SetDock(topBar, Dock.Top);
             mainDock.Children.Add(topBar);
 
-            Grid topGrid = new Grid();
-            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            topBar.Child = topGrid;
-
-            StackPanel topTitles = new StackPanel();
-            topTitles.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(topTitles, 0);
-            topGrid.Children.Add(topTitles);
-
-            TextBlock pageTitle = new TextBlock();
-            pageTitle.Text = "Pusat Kontrol Server";
-            pageTitle.FontSize = 15;
-            pageTitle.FontWeight = FontWeights.Bold;
-            pageTitle.Foreground = Slate900;
-            topTitles.Children.Add(pageTitle);
-
-            TextBlock pageSub = new TextBlock();
-            pageSub.Text = "Kelola web server, WhatsApp, & akses online dari satu layar";
-            pageSub.FontSize = 11;
-            pageSub.Foreground = Slate500;
-            pageSub.Margin = new Thickness(0, 1, 0, 0);
-            topTitles.Children.Add(pageSub);
-
-            StackPanel winControls = new StackPanel();
-            winControls.Orientation = Orientation.Horizontal;
-            winControls.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(winControls, 1);
-            topGrid.Children.Add(winControls);
-
-            Button btnRefresh = MakeStyledButton("Segarkan", "#F8FAFC", "#EFF6FF", "#E2E8F0", "#475569", "#CBD5E1", 28, 11.5, 10, delegate
-            {
-                RefreshStatuses();
-                SetFeedback(string.Format("Status diperbarui ({0}).", DateTime.Now.ToString("HH:mm:ss")), "#475569", "#64748B");
-            });
-            btnRefresh.Margin = new Thickness(0, 0, 8, 0);
-            winControls.Children.Add(btnRefresh);
-
-            Button btnMin = MakeWindowChromeButton("—", "#F1F5F9", "#E2E8F0", "#475569", "#0F172A", "Sembunyikan ke System Tray", delegate
-            {
-                HideToTray(false);
-            });
-            btnMin.Margin = new Thickness(0, 0, 4, 0);
-            winControls.Children.Add(btnMin);
-
-            Button btnClose = MakeWindowChromeButton("✕", "#F1F5F9", "#EF4444", "#475569", "#FFFFFF", "Tutup ke System Tray", delegate
-            {
-                HideToTray(true);
-            });
-            winControls.Children.Add(btnClose);
-
-            // Footer Status Bar
-            Border footer = new Border();
-            footer.Background = WhiteB;
-            footer.BorderBrush = Slate200;
-            footer.BorderThickness = new Thickness(0, 1, 0, 0);
-            footer.CornerRadius = new CornerRadius(0, 0, 13, 0);
-            footer.Padding = new Thickness(18, 9, 18, 9);
+            Border footer = BuildFooter();
             DockPanel.SetDock(footer, Dock.Bottom);
             mainDock.Children.Add(footer);
 
-            Grid footGrid = new Grid();
-            footGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            footGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            footGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            footer.Child = footGrid;
-
-            FeedbackDot = new Ellipse();
-            FeedbackDot.Width = 8;
-            FeedbackDot.Height = 8;
-            FeedbackDot.Fill = BrushHex("#16A34A");
-            FeedbackDot.VerticalAlignment = VerticalAlignment.Center;
-            FeedbackDot.Margin = new Thickness(0, 0, 8, 0);
-            Grid.SetColumn(FeedbackDot, 0);
-            footGrid.Children.Add(FeedbackDot);
-
-            FeedbackText = new TextBlock();
-            FeedbackText.Text = "Siap. Klik salah satu tombol untuk mengelola server SIPANDA.";
-            FeedbackText.FontSize = 11.5;
-            FeedbackText.Foreground = Slate600;
-            FeedbackText.TextTrimming = TextTrimming.CharacterEllipsis;
-            FeedbackText.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(FeedbackText, 1);
-            footGrid.Children.Add(FeedbackText);
-
-            TextBlock trayHint = new TextBlock();
-            trayHint.Text = "Klik [✕] sembunyikan ke System Tray";
-            trayHint.FontSize = 11;
-            trayHint.Foreground = Slate400;
-            trayHint.Margin = new Thickness(12, 0, 0, 0);
-            trayHint.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(trayHint, 2);
-            footGrid.Children.Add(trayHint);
-
-            // Dashboard Canvas Body
-            StackPanel dashBody = new StackPanel();
-            dashBody.Margin = new Thickness(16, 14, 16, 14);
-            mainDock.Children.Add(dashBody);
-
-            // ── ROW 1: 2-Column Service Cards ─────────────────────────────────────
-            Grid row1Cards = new Grid();
-            row1Cards.Margin = new Thickness(0, 0, 0, 12);
-            row1Cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row1Cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12, GridUnitType.Pixel) });
-            row1Cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            dashBody.Children.Add(row1Cards);
-
-            // Card A: Web Server
-            StackPanel webContent;
-            Border cardWeb = MakeDashCard("WEB", "#EEF2FF", "#4F46E5", "Web Server", "Apache 2.4 / Laravel", out WebBadge, out WebBadgeText, out webContent);
-            Grid.SetColumn(cardWeb, 0);
-            row1Cards.Children.Add(cardWeb);
-
-            Grid webBtnRow = MakeStarRow(new double[] { 1, 8, 1, 8, 1 }, new bool[] { true, false, true, false, true });
-            webBtnRow.Children.Add(MakeCol(MakeStyledButton("Mulai", "#16A34A", "#15803D", "#166534", "#FFFFFF", "#16A34A", 32, 12, 8, delegate { StartWebAction(); }), 0));
-            webBtnRow.Children.Add(MakeCol(MakeStyledButton("Hentikan", "#FEF2F2", "#FEE2E2", "#FECACA", "#DC2626", "#FCA5A5", 32, 12, 8, delegate { StopWebAction(); }), 2));
-            webBtnRow.Children.Add(MakeCol(MakeStyledButton("Restart", "#FFFFFF", "#F8FAFC", "#F1F5F9", "#1E293B", "#CBD5E1", 32, 12, 8, delegate { RestartWebAction(); }), 4));
-            webContent.Children.Add(webBtnRow);
-
-            // Card B: WhatsApp
-            StackPanel waContent;
-            Border cardWa = MakeDashCard("WA", "#ECFDF5", "#059669", "Notifikasi WA", "Gateway Port 3721", out WaBadge, out WaBadgeText, out waContent);
-            Grid.SetColumn(cardWa, 2);
-            row1Cards.Children.Add(cardWa);
-
-            Grid waBtnRow = MakeStarRow(new double[] { 1.35, 8, 1 }, new bool[] { true, false, true });
-            waBtnRow.Children.Add(MakeCol(MakeStyledButton("Jalankan & Scan QR", "#16A34A", "#15803D", "#166534", "#FFFFFF", "#16A34A", 32, 12, 8, delegate { StartWaAction(); }), 0));
-            waBtnRow.Children.Add(MakeCol(MakeStyledButton("Hentikan WA", "#FEF2F2", "#FEE2E2", "#FECACA", "#DC2626", "#FCA5A5", 32, 12, 8, delegate { StopWaAction(); }), 2));
-            waContent.Children.Add(waBtnRow);
-
-            // ── ROW 2: Cloudflare Tunnel Card ─────────────────────────────────────
-            StackPanel cfContent;
-            Border cardCf = MakeDashCard("NET", "#EFF6FF", "#2563EB", "Link Online Antar-Jaringan (Cloudflare Tunnel)", "Untuk PC Pos Jaga P2U & Kasubsi Keamanan beda jaringan / Wi-Fi", out CfBadge, out CfBadgeText, out cfContent);
-            cardCf.Margin = new Thickness(0, 0, 0, 12);
-            dashBody.Children.Add(cardCf);
-
-            Border urlBar = new Border();
-            urlBar.Background = Slate50;
-            urlBar.BorderBrush = BrushHex("#CBD5E1");
-            urlBar.BorderThickness = new Thickness(1);
-            urlBar.CornerRadius = new CornerRadius(8);
-            urlBar.Padding = new Thickness(10, 4, 4, 4);
-            urlBar.Margin = new Thickness(0, 0, 0, 10);
-            cfContent.Children.Add(urlBar);
-
-            Grid urlBarGrid = new Grid();
-            urlBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            urlBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            urlBar.Child = urlBarGrid;
-
-            CfUrlBox = new System.Windows.Controls.TextBox();
-            CfUrlBox.Text = "(Link online belum aktif)";
-            CfUrlBox.IsReadOnly = true;
-            CfUrlBox.BorderThickness = new Thickness(0);
-            CfUrlBox.Background = Brushes.Transparent;
-            CfUrlBox.Foreground = Slate800;
-            CfUrlBox.FontFamily = new FontFamily("Consolas");
-            CfUrlBox.FontSize = 11.5;
-            CfUrlBox.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(CfUrlBox, 0);
-            urlBarGrid.Children.Add(CfUrlBox);
-
-            Button btnCopyInline = MakeStyledButton("Salin Link", "#FFFFFF", "#F1F5F9", "#E2E8F0", "#1E293B", "#CBD5E1", 26, 11.5, 10, delegate { CopyTunnelAction(); });
-            Grid.SetColumn(btnCopyInline, 1);
-            urlBarGrid.Children.Add(btnCopyInline);
-
-            Grid cfBtnRow = MakeStarRow(new double[] { 1.1, 8, 1, 8, 1.3 }, new bool[] { true, false, true, false, true });
-            cfBtnRow.Children.Add(MakeCol(MakeStyledButton("Aktifkan Link", "#2563EB", "#1D4ED8", "#1E40AF", "#FFFFFF", "#2563EB", 32, 12, 8, delegate { StartTunnelAction(); }), 0));
-            cfBtnRow.Children.Add(MakeCol(MakeStyledButton("Matikan Link", "#FEF2F2", "#FEE2E2", "#FECACA", "#DC2626", "#FCA5A5", 32, 12, 8, delegate { StopTunnelAction(); }), 2));
-            cfBtnRow.Children.Add(MakeCol(MakeStyledButton("Bagikan via WA Web", "#4F46E5", "#4338CA", "#3730A3", "#FFFFFF", "#4F46E5", 32, 12, 8, delegate { ShareTunnelWaAction(); }), 4));
-            cfContent.Children.Add(cfBtnRow);
-
-            // ── ROW 3: Pemeliharaan & Pemulihan (3 Tiles) ─────────────────────────
-            TextBlock maintHead = new TextBlock();
-            maintHead.Text = "PEMELIHARAAN & PEMULIHAN SISTEM";
-            maintHead.FontSize = 10.5;
-            maintHead.FontWeight = FontWeights.Bold;
-            maintHead.Foreground = Slate500;
-            maintHead.Margin = new Thickness(2, 0, 0, 8);
-            dashBody.Children.Add(maintHead);
-
-            Grid row3Tiles = new Grid();
-            row3Tiles.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row3Tiles.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10, GridUnitType.Pixel) });
-            row3Tiles.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row3Tiles.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10, GridUnitType.Pixel) });
-            row3Tiles.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            dashBody.Children.Add(row3Tiles);
-
-            row3Tiles.Children.Add(MakeCol(MakeActionTile("Perbaiki Sistem", "Diagnosa & pulihkan", "#EEF2FF", "#4F46E5", "FIX", delegate
-            {
-                RunBatch(System.IO.Path.Combine(ToolsDir, "perbaiki-sipanda.bat"), ToolsDir);
-            }), 0));
-            row3Tiles.Children.Add(MakeCol(MakeActionTile("Pulihkan Backup", "Restore database SQLite", "#ECFDF5", "#059669", "DB", delegate
-            {
-                RunBatch(System.IO.Path.Combine(ToolsDir, "pulihkan-backup.bat"), ToolsDir);
-            }), 2));
-            row3Tiles.Children.Add(MakeCol(MakeActionTile("Kirim Diagnosa", "Ekspor paket log bantuan", "#FFFBEB", "#D97706", "LOG", delegate
-            {
-                RunBatch(System.IO.Path.Combine(ToolsDir, "kirim-diagnosa.bat"), ToolsDir);
-            }), 4));
-
+            mainDock.Children.Add(BuildDashboardCards());
             MainWin.Content = OuterHost;
 
             MainWin.StateChanged += delegate
@@ -833,6 +454,271 @@ namespace SipandaPanel
                     HideToTray(true);
                 }
             };
+        }
+
+        private static Border BuildSidebar()
+        {
+            Border sidebar = new Border();
+            sidebar.CornerRadius = new CornerRadius(13, 0, 0, 13);
+            sidebar.Background = new LinearGradientBrush(ColorHex("#0A1628"), ColorHex("#13294B"), new Point(0, 0), new Point(0, 1));
+
+            DockPanel sideDock = new DockPanel();
+            sideDock.LastChildFill = true;
+            sidebar.Child = sideDock;
+
+            Border sideFoot = new Border();
+            sideFoot.BorderBrush = BrushHex("#1E3A5F");
+            sideFoot.BorderThickness = new Thickness(0, 1, 0, 0);
+            sideFoot.Padding = new Thickness(16, 10, 16, 12);
+            DockPanel.SetDock(sideFoot, Dock.Bottom);
+            sideDock.Children.Add(sideFoot);
+
+            StackPanel sideFootStack = new StackPanel();
+            sideFoot.Child = sideFootStack;
+            TextBlock appPathTb = new TextBlock { Text = "App: " + AppDir, FontSize = 10, Foreground = Slate400, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = AppDir };
+            TextBlock dataPathTb = new TextBlock { Text = "Data: " + DataDir, FontSize = 10, Foreground = Slate400, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = DataDir };
+            sideFootStack.Children.Add(appPathTb);
+            sideFootStack.Children.Add(dataPathTb);
+
+            StackPanel sideBody = new StackPanel();
+            sideBody.Margin = new Thickness(16, 16, 16, 12);
+            sideDock.Children.Add(sideBody);
+
+            StackPanel sideHeader = new StackPanel { Background = Brushes.Transparent };
+            sideHeader.MouseLeftButtonDown += OnDragMoveMouseDown;
+            sideBody.Children.Add(sideHeader);
+
+            Border logoRing = new Border
+            {
+                Width = 74, Height = 74, CornerRadius = new CornerRadius(37),
+                Background = BrushHex("#1AFFFFFF"), BorderBrush = BrushHex("#88D4AF37"),
+                BorderThickness = new Thickness(1.5), HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            sideHeader.Children.Add(logoRing);
+
+            string logoPng = System.IO.Path.Combine(AppDir, "public\\images\\logo-kemenimipas.png");
+            if (File.Exists(logoPng))
+            {
+                try
+                {
+                    BitmapImage bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource = new Uri(logoPng, UriKind.Absolute);
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.DecodePixelWidth = 128;
+                    bmp.EndInit();
+
+                    Image img = new Image { Source = bmp, Width = 62, Height = 62, Clip = new EllipseGeometry(new Point(31, 31), 31, 31) };
+                    RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+                    logoRing.Child = img;
+                }
+                catch { logoRing.Child = MakeLogoFallback(); }
+            }
+            else
+            {
+                logoRing.Child = MakeLogoFallback();
+            }
+
+            sideHeader.Children.Add(new TextBlock { Text = "SIPANDA", FontSize = 18, FontWeight = FontWeights.Bold, Foreground = WhiteB, HorizontalAlignment = HorizontalAlignment.Center });
+            sideHeader.Children.Add(new TextBlock { Text = "Lapas Kelas II Banjarmasin", FontSize = 11, Foreground = BrushHex("#CBD5E1"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 8) });
+
+            Border verPill = new Border
+            {
+                CornerRadius = new CornerRadius(10), Background = BrushHex("#22D4AF37"),
+                BorderBrush = BrushHex("#44D4AF37"), BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 3, 10, 3), HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            verPill.Child = new TextBlock { Text = "PANEL KONTROL • v" + AppVersion, FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#FDE68A") };
+            sideHeader.Children.Add(verPill);
+
+            Border statusCard = new Border
+            {
+                Background = BrushHex("#14FFFFFF"), BorderBrush = BrushHex("#1EFFFFFF"),
+                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 14)
+            };
+            sideBody.Children.Add(statusCard);
+
+            StackPanel statusStack = new StackPanel();
+            statusCard.Child = statusStack;
+            statusStack.Children.Add(new TextBlock { Text = "STATUS RINGKAS", FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(0, 0, 0, 8) });
+            statusStack.Children.Add(MakeSideStatusRow("Web Server", out SideWebDot, out SideWebStatus, 6));
+            statusStack.Children.Add(MakeSideStatusRow("WhatsApp", out SideWaDot, out SideWaStatus, 6));
+            statusStack.Children.Add(MakeSideStatusRow("Link Online", out SideCfDot, out SideCfStatus, 0));
+
+            sideBody.Children.Add(new TextBlock { Text = "AKSES CEPAT", FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(2, 0, 0, 8) });
+
+            LinearGradientBrush primaryNavBg = new LinearGradientBrush(ColorHex("#2563EB"), ColorHex("#4F46E5"), new Point(0, 0), new Point(1, 0));
+            primaryNavBg.Freeze();
+            Button btnOpenSite = MakeNavButton("Buka Website SIPANDA", primaryNavBg, "#1D4ED8", "#FFFFFF", delegate { OpenBrowser(GetBaseUrl(CurrentPort)); });
+            btnOpenSite.Margin = new Thickness(0, 0, 0, 7);
+            sideBody.Children.Add(btnOpenSite);
+
+            Button btnScan = MakeNavButton("Layar Scan P2U", BrushHex("#14FFFFFF"), "#26FFFFFF", "#E2E8F0", delegate { OpenBrowser(GetBaseUrl(CurrentPort) + "/scan"); });
+            btnScan.Margin = new Thickness(0, 0, 0, 7);
+            sideBody.Children.Add(btnScan);
+
+            Button btnWaCfg = MakeNavButton("Pengaturan WhatsApp", BrushHex("#14FFFFFF"), "#26FFFFFF", "#E2E8F0", delegate { OpenBrowser(GetBaseUrl(CurrentPort) + "/system/settings"); });
+            btnWaCfg.Margin = new Thickness(0, 0, 0, 7);
+            sideBody.Children.Add(btnWaCfg);
+
+            Button btnDataDir = MakeNavButton("Buka Folder Data", BrushHex("#14FFFFFF"), "#26FFFFFF", "#E2E8F0", delegate { OpenFolder(Directory.Exists(DataDir) ? DataDir : AppDir); });
+            sideBody.Children.Add(btnDataDir);
+
+            sideBody.Children.Add(new Border { Height = 1, Background = BrushHex("#1E3A5F"), Margin = new Thickness(0, 8, 0, 8) });
+
+            UpdateBtn = MakeNavButton("Cek Pembaruan", BrushHex("#14FFFFFF"), "#26FFFFFF", "#E2E8F0", delegate { OnUpdateButtonClick(); });
+            UpdateBtn.Margin = new Thickness(0, 0, 0, 7);
+            sideBody.Children.Add(UpdateBtn);
+
+            Button btnUninstall = MakeNavButton("Hapus Aplikasi (Uninstall)", BrushHex("#24EF4444"), "#40EF4444", "#FCA5A5", delegate { UninstallAppAction(); });
+            btnUninstall.BorderBrush = BrushHex("#44EF4444");
+            sideBody.Children.Add(btnUninstall);
+
+            return sidebar;
+        }
+
+        private static Border BuildTopBar()
+        {
+            Border topBar = new Border
+            {
+                Background = WhiteB, BorderBrush = Slate200, BorderThickness = new Thickness(0, 0, 0, 1),
+                CornerRadius = new CornerRadius(0, 13, 0, 0), Padding = new Thickness(18, 12, 14, 12)
+            };
+            topBar.MouseLeftButtonDown += OnDragMoveMouseDown;
+
+            Grid topGrid = new Grid();
+            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            topBar.Child = topGrid;
+
+            StackPanel topTitles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(topTitles, 0);
+            topGrid.Children.Add(topTitles);
+            topTitles.Children.Add(new TextBlock { Text = "Pusat Kontrol Server", FontSize = 15, FontWeight = FontWeights.Bold, Foreground = Slate900 });
+            topTitles.Children.Add(new TextBlock { Text = "Kelola web server, WhatsApp, & akses online dari satu layar", FontSize = 11, Foreground = Slate500, Margin = new Thickness(0, 1, 0, 0) });
+
+            StackPanel winControls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(winControls, 1);
+            topGrid.Children.Add(winControls);
+
+            Button btnRefresh = MakeStyledButton("Segarkan", "#F8FAFC", "#EFF6FF", "#E2E8F0", "#475569", "#CBD5E1", 28, 11.5, 10, delegate
+            {
+                RefreshStatuses();
+                SetFeedback(string.Format("Status diperbarui ({0}).", DateTime.Now.ToString("HH:mm:ss")), "#475569", "#64748B");
+            });
+            btnRefresh.Margin = new Thickness(0, 0, 8, 0);
+            winControls.Children.Add(btnRefresh);
+
+            Button btnMin = MakeWindowChromeButton("—", "#F1F5F9", "#E2E8F0", "#475569", "#0F172A", "Sembunyikan ke System Tray", delegate { HideToTray(false); });
+            btnMin.Margin = new Thickness(0, 0, 4, 0);
+            winControls.Children.Add(btnMin);
+
+            Button btnClose = MakeWindowChromeButton("✕", "#F1F5F9", "#EF4444", "#475569", "#FFFFFF", "Tutup ke System Tray", delegate { HideToTray(true); });
+            winControls.Children.Add(btnClose);
+
+            return topBar;
+        }
+
+        private static Border BuildFooter()
+        {
+            Border footer = new Border
+            {
+                Background = WhiteB, BorderBrush = Slate200, BorderThickness = new Thickness(0, 1, 0, 0),
+                CornerRadius = new CornerRadius(0, 0, 13, 0), Padding = new Thickness(18, 9, 18, 9)
+            };
+
+            Grid footGrid = new Grid();
+            footGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            footGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            footGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            footer.Child = footGrid;
+
+            FeedbackDot = new Ellipse { Width = 8, Height = 8, Fill = BrushHex("#16A34A"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            Grid.SetColumn(FeedbackDot, 0);
+            footGrid.Children.Add(FeedbackDot);
+
+            FeedbackText = new TextBlock { Text = "Siap. Klik salah satu tombol untuk mengelola server SIPANDA.", FontSize = 11.5, Foreground = Slate600, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(FeedbackText, 1);
+            footGrid.Children.Add(FeedbackText);
+
+            TextBlock trayHint = new TextBlock { Text = "Klik [✕] sembunyikan ke System Tray", FontSize = 11, Foreground = Slate400, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(trayHint, 2);
+            footGrid.Children.Add(trayHint);
+
+            return footer;
+        }
+
+        private static StackPanel BuildDashboardCards()
+        {
+            StackPanel dashBody = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
+
+            Grid row1Cards = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+            row1Cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row1Cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12, GridUnitType.Pixel) });
+            row1Cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            dashBody.Children.Add(row1Cards);
+
+            StackPanel webContent;
+            Border cardWeb = MakeDashCard("WEB", "#EEF2FF", "#4F46E5", "Web Server", "Apache 2.4 / Laravel", out WebBadge, out WebBadgeText, out webContent);
+            Grid.SetColumn(cardWeb, 0);
+            row1Cards.Children.Add(cardWeb);
+
+            Grid webBtnRow = MakeStarRow(new double[] { 1, 8, 1, 8, 1 }, new bool[] { true, false, true, false, true });
+            webBtnRow.Children.Add(MakeCol(MakeStyledButton("Mulai", "#16A34A", "#15803D", "#166534", "#FFFFFF", "#16A34A", 32, 12, 8, delegate { StartWebAction(); }), 0));
+            webBtnRow.Children.Add(MakeCol(MakeStyledButton("Hentikan", "#FEF2F2", "#FEE2E2", "#FECACA", "#DC2626", "#FCA5A5", 32, 12, 8, delegate { StopWebAction(); }), 2));
+            webBtnRow.Children.Add(MakeCol(MakeStyledButton("Restart", "#FFFFFF", "#F8FAFC", "#F1F5F9", "#1E293B", "#CBD5E1", 32, 12, 8, delegate { RestartWebAction(); }), 4));
+            webContent.Children.Add(webBtnRow);
+
+            StackPanel waContent;
+            Border cardWa = MakeDashCard("WA", "#ECFDF5", "#059669", "Notifikasi WA", "Gateway Port 3721", out WaBadge, out WaBadgeText, out waContent);
+            Grid.SetColumn(cardWa, 2);
+            row1Cards.Children.Add(cardWa);
+
+            Grid waBtnRow = MakeStarRow(new double[] { 1.35, 8, 1 }, new bool[] { true, false, true });
+            waBtnRow.Children.Add(MakeCol(MakeStyledButton("Jalankan & Scan QR", "#16A34A", "#15803D", "#166534", "#FFFFFF", "#16A34A", 32, 12, 8, delegate { StartWaAction(); }), 0));
+            waBtnRow.Children.Add(MakeCol(MakeStyledButton("Hentikan WA", "#FEF2F2", "#FEE2E2", "#FECACA", "#DC2626", "#FCA5A5", 32, 12, 8, delegate { StopWaAction(); }), 2));
+            waContent.Children.Add(waBtnRow);
+
+            StackPanel cfContent;
+            Border cardCf = MakeDashCard("NET", "#EFF6FF", "#2563EB", "Link Online Antar-Jaringan (Cloudflare Tunnel)", "Untuk PC Pos Jaga P2U & Kasubsi Keamanan beda jaringan / Wi-Fi", out CfBadge, out CfBadgeText, out cfContent);
+            cardCf.Margin = new Thickness(0, 0, 0, 12);
+            dashBody.Children.Add(cardCf);
+
+            Border urlBar = new Border { Background = Slate50, BorderBrush = BrushHex("#CBD5E1"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 4, 4, 4), Margin = new Thickness(0, 0, 0, 10) };
+            cfContent.Children.Add(urlBar);
+
+            Grid urlBarGrid = new Grid();
+            urlBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            urlBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            urlBar.Child = urlBarGrid;
+
+            CfUrlBox = new System.Windows.Controls.TextBox { Text = "(Link online belum aktif)", IsReadOnly = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Foreground = Slate800, FontFamily = new FontFamily("Consolas"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(CfUrlBox, 0);
+            urlBarGrid.Children.Add(CfUrlBox);
+
+            Button btnCopyInline = MakeStyledButton("Salin Link", "#FFFFFF", "#F1F5F9", "#E2E8F0", "#1E293B", "#CBD5E1", 26, 11.5, 10, delegate { CopyTunnelAction(); });
+            Grid.SetColumn(btnCopyInline, 1);
+            urlBarGrid.Children.Add(btnCopyInline);
+
+            Grid cfBtnRow = MakeStarRow(new double[] { 1.1, 8, 1, 8, 1.3 }, new bool[] { true, false, true, false, true });
+            cfBtnRow.Children.Add(MakeCol(MakeStyledButton("Aktifkan Link", "#2563EB", "#1D4ED8", "#1E40AF", "#FFFFFF", "#2563EB", 32, 12, 8, delegate { StartTunnelAction(); }), 0));
+            cfBtnRow.Children.Add(MakeCol(MakeStyledButton("Matikan Link", "#FEF2F2", "#FEE2E2", "#FECACA", "#DC2626", "#FCA5A5", 32, 12, 8, delegate { StopTunnelAction(); }), 2));
+            cfBtnRow.Children.Add(MakeCol(MakeStyledButton("Bagikan via WA Web", "#4F46E5", "#4338CA", "#3730A3", "#FFFFFF", "#4F46E5", 32, 12, 8, delegate { ShareTunnelWaAction(); }), 4));
+            cfContent.Children.Add(cfBtnRow);
+
+            dashBody.Children.Add(new TextBlock { Text = "PEMELIHARAAN & PEMULIHAN SISTEM", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Slate500, Margin = new Thickness(2, 0, 0, 8) });
+
+            Grid row3Tiles = MakeStarRow(new double[] { 1, 10, 1, 10, 1 }, new bool[] { true, false, true, false, true });
+            dashBody.Children.Add(row3Tiles);
+
+            row3Tiles.Children.Add(MakeCol(MakeActionTile("Perbaiki Sistem", "Diagnosa & pulihkan", "#EEF2FF", "#4F46E5", "FIX", delegate { RunBatch(System.IO.Path.Combine(ToolsDir, "perbaiki-sipanda.bat"), ToolsDir); }), 0));
+            row3Tiles.Children.Add(MakeCol(MakeActionTile("Pulihkan Backup", "Restore database SQLite", "#ECFDF5", "#059669", "DB", delegate { RunBatch(System.IO.Path.Combine(ToolsDir, "pulihkan-backup.bat"), ToolsDir); }), 2));
+            row3Tiles.Children.Add(MakeCol(MakeActionTile("Kirim Diagnosa", "Ekspor paket log bantuan", "#FFFBEB", "#D97706", "LOG", delegate { RunBatch(System.IO.Path.Combine(ToolsDir, "kirim-diagnosa.bat"), ToolsDir); }), 4));
+
+            return dashBody;
         }
 
         private static void OnDragMoveMouseDown(object sender, MouseButtonEventArgs e)
@@ -908,80 +794,74 @@ namespace SipandaPanel
             return g;
         }
 
-        private static Button MakeNavButton(string text, Brush bgBrush, string hoverHex, string fgHex, RoutedEventHandler onClick)
+        private static ControlTemplate BuildButtonTemplate(
+            double cornerRadius,
+            Thickness padding,
+            HorizontalAlignment contentAlign,
+            string hoverBgHex,
+            string pressedBgHex,
+            string hoverBorderHex,
+            string hoverFgHex,
+            bool useOpacityOnPress)
         {
-            Button b = new Button();
-            b.Content = text;
-            b.Height = 33;
-            b.FontSize = 12;
-            b.FontWeight = FontWeights.SemiBold;
-            b.Background = bgBrush;
-            b.Foreground = BrushHex(fgHex);
-            b.BorderBrush = BrushHex("#24FFFFFF");
-            b.BorderThickness = new Thickness(1);
-            b.HorizontalContentAlignment = HorizontalAlignment.Left;
-            b.Cursor = Cursors.Hand;
-
             ControlTemplate tpl = new ControlTemplate(typeof(Button));
             FrameworkElementFactory bd = new FrameworkElementFactory(typeof(Border));
             bd.Name = "bd";
             bd.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
             bd.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
             bd.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
-            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
-            bd.SetValue(Border.PaddingProperty, new Thickness(12, 0, 12, 0));
+            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(cornerRadius));
+            bd.SetValue(Border.PaddingProperty, padding);
 
             FrameworkElementFactory cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Left);
-            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            bd.AppendChild(cp);
-            tpl.VisualTree = bd;
-
-            Trigger hoverTrig = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-            hoverTrig.Setters.Add(new Setter(Border.BackgroundProperty, BrushHex(hoverHex), "bd"));
-            tpl.Triggers.Add(hoverTrig);
-
-            Trigger pressTrig = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
-            pressTrig.Setters.Add(new Setter(UIElement.OpacityProperty, 0.85, "bd"));
-            tpl.Triggers.Add(pressTrig);
-
-            b.Template = tpl;
-            if (onClick != null) b.Click += onClick;
-            return b;
-        }
-
-        private static Button MakeWindowChromeButton(string glyph, string bgHex, string hoverBgHex, string fgHex, string hoverFgHex, string tooltip, RoutedEventHandler onClick)
-        {
-            Button b = new Button();
-            b.Content = glyph;
-            b.Width = 28;
-            b.Height = 28;
-            b.FontSize = 12;
-            b.FontWeight = FontWeights.Bold;
-            b.Background = BrushHex(bgHex);
-            b.Foreground = BrushHex(fgHex);
-            b.BorderThickness = new Thickness(0);
-            b.ToolTip = tooltip;
-            b.Cursor = Cursors.Hand;
-
-            ControlTemplate tpl = new ControlTemplate(typeof(Button));
-            FrameworkElementFactory bd = new FrameworkElementFactory(typeof(Border));
-            bd.Name = "bd";
-            bd.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
-            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(7));
-
-            FrameworkElementFactory cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, contentAlign);
             cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
             bd.AppendChild(cp);
             tpl.VisualTree = bd;
 
             Trigger hoverTrig = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
             hoverTrig.Setters.Add(new Setter(Border.BackgroundProperty, BrushHex(hoverBgHex), "bd"));
-            hoverTrig.Setters.Add(new Setter(Control.ForegroundProperty, BrushHex(hoverFgHex)));
+            if (!string.IsNullOrEmpty(hoverBorderHex)) hoverTrig.Setters.Add(new Setter(Border.BorderBrushProperty, BrushHex(hoverBorderHex), "bd"));
+            if (!string.IsNullOrEmpty(hoverFgHex)) hoverTrig.Setters.Add(new Setter(Control.ForegroundProperty, BrushHex(hoverFgHex)));
             tpl.Triggers.Add(hoverTrig);
 
-            b.Template = tpl;
+            Trigger pressTrig = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
+            if (useOpacityOnPress)
+            {
+                pressTrig.Setters.Add(new Setter(UIElement.OpacityProperty, 0.85, "bd"));
+            }
+            else if (!string.IsNullOrEmpty(pressedBgHex))
+            {
+                pressTrig.Setters.Add(new Setter(Border.BackgroundProperty, BrushHex(pressedBgHex), "bd"));
+            }
+            tpl.Triggers.Add(pressTrig);
+
+            return tpl;
+        }
+
+        private static Button MakeNavButton(string text, Brush bgBrush, string hoverHex, string fgHex, RoutedEventHandler onClick)
+        {
+            Button b = new Button
+            {
+                Content = text, Height = 33, FontSize = 12, FontWeight = FontWeights.SemiBold,
+                Background = bgBrush, Foreground = BrushHex(fgHex), BorderBrush = BrushHex("#24FFFFFF"),
+                BorderThickness = new Thickness(1), HorizontalContentAlignment = HorizontalAlignment.Left,
+                Cursor = Cursors.Hand,
+                Template = BuildButtonTemplate(8, new Thickness(12, 0, 12, 0), HorizontalAlignment.Left, hoverHex, null, null, null, true)
+            };
+            if (onClick != null) b.Click += onClick;
+            return b;
+        }
+
+        private static Button MakeWindowChromeButton(string glyph, string bgHex, string hoverBgHex, string fgHex, string hoverFgHex, string tooltip, RoutedEventHandler onClick)
+        {
+            Button b = new Button
+            {
+                Content = glyph, Width = 28, Height = 28, FontSize = 12, FontWeight = FontWeights.Bold,
+                Background = BrushHex(bgHex), Foreground = BrushHex(fgHex), BorderThickness = new Thickness(0),
+                ToolTip = tooltip, Cursor = Cursors.Hand,
+                Template = BuildButtonTemplate(7, new Thickness(0), HorizontalAlignment.Center, hoverBgHex, null, null, hoverFgHex, false)
+            };
             if (onClick != null) b.Click += onClick;
             return b;
         }
@@ -1120,32 +1000,7 @@ namespace SipandaPanel
             txt.Children.Add(t2);
 
             b.Content = tileGrid;
-
-            ControlTemplate tpl = new ControlTemplate(typeof(Button));
-            FrameworkElementFactory bd = new FrameworkElementFactory(typeof(Border));
-            bd.Name = "bd";
-            bd.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
-            bd.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
-            bd.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
-            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(10));
-            bd.SetValue(Border.PaddingProperty, new Thickness(11, 10, 11, 10));
-
-            FrameworkElementFactory cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
-            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            bd.AppendChild(cp);
-            tpl.VisualTree = bd;
-
-            Trigger hoverTrig = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-            hoverTrig.Setters.Add(new Setter(Border.BackgroundProperty, BrushHex("#F8FAFC"), "bd"));
-            hoverTrig.Setters.Add(new Setter(Border.BorderBrushProperty, BrushHex("#94A3B8"), "bd"));
-            tpl.Triggers.Add(hoverTrig);
-
-            Trigger pressTrig = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
-            pressTrig.Setters.Add(new Setter(Border.BackgroundProperty, BrushHex("#F1F5F9"), "bd"));
-            tpl.Triggers.Add(pressTrig);
-
-            b.Template = tpl;
+            b.Template = BuildButtonTemplate(10, new Thickness(11, 10, 11, 10), HorizontalAlignment.Stretch, "#F8FAFC", "#F1F5F9", "#94A3B8", null, false);
             if (onClick != null) b.Click += onClick;
             return b;
         }
@@ -1181,41 +1036,13 @@ namespace SipandaPanel
             double horizPad,
             RoutedEventHandler onClick)
         {
-            Button b = new Button();
-            b.Content = text;
-            b.Height = height;
-            b.FontSize = fontSize;
-            b.FontWeight = FontWeights.SemiBold;
-            b.Background = BrushHex(bgHex);
-            b.Foreground = BrushHex(fgHex);
-            b.BorderBrush = BrushHex(borderHex);
-            b.BorderThickness = new Thickness(1);
-            b.Cursor = Cursors.Hand;
-
-            ControlTemplate tpl = new ControlTemplate(typeof(Button));
-            FrameworkElementFactory bd = new FrameworkElementFactory(typeof(Border));
-            bd.Name = "bd";
-            bd.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
-            bd.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
-            bd.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
-            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(7));
-            bd.SetValue(Border.PaddingProperty, new Thickness(horizPad, 0, horizPad, 0));
-
-            FrameworkElementFactory cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            bd.AppendChild(cp);
-            tpl.VisualTree = bd;
-
-            Trigger hoverTrig = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-            hoverTrig.Setters.Add(new Setter(Border.BackgroundProperty, BrushHex(hoverBgHex), "bd"));
-            tpl.Triggers.Add(hoverTrig);
-
-            Trigger pressTrig = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
-            pressTrig.Setters.Add(new Setter(Border.BackgroundProperty, BrushHex(pressedBgHex), "bd"));
-            tpl.Triggers.Add(pressTrig);
-
-            b.Template = tpl;
+            Button b = new Button
+            {
+                Content = text, Height = height, FontSize = fontSize, FontWeight = FontWeights.SemiBold,
+                Background = BrushHex(bgHex), Foreground = BrushHex(fgHex), BorderBrush = BrushHex(borderHex),
+                BorderThickness = new Thickness(1), Cursor = Cursors.Hand,
+                Template = BuildButtonTemplate(7, new Thickness(horizPad, 0, horizPad, 0), HorizontalAlignment.Center, hoverBgHex, pressedBgHex, null, null, false)
+            };
             if (onClick != null) b.Click += onClick;
             return b;
         }
@@ -1241,15 +1068,7 @@ namespace SipandaPanel
             miWa.Click += delegate { StartWaAction(); };
 
             WinForms.ToolStripMenuItem miExit = new WinForms.ToolStripMenuItem("Keluar dari Panel Kontrol");
-            miExit.Click += delegate
-            {
-                AllowExit = true;
-                CleanupResources();
-                if (System.Windows.Application.Current != null)
-                {
-                    System.Windows.Application.Current.Shutdown();
-                }
-            };
+            miExit.Click += delegate { ShutdownPanel(); };
 
             TrayMenu.Items.AddRange(new WinForms.ToolStripItem[]
             {
@@ -1315,23 +1134,32 @@ namespace SipandaPanel
             catch { }
         }
 
-        private static void CaptureWindowScreenshot(string path)
+        private static void ShutdownPanel()
+        {
+            AllowExit = true;
+            CleanupResources();
+            if (System.Windows.Application.Current != null)
+            {
+                System.Windows.Application.Current.Shutdown();
+            }
+        }
+
+        private static void RenderToPng(Window win, FrameworkElement target, string path, double minW, double minH)
         {
             string dir = System.IO.Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
 
-            MainWin.WindowStartupLocation = WindowStartupLocation.Manual;
-            MainWin.Left = -3200;
-            MainWin.Top = -3200;
-            MainWin.ShowInTaskbar = false;
-            MainWin.Show();
-            MainWin.UpdateLayout();
+            win.WindowStartupLocation = WindowStartupLocation.Manual;
+            win.Left = -3200;
+            win.Top = -3200;
+            win.Show();
+            win.UpdateLayout();
 
             DispatcherFrame frame = new DispatcherFrame();
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Render, new Action(delegate { frame.Continue = false; }));
             Dispatcher.PushFrame(frame);
 
-            PresentationSource src = PresentationSource.FromVisual(MainWin);
+            PresentationSource src = PresentationSource.FromVisual(win);
             double dpiX = 96.0, dpiY = 96.0;
             if (src != null && src.CompositionTarget != null)
             {
@@ -1339,19 +1167,23 @@ namespace SipandaPanel
                 dpiY = 96.0 * src.CompositionTarget.TransformToDevice.M22;
             }
 
-            int pxW = (int)Math.Ceiling(OuterHost.ActualWidth * (dpiX / 96.0));
-            int pxH = (int)Math.Ceiling(OuterHost.ActualHeight * (dpiY / 96.0));
-            if (pxW < 1) pxW = 910;
-            if (pxH < 1) pxH = 580;
+            int pxW = Math.Max((int)minW, (int)Math.Ceiling(target.ActualWidth * (dpiX / 96.0)));
+            int pxH = Math.Max((int)minH, (int)Math.Ceiling(target.ActualHeight * (dpiY / 96.0)));
 
             RenderTargetBitmap rtb = new RenderTargetBitmap(pxW, pxH, dpiX, dpiY, PixelFormats.Pbgra32);
-            rtb.Render(OuterHost);
+            rtb.Render(target);
             PngBitmapEncoder enc = new PngBitmapEncoder();
             enc.Frames.Add(BitmapFrame.Create(rtb));
             using (FileStream fs = new FileStream(path, FileMode.Create, FileAccess.Write))
             {
                 enc.Save(fs);
             }
+        }
+
+        private static void CaptureWindowScreenshot(string path)
+        {
+            MainWin.ShowInTaskbar = false;
+            RenderToPng(MainWin, OuterHost, path, 910, 580);
             MainWin.Hide();
         }
 
@@ -1411,36 +1243,24 @@ namespace SipandaPanel
             {
                 try
                 {
-                    HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:3721/status");
-                    req.Timeout = 1500;
-                    req.ReadWriteTimeout = 1500;
-                    string apiKey = ReadWaApiKey();
-                    if (!string.IsNullOrEmpty(apiKey)) req.Headers.Add("x-api-key", apiKey);
+                    Dictionary<string, object> dict = FetchWaJson("http://127.0.0.1:3721/status", ReadWaApiKey(), 1500);
+                    string st = (dict != null && dict.ContainsKey("status") && dict["status"] != null) ? dict["status"].ToString() : "";
+                    bool hasQr = (dict != null && dict.ContainsKey("has_qr") && dict["has_qr"] is bool) ? (bool)dict["has_qr"] : false;
 
-                    using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
-                    using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                    if (st == "connected")
                     {
-                        string json = sr.ReadToEnd();
-                        JavaScriptSerializer ser = new JavaScriptSerializer();
-                        Dictionary<string, object> dict = ser.Deserialize<Dictionary<string, object>>(json);
-                        string st = (dict != null && dict.ContainsKey("status") && dict["status"] != null) ? dict["status"].ToString() : "";
-                        bool hasQr = (dict != null && dict.ContainsKey("has_qr") && dict["has_qr"] is bool) ? (bool)dict["has_qr"] : false;
-
-                        if (st == "connected")
-                        {
-                            snap.WaBadge = "● TERHUBUNG"; snap.WaBg = "#DCFCE7"; snap.WaFg = "#15803D";
-                            snap.SideWa = "Terhubung"; snap.SideWaDot = "#4ADE80"; snap.SideWaFg = "#DCFCE7";
-                        }
-                        else if (st == "qr_pending" || hasQr)
-                        {
-                            snap.WaBadge = "● SCAN QR"; snap.WaBg = "#FEF3C7"; snap.WaFg = "#B45309";
-                            snap.SideWa = "Scan QR"; snap.SideWaDot = "#FBBF24"; snap.SideWaFg = "#FEF3C7";
-                        }
-                        else
-                        {
-                            snap.WaBadge = string.Format("● AKTIF ({0})", st); snap.WaBg = "#FEF3C7"; snap.WaFg = "#B45309";
-                            snap.SideWa = "Aktif"; snap.SideWaDot = "#FBBF24"; snap.SideWaFg = "#FEF3C7";
-                        }
+                        snap.WaBadge = "● TERHUBUNG"; snap.WaBg = "#DCFCE7"; snap.WaFg = "#15803D";
+                        snap.SideWa = "Terhubung"; snap.SideWaDot = "#4ADE80"; snap.SideWaFg = "#DCFCE7";
+                    }
+                    else if (st == "qr_pending" || hasQr)
+                    {
+                        snap.WaBadge = "● SCAN QR"; snap.WaBg = "#FEF3C7"; snap.WaFg = "#B45309";
+                        snap.SideWa = "Scan QR"; snap.SideWaDot = "#FBBF24"; snap.SideWaFg = "#FEF3C7";
+                    }
+                    else
+                    {
+                        snap.WaBadge = string.Format("● AKTIF ({0})", st); snap.WaBg = "#FEF3C7"; snap.WaFg = "#B45309";
+                        snap.SideWa = "Aktif"; snap.SideWaDot = "#FBBF24"; snap.SideWaFg = "#FEF3C7";
                     }
                 }
                 catch
@@ -1553,9 +1373,17 @@ namespace SipandaPanel
         }
 
         // ── AKSI TOMBOL ───────────────────────────────────────────────────────────
-        private static void StartWebAction()
+        private static void RunWebServiceAction(
+            string initialMsg,
+            string initialDot,
+            Action<ServiceController> op,
+            string successMsg,
+            string failPrefix,
+            string devFallbackBat,
+            string devFeedback,
+            string missingServiceFeedback)
         {
-            SetFeedback("Menjalankan layanan web SIPANDA...", "#2563EB", "#2563EB");
+            SetFeedback(initialMsg, initialDot, initialDot);
             ThreadPool.QueueUserWorkItem(delegate
             {
                 using (ServiceController svc = GetSipandaService())
@@ -1564,99 +1392,91 @@ namespace SipandaPanel
                     {
                         try
                         {
-                            if (svc.Status != ServiceControllerStatus.Running)
-                            {
-                                svc.Start();
-                                svc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(15));
-                            }
-                            DispatchFeedback("Layanan SIPANDA-Web berhasil dijalankan.", "#15803D", true);
+                            op(svc);
+                            DispatchFeedback(successMsg, "#15803D", true);
                         }
                         catch (Exception ex)
                         {
-                            DispatchFeedback("Gagal menyalakan SIPANDA-Web: " + ex.Message, "#DC2626", true);
+                            DispatchFeedback(failPrefix + ex.Message, "#DC2626", true);
                         }
-                    }
-                    else
-                    {
-                        string devBat = System.IO.Path.Combine(AppDir, "mulai-dev.bat");
-                        if (File.Exists(devBat))
-                        {
-                            RunBatch(devBat, AppDir);
-                            DispatchFeedback("Peluncur development mulai-dev.bat dibuka.", "#2563EB", true);
-                        }
-                        else
-                        {
-                            DispatchFeedback("Layanan SIPANDA-Web tidak ditemukan. Klik Perbaiki Sistem.", "#DC2626", true);
-                        }
+                        return;
                     }
                 }
+
+                if (!string.IsNullOrEmpty(devFallbackBat))
+                {
+                    string bat = System.IO.Path.Combine(AppDir, devFallbackBat);
+                    if (File.Exists(bat))
+                    {
+                        RunBatch(bat, AppDir);
+                        DispatchFeedback(devFeedback, "#2563EB", true);
+                        return;
+                    }
+                }
+                DispatchFeedback(missingServiceFeedback, "#DC2626", true);
             });
+        }
+
+        private static void StartWebAction()
+        {
+            RunWebServiceAction(
+                "Menjalankan layanan web SIPANDA...", "#2563EB",
+                delegate(ServiceController svc)
+                {
+                    if (svc.Status != ServiceControllerStatus.Running)
+                    {
+                        svc.Start();
+                        svc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(15));
+                    }
+                },
+                "Layanan SIPANDA-Web berhasil dijalankan.",
+                "Gagal menyalakan SIPANDA-Web: ",
+                "mulai-dev.bat",
+                "Peluncur development mulai-dev.bat dibuka.",
+                "Layanan SIPANDA-Web tidak ditemukan. Klik Perbaiki Sistem."
+            );
         }
 
         private static void StopWebAction()
         {
-            SetFeedback("Menghentikan layanan SIPANDA-Web...", "#B45309", "#F59E0B");
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                using (ServiceController svc = GetSipandaService())
+            RunWebServiceAction(
+                "Menghentikan layanan SIPANDA-Web...", "#F59E0B",
+                delegate(ServiceController svc)
                 {
-                    if (svc != null)
+                    if (svc.Status == ServiceControllerStatus.Running || svc.Status == ServiceControllerStatus.Paused)
                     {
-                        try
-                        {
-                            if (svc.Status == ServiceControllerStatus.Running || svc.Status == ServiceControllerStatus.Paused)
-                            {
-                                svc.Stop();
-                                svc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(15));
-                            }
-                            DispatchFeedback("Layanan SIPANDA-Web dihentikan.", "#475569", true);
-                        }
-                        catch (Exception ex)
-                        {
-                            DispatchFeedback("Gagal menghentikan SIPANDA-Web: " + ex.Message, "#DC2626", true);
-                        }
+                        svc.Stop();
+                        svc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(15));
                     }
-                    else
-                    {
-                        string stopBat = System.IO.Path.Combine(AppDir, "berhenti-dev.bat");
-                        if (File.Exists(stopBat)) RunBatch(stopBat, AppDir);
-                        DispatchFeedback("Permintaan berhenti dikirim.", "#475569", true);
-                    }
-                }
-            });
+                },
+                "Layanan SIPANDA-Web dihentikan.",
+                "Gagal menghentikan SIPANDA-Web: ",
+                "berhenti-dev.bat",
+                "Permintaan berhenti dikirim.",
+                "Layanan SIPANDA-Web belum terpasang."
+            );
         }
 
         private static void RestartWebAction()
         {
-            SetFeedback("Memulai ulang layanan SIPANDA-Web...", "#2563EB", "#2563EB");
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                using (ServiceController svc = GetSipandaService())
+            RunWebServiceAction(
+                "Memulai ulang layanan SIPANDA-Web...", "#2563EB",
+                delegate(ServiceController svc)
                 {
-                    if (svc != null)
+                    if (svc.Status == ServiceControllerStatus.Running)
                     {
-                        try
-                        {
-                            if (svc.Status == ServiceControllerStatus.Running)
-                            {
-                                svc.Stop();
-                                svc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(15));
-                            }
-                            svc.Start();
-                            svc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(15));
-                            DispatchFeedback("Layanan SIPANDA-Web berhasil di-restart.", "#15803D", true);
-                        }
-                        catch (Exception ex)
-                        {
-                            DispatchFeedback("Gagal restart SIPANDA-Web: " + ex.Message, "#DC2626", true);
-                        }
+                        svc.Stop();
+                        svc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(15));
                     }
-                    else
-                    {
-                        DispatchFeedback("Layanan SIPANDA-Web belum terpasang.", "#DC2626", true);
-                    }
-                }
-            });
+                    svc.Start();
+                    svc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(15));
+                },
+                "Layanan SIPANDA-Web berhasil di-restart.",
+                "Gagal restart SIPANDA-Web: ",
+                null,
+                null,
+                "Layanan SIPANDA-Web belum terpasang."
+            );
         }
 
         private static void StartWaAction()
@@ -1741,18 +1561,22 @@ namespace SipandaPanel
             return "";
         }
 
-        private static Window CreateWaQrDialogWindow(
-            out Grid hostGrid,
-            out Border statusBadge,
-            out TextBlock statusBadgeText,
-            out Image qrImage,
-            out TextBlock overlayTitle,
-            out TextBlock overlaySub,
-            out StackPanel overlayPanel,
-            out Button closeBtn,
-            out Button refreshBtn,
-            out Button doneBtn)
+        private class WaQrDialogControls
         {
+            public Window Dialog;
+            public Grid HostGrid;
+            public Border StatusBadge;
+            public TextBlock StatusBadgeText;
+            public Image QrImage;
+            public TextBlock OverlayTitle;
+            public TextBlock OverlaySub;
+            public StackPanel OverlayPanel;
+            public Button RefreshBtn;
+        }
+
+        private static WaQrDialogControls CreateWaQrDialogWindow()
+        {
+            WaQrDialogControls ctl = new WaQrDialogControls();
             Window dlg = new Window();
             dlg.Title = "Tautkan WhatsApp SIPANDA";
             dlg.Width = 400;
@@ -1773,38 +1597,22 @@ namespace SipandaPanel
                 dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             }
 
-            hostGrid = new Grid();
-            hostGrid.Background = Brushes.Transparent;
-
-            Border shell = new Border();
-            shell.Margin = new Thickness(10);
-            shell.CornerRadius = new CornerRadius(14);
-            shell.Background = WhiteB;
-            shell.BorderBrush = BrushHex("#CBD5E1");
-            shell.BorderThickness = new Thickness(1);
-            DropShadowEffect ds = new DropShadowEffect();
-            ds.BlurRadius = 16;
-            ds.ShadowDepth = 4;
-            ds.Direction = 270;
-            ds.Opacity = 0.22;
-            ds.Color = Colors.Black;
-            shell.Effect = ds;
-            hostGrid.Children.Add(shell);
+            ctl.HostGrid = new Grid { Background = Brushes.Transparent };
+            Border shell = new Border
+            {
+                Margin = new Thickness(10), CornerRadius = new CornerRadius(14),
+                Background = WhiteB, BorderBrush = BrushHex("#CBD5E1"), BorderThickness = new Thickness(1),
+                Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 4, Direction = 270, Opacity = 0.22, Color = Colors.Black }
+            };
+            ctl.HostGrid.Children.Add(shell);
 
             StackPanel root = new StackPanel();
             shell.Child = root;
 
-            // Header
-            Border hdr = new Border();
-            hdr.Background = BrushHex("#0A1628");
-            hdr.CornerRadius = new CornerRadius(13, 13, 0, 0);
-            hdr.Padding = new Thickness(16, 12, 12, 12);
+            Border hdr = new Border { Background = BrushHex("#0A1628"), CornerRadius = new CornerRadius(13, 13, 0, 0), Padding = new Thickness(16, 12, 12, 12) };
             hdr.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
             {
-                if (e.ChangedButton == MouseButton.Left)
-                {
-                    try { dlg.DragMove(); } catch { }
-                }
+                if (e.ChangedButton == MouseButton.Left) { try { dlg.DragMove(); } catch { } }
             };
             root.Children.Add(hdr);
 
@@ -1816,99 +1624,51 @@ namespace SipandaPanel
             StackPanel hdrTxt = new StackPanel();
             Grid.SetColumn(hdrTxt, 0);
             hdrGrid.Children.Add(hdrTxt);
+            hdrTxt.Children.Add(new TextBlock { Text = "Tautkan WhatsApp SIPANDA", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = WhiteB });
+            hdrTxt.Children.Add(new TextBlock { Text = "WhatsApp HP → Perangkat Tertaut → Tautkan Perangkat", FontSize = 10.5, Foreground = BrushHex("#94A3B8"), Margin = new Thickness(0, 2, 0, 0) });
 
-            TextBlock tTitle = new TextBlock();
-            tTitle.Text = "Tautkan WhatsApp SIPANDA";
-            tTitle.FontSize = 14;
-            tTitle.FontWeight = FontWeights.Bold;
-            tTitle.Foreground = WhiteB;
-            hdrTxt.Children.Add(tTitle);
-
-            TextBlock tSub = new TextBlock();
-            tSub.Text = "WhatsApp HP → Perangkat Tertaut → Tautkan Perangkat";
-            tSub.FontSize = 10.5;
-            tSub.Foreground = BrushHex("#94A3B8");
-            tSub.Margin = new Thickness(0, 2, 0, 0);
-            hdrTxt.Children.Add(tSub);
-
-            closeBtn = MakeWindowChromeButton("✕", "#1E293B", "#EF4444", "#CBD5E1", "#FFFFFF", "Tutup", delegate { dlg.Close(); });
+            Button closeBtn = MakeWindowChromeButton("✕", "#1E293B", "#EF4444", "#CBD5E1", "#FFFFFF", "Tutup", delegate { dlg.Close(); });
             closeBtn.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(closeBtn, 1);
             hdrGrid.Children.Add(closeBtn);
 
-            // Body
-            StackPanel body = new StackPanel();
-            body.Margin = new Thickness(18, 14, 18, 16);
+            StackPanel body = new StackPanel { Margin = new Thickness(18, 14, 18, 16) };
             root.Children.Add(body);
 
-            statusBadge = new Border();
-            statusBadge.CornerRadius = new CornerRadius(10);
-            statusBadge.Padding = new Thickness(12, 4, 12, 4);
-            statusBadge.Background = BrushHex("#EFF6FF");
-            statusBadge.HorizontalAlignment = HorizontalAlignment.Center;
-            statusBadge.Margin = new Thickness(0, 0, 0, 12);
-            statusBadgeText = new TextBlock();
-            statusBadgeText.Text = "● MENYIAPKAN LAYANAN...";
-            statusBadgeText.FontSize = 11;
-            statusBadgeText.FontWeight = FontWeights.Bold;
-            statusBadgeText.Foreground = BrushHex("#1D4ED8");
-            statusBadge.Child = statusBadgeText;
-            body.Children.Add(statusBadge);
+            ctl.StatusBadge = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 4, 12, 4), Background = BrushHex("#EFF6FF"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 12) };
+            ctl.StatusBadgeText = new TextBlock { Text = "● MENYIAPKAN LAYANAN...", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = BrushHex("#1D4ED8") };
+            ctl.StatusBadge.Child = ctl.StatusBadgeText;
+            body.Children.Add(ctl.StatusBadge);
 
-            Border qrFrame = new Border();
-            qrFrame.Width = 264;
-            qrFrame.Height = 264;
-            qrFrame.CornerRadius = new CornerRadius(12);
-            qrFrame.Background = WhiteB;
-            qrFrame.BorderBrush = Slate200;
-            qrFrame.BorderThickness = new Thickness(1);
-            qrFrame.HorizontalAlignment = HorizontalAlignment.Center;
-            qrFrame.Margin = new Thickness(0, 0, 0, 14);
+            Border qrFrame = new Border { Width = 264, Height = 264, CornerRadius = new CornerRadius(12), Background = WhiteB, BorderBrush = Slate200, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 14) };
             body.Children.Add(qrFrame);
 
             Grid qrStack = new Grid();
             qrFrame.Child = qrStack;
 
-            qrImage = new Image();
-            qrImage.Width = 240;
-            qrImage.Height = 240;
-            qrImage.Visibility = Visibility.Collapsed;
-            RenderOptions.SetBitmapScalingMode(qrImage, BitmapScalingMode.NearestNeighbor);
-            qrStack.Children.Add(qrImage);
+            ctl.QrImage = new Image { Width = 240, Height = 240, Visibility = Visibility.Collapsed };
+            RenderOptions.SetBitmapScalingMode(ctl.QrImage, BitmapScalingMode.NearestNeighbor);
+            qrStack.Children.Add(ctl.QrImage);
 
-            overlayPanel = new StackPanel();
-            overlayPanel.VerticalAlignment = VerticalAlignment.Center;
-            overlayPanel.HorizontalAlignment = HorizontalAlignment.Center;
-            overlayPanel.Margin = new Thickness(16);
-            qrStack.Children.Add(overlayPanel);
+            ctl.OverlayPanel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(16) };
+            qrStack.Children.Add(ctl.OverlayPanel);
 
-            overlayTitle = new TextBlock();
-            overlayTitle.Text = "Memuat QR Code...";
-            overlayTitle.FontSize = 13;
-            overlayTitle.FontWeight = FontWeights.Bold;
-            overlayTitle.Foreground = Slate900;
-            overlayTitle.TextAlignment = TextAlignment.Center;
-            overlayTitle.TextWrapping = TextWrapping.Wrap;
-            overlayPanel.Children.Add(overlayTitle);
+            ctl.OverlayTitle = new TextBlock { Text = "Memuat QR Code...", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Slate900, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
+            ctl.OverlayPanel.Children.Add(ctl.OverlayTitle);
 
-            overlaySub = new TextBlock();
-            overlaySub.Text = "Menghubungi gateway WhatsApp lokal di port 3721.";
-            overlaySub.FontSize = 11;
-            overlaySub.Foreground = Slate500;
-            overlaySub.TextAlignment = TextAlignment.Center;
-            overlaySub.TextWrapping = TextWrapping.Wrap;
-            overlaySub.Margin = new Thickness(0, 6, 0, 0);
-            overlayPanel.Children.Add(overlaySub);
+            ctl.OverlaySub = new TextBlock { Text = "Menghubungi gateway WhatsApp lokal di port 3721.", FontSize = 11, Foreground = Slate500, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+            ctl.OverlayPanel.Children.Add(ctl.OverlaySub);
 
             Grid btnRow = MakeStarRow(new double[] { 1, 10, 1 }, new bool[] { true, false, true });
-            refreshBtn = MakeStyledButton("Segarkan QR", "#F8FAFC", "#EFF6FF", "#E2E8F0", "#1E293B", "#CBD5E1", 32, 12, 10, null);
-            btnRow.Children.Add(MakeCol(refreshBtn, 0));
-            doneBtn = MakeStyledButton("Tutup", "#2563EB", "#1D4ED8", "#1E40AF", "#FFFFFF", "#2563EB", 32, 12, 10, delegate { dlg.Close(); });
+            ctl.RefreshBtn = MakeStyledButton("Segarkan QR", "#F8FAFC", "#EFF6FF", "#E2E8F0", "#1E293B", "#CBD5E1", 32, 12, 10, null);
+            btnRow.Children.Add(MakeCol(ctl.RefreshBtn, 0));
+            Button doneBtn = MakeStyledButton("Tutup", "#2563EB", "#1D4ED8", "#1E40AF", "#FFFFFF", "#2563EB", 32, 12, 10, delegate { dlg.Close(); });
             btnRow.Children.Add(MakeCol(doneBtn, 2));
             body.Children.Add(btnRow);
 
-            dlg.Content = hostGrid;
-            return dlg;
+            dlg.Content = ctl.HostGrid;
+            ctl.Dialog = dlg;
+            return ctl;
         }
 
         private static ImageSource RenderQrMatrixToBitmap(List<string> matrix)
@@ -1958,20 +1718,8 @@ namespace SipandaPanel
                 catch { WaQrWin = null; }
             }
 
-            Grid hostGrid;
-            Border statusBadge;
-            TextBlock statusBadgeText;
-            Image qrImage;
-            TextBlock overlayTitle;
-            TextBlock overlaySub;
-            StackPanel overlayPanel;
-            Button closeBtn, refreshBtn, doneBtn;
-
-            Window dlg = CreateWaQrDialogWindow(
-                out hostGrid, out statusBadge, out statusBadgeText,
-                out qrImage, out overlayTitle, out overlaySub, out overlayPanel,
-                out closeBtn, out refreshBtn, out doneBtn
-            );
+            WaQrDialogControls ctl = CreateWaQrDialogWindow();
+            Window dlg = ctl.Dialog;
             WaQrWin = dlg;
 
             string lastQrRendered = "";
@@ -2032,32 +1780,32 @@ namespace SipandaPanel
 
                             if (state == "connected")
                             {
-                                SetBadge(statusBadge, statusBadgeText, "● WHATSAPP TERHUBUNG", "#DCFCE7", "#15803D");
-                                qrImage.Visibility = Visibility.Collapsed;
-                                overlayTitle.Text = "✓ WhatsApp Sudah Tertaut!";
-                                overlaySub.Text = "Notifikasi otomatis aktif di latar belakang tanpa jendela terminal.";
-                                overlayPanel.Visibility = Visibility.Visible;
+                                SetBadge(ctl.StatusBadge, ctl.StatusBadgeText, "● WHATSAPP TERHUBUNG", "#DCFCE7", "#15803D");
+                                ctl.QrImage.Visibility = Visibility.Collapsed;
+                                ctl.OverlayTitle.Text = "✓ WhatsApp Sudah Tertaut!";
+                                ctl.OverlaySub.Text = "Notifikasi otomatis aktif di latar belakang tanpa jendela terminal.";
+                                ctl.OverlayPanel.Visibility = Visibility.Visible;
                                 RefreshStatuses();
                             }
                             else if (qrMatrix != null && qrMatrix.Count > 0)
                             {
-                                SetBadge(statusBadge, statusBadgeText, "● PINDAI QR SEKARANG", "#FEF3C7", "#B45309");
+                                SetBadge(ctl.StatusBadge, ctl.StatusBadgeText, "● PINDAI QR SEKARANG", "#FEF3C7", "#B45309");
                                 if (qrRaw != lastQrRendered)
                                 {
                                     lastQrRendered = qrRaw;
-                                    qrImage.Source = RenderQrMatrixToBitmap(qrMatrix);
+                                    ctl.QrImage.Source = RenderQrMatrixToBitmap(qrMatrix);
                                 }
-                                qrImage.Visibility = Visibility.Visible;
-                                overlayPanel.Visibility = Visibility.Collapsed;
+                                ctl.QrImage.Visibility = Visibility.Visible;
+                                ctl.OverlayPanel.Visibility = Visibility.Collapsed;
                                 RefreshStatuses();
                             }
                             else
                             {
-                                SetBadge(statusBadge, statusBadgeText, "● MENYIAPKAN QR...", "#EFF6FF", "#1D4ED8");
-                                qrImage.Visibility = Visibility.Collapsed;
-                                overlayTitle.Text = "Menyiapkan QR Code...";
-                                overlaySub.Text = string.IsNullOrEmpty(errMsg) ? "Menunggu WhatsApp Web siap..." : errMsg;
-                                overlayPanel.Visibility = Visibility.Visible;
+                                SetBadge(ctl.StatusBadge, ctl.StatusBadgeText, "● MENYIAPKAN QR...", "#EFF6FF", "#1D4ED8");
+                                ctl.QrImage.Visibility = Visibility.Collapsed;
+                                ctl.OverlayTitle.Text = "Menyiapkan QR Code...";
+                                ctl.OverlaySub.Text = string.IsNullOrEmpty(errMsg) ? "Menunggu WhatsApp Web siap..." : errMsg;
+                                ctl.OverlayPanel.Visibility = Visibility.Visible;
                             }
                         }));
                     }
@@ -2071,7 +1819,7 @@ namespace SipandaPanel
             DispatcherTimer qrTimer = new DispatcherTimer();
             qrTimer.Interval = TimeSpan.FromSeconds(2);
             qrTimer.Tick += delegate { pollOnce(); };
-            refreshBtn.Click += delegate { pollOnce(); };
+            ctl.RefreshBtn.Click += delegate { pollOnce(); };
 
             dlg.Closed += delegate
             {
@@ -2103,24 +1851,7 @@ namespace SipandaPanel
 
         private static void CaptureQrDialogPreview(string path)
         {
-            string dir = System.IO.Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
-
-            Grid hostGrid;
-            Border statusBadge;
-            TextBlock statusBadgeText;
-            Image qrImage;
-            TextBlock overlayTitle;
-            TextBlock overlaySub;
-            StackPanel overlayPanel;
-            Button closeBtn, refreshBtn, doneBtn;
-
-            Window dlg = CreateWaQrDialogWindow(
-                out hostGrid, out statusBadge, out statusBadgeText,
-                out qrImage, out overlayTitle, out overlaySub, out overlayPanel,
-                out closeBtn, out refreshBtn, out doneBtn
-            );
-
+            WaQrDialogControls ctl = CreateWaQrDialogWindow();
             List<string> sample = new List<string>
             {
                 "111111101011001111111",
@@ -2145,40 +1876,13 @@ namespace SipandaPanel
                 "100000101001100100101",
                 "111111101110101011011"
             };
-            SetBadge(statusBadge, statusBadgeText, "● PINDAI QR SEKARANG", "#FEF3C7", "#B45309");
-            qrImage.Source = RenderQrMatrixToBitmap(sample);
-            qrImage.Visibility = Visibility.Visible;
-            overlayPanel.Visibility = Visibility.Collapsed;
+            SetBadge(ctl.StatusBadge, ctl.StatusBadgeText, "● PINDAI QR SEKARANG", "#FEF3C7", "#B45309");
+            ctl.QrImage.Source = RenderQrMatrixToBitmap(sample);
+            ctl.QrImage.Visibility = Visibility.Visible;
+            ctl.OverlayPanel.Visibility = Visibility.Collapsed;
 
-            dlg.WindowStartupLocation = WindowStartupLocation.Manual;
-            dlg.Left = -3200;
-            dlg.Top = -3200;
-            dlg.Show();
-            dlg.UpdateLayout();
-
-            DispatcherFrame frame = new DispatcherFrame();
-            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Render, new Action(delegate { frame.Continue = false; }));
-            Dispatcher.PushFrame(frame);
-
-            PresentationSource src = PresentationSource.FromVisual(dlg);
-            double dpiX = 96.0, dpiY = 96.0;
-            if (src != null && src.CompositionTarget != null)
-            {
-                dpiX = 96.0 * src.CompositionTarget.TransformToDevice.M11;
-                dpiY = 96.0 * src.CompositionTarget.TransformToDevice.M22;
-            }
-            int pxW = Math.Max(400, (int)Math.Ceiling(hostGrid.ActualWidth * (dpiX / 96.0)));
-            int pxH = Math.Max(420, (int)Math.Ceiling(hostGrid.ActualHeight * (dpiY / 96.0)));
-
-            RenderTargetBitmap rtb = new RenderTargetBitmap(pxW, pxH, dpiX, dpiY, PixelFormats.Pbgra32);
-            rtb.Render(hostGrid);
-            PngBitmapEncoder enc = new PngBitmapEncoder();
-            enc.Frames.Add(BitmapFrame.Create(rtb));
-            using (FileStream fs = new FileStream(path, FileMode.Create, FileAccess.Write))
-            {
-                enc.Save(fs);
-            }
-            dlg.Close();
+            RenderToPng(ctl.Dialog, ctl.HostGrid, path, 400, 420);
+            ctl.Dialog.Close();
         }
 
         private static void StopWaAction()
@@ -2261,8 +1965,15 @@ namespace SipandaPanel
 
                     string logDir = System.IO.Path.Combine(DataDir, "logs");
                     if (!Directory.Exists(logDir)) Directory.CreateDirectory(logDir);
-                    string cfLog = System.IO.Path.Combine(logDir, "cloudflared.log");
-                    try { if (File.Exists(cfLog)) File.Delete(cfLog); } catch { }
+                    string cfLog = System.IO.Path.Combine(logDir, "cloudflared-" + DateTime.UtcNow.Ticks + ".log");
+                    try
+                    {
+                        foreach (string oldLog in Directory.GetFiles(logDir, "cloudflared*.log"))
+                        {
+                            try { File.Delete(oldLog); } catch { }
+                        }
+                    }
+                    catch { }
 
                     ProcessStartInfo psi = new ProcessStartInfo(
                         cfExe,
@@ -2290,8 +2001,8 @@ namespace SipandaPanel
                                     using (FileStream fs = new FileStream(cfLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                                     using (StreamReader sr = new StreamReader(fs, Encoding.UTF8))
                                     {
-                                        Match m = urlRx.Match(sr.ReadToEnd());
-                                        if (m.Success) capturedUrl = m.Value;
+                                        MatchCollection matches = urlRx.Matches(sr.ReadToEnd());
+                                        if (matches.Count > 0) capturedUrl = matches[matches.Count - 1].Value;
                                     }
                                 }
                             }
@@ -2387,7 +2098,7 @@ namespace SipandaPanel
                 {
                     string d = System.IO.Path.GetDirectoryName(f);
                     if (!string.IsNullOrEmpty(d) && !Directory.Exists(d)) Directory.CreateDirectory(d);
-                    File.WriteAllText(f, json, Encoding.UTF8);
+                    File.WriteAllText(f, json, Utf8NoBom);
                 }
                 catch { }
             }
@@ -2401,7 +2112,7 @@ namespace SipandaPanel
             {
                 try
                 {
-                    if (File.Exists(f)) File.WriteAllText(f, inactiveJson, Encoding.UTF8);
+                    if (File.Exists(f)) File.WriteAllText(f, inactiveJson, Utf8NoBom);
                 }
                 catch { }
             }
@@ -2413,8 +2124,15 @@ namespace SipandaPanel
         {
             if (!string.IsNullOrEmpty(CurrentTunnelUrl))
             {
-                System.Windows.Clipboard.SetText(CurrentTunnelUrl);
-                SetFeedback("Link disalin ke clipboard: " + CurrentTunnelUrl, "#15803D", "#16A34A");
+                try
+                {
+                    System.Windows.Clipboard.SetText(CurrentTunnelUrl);
+                    SetFeedback("Link disalin ke clipboard: " + CurrentTunnelUrl, "#15803D", "#16A34A");
+                }
+                catch (Exception ex)
+                {
+                    SetFeedback("Gagal menyalin link ke clipboard: " + ex.Message, "#DC2626", "#DC2626");
+                }
             }
             else
             {
@@ -2471,13 +2189,7 @@ namespace SipandaPanel
                     psi.WorkingDirectory = AppDir;
                     psi.UseShellExecute = true;
                     Process.Start(psi);
-
-                    AllowExit = true;
-                    CleanupResources();
-                    if (System.Windows.Application.Current != null)
-                    {
-                        System.Windows.Application.Current.Shutdown();
-                    }
+                    ShutdownPanel();
                     return;
                 }
                 catch (Exception ex)
@@ -2492,12 +2204,7 @@ namespace SipandaPanel
             if (File.Exists(hapusBat))
             {
                 RunBatch(hapusBat, System.IO.Path.GetDirectoryName(hapusBat));
-                AllowExit = true;
-                CleanupResources();
-                if (System.Windows.Application.Current != null)
-                {
-                    System.Windows.Application.Current.Shutdown();
-                }
+                ShutdownPanel();
                 return;
             }
 
@@ -2528,16 +2235,20 @@ namespace SipandaPanel
 
         private static bool IsLocalPortOpen(int port, int timeoutMs)
         {
-            if (IsPortListeningTcpTable(port)) return true;
+            bool listening;
+            if (TryCheckPortListeningTcpTable(port, out listening)) return listening;
             try
             {
                 using (TcpClient client = new TcpClient())
                 {
                     IAsyncResult iar = client.BeginConnect("127.0.0.1", port, null, null);
-                    if (iar.AsyncWaitHandle.WaitOne(timeoutMs, false))
+                    using (WaitHandle wh = iar.AsyncWaitHandle)
                     {
-                        client.EndConnect(iar);
-                        return true;
+                        if (wh.WaitOne(timeoutMs, false))
+                        {
+                            client.EndConnect(iar);
+                            return true;
+                        }
                     }
                 }
             }
@@ -2545,15 +2256,21 @@ namespace SipandaPanel
             return false;
         }
 
-        private static bool IsPortListeningTcpTable(int port)
+        private static bool TryCheckPortListeningTcpTable(int port, out bool isListening)
         {
+            isListening = false;
             try
             {
                 IPGlobalProperties props = IPGlobalProperties.GetIPGlobalProperties();
                 foreach (IPEndPoint ep in props.GetActiveTcpListeners())
                 {
-                    if (ep.Port == port) return true;
+                    if (ep.Port == port)
+                    {
+                        isListening = true;
+                        return true;
+                    }
                 }
+                return true;
             }
             catch { }
             return false;
@@ -2577,7 +2294,11 @@ namespace SipandaPanel
             {
                 try
                 {
-                    if (!p.HasExited) p.Kill();
+                    if (!p.HasExited)
+                    {
+                        p.Kill();
+                        p.WaitForExit(3000);
+                    }
                 }
                 catch { }
                 finally
@@ -2757,16 +2478,18 @@ namespace SipandaPanel
             }
             catch (WebException wex)
             {
-                HttpWebResponse hresp = wex.Response as HttpWebResponse;
-                if (hresp != null && hresp.StatusCode == HttpStatusCode.NotFound)
+                using (HttpWebResponse hresp = wex.Response as HttpWebResponse)
                 {
-                    errorKind = "notfound";
-                    errorMsg = "Belum ada rilis pembaruan yang dipublikasikan di server GitHub.";
-                }
-                else
-                {
-                    errorKind = "network";
-                    errorMsg = "Tidak dapat terhubung ke server pembaruan. Pastikan PC Server terhubung ke internet.";
+                    if (hresp != null && hresp.StatusCode == HttpStatusCode.NotFound)
+                    {
+                        errorKind = "notfound";
+                        errorMsg = "Belum ada rilis pembaruan yang dipublikasikan di server GitHub.";
+                    }
+                    else
+                    {
+                        errorKind = "network";
+                        errorMsg = "Tidak dapat terhubung ke server pembaruan. Pastikan PC Server terhubung ke internet.";
+                    }
                 }
                 return false;
             }
@@ -2776,6 +2499,14 @@ namespace SipandaPanel
                 errorMsg = ex.Message;
                 return false;
             }
+        }
+
+        private static void ResetUpdateAvailableButton()
+        {
+            SetUpdateButtonState(
+                string.Format("● Update Tersedia (v{0})", LatestVersionStr),
+                "#38F59E0B", "#88F59E0B", "#FDE68A", true
+            );
         }
 
         private static void ApplyUpdateCheckResult(bool success, bool isManual, string errorKind, string errorMsg)
@@ -2800,10 +2531,7 @@ namespace SipandaPanel
 
             if (UpdateAvailable)
             {
-                SetUpdateButtonState(
-                    string.Format("● Update Tersedia (v{0})", LatestVersionStr),
-                    "#38F59E0B", "#88F59E0B", "#FDE68A", true
-                );
+                ResetUpdateAvailableButton();
                 SetFeedback(
                     string.Format("Pembaruan SIPANDA v{0} tersedia. Klik tombol Update Tersedia di menu kiri.", LatestVersionStr),
                     "#B45309", "#F59E0B"
@@ -2902,133 +2630,98 @@ namespace SipandaPanel
             }
 
             string safeInstallerName = System.IO.Path.GetFileName(LatestInstallerName);
-            if (!IsTrustedGitHubUrl(LatestInstallerUrl) || string.IsNullOrEmpty(safeInstallerName))
+            string expectedSha = (LatestInstallerSha256 ?? "").Trim();
+            if (!IsTrustedGitHubUrl(LatestInstallerUrl) || string.IsNullOrEmpty(safeInstallerName) || expectedSha.Length != 64)
             {
+                SetFeedback("Checksum SHA-256 rilis tidak tersedia. Membuka halaman rilis resmi di browser...", "#B45309", "#F59E0B");
                 OpenBrowser(IsTrustedGitHubUrl(LatestReleasePageUrl) ? LatestReleasePageUrl : ReleasesPageUrl);
                 return;
             }
 
             UpdateCheckBusy = true;
-            SetUpdateButtonState("Mengunduh (0%)...", "#383B82F6", "#883B82F6", "#BFDBFE", false);
-            SetFeedback(string.Format("Mengunduh {0}...", safeInstallerName), "#1D4ED8", "#3B82F6");
+            SetUpdateButtonState("Mengunduh pembaruan...", "#383B82F6", "#883B82F6", "#BFDBFE", false);
+            SetFeedback(string.Format("Mengunduh & memverifikasi {0}...", safeInstallerName), "#1D4ED8", "#3B82F6");
 
             string destFile = System.IO.Path.Combine(System.IO.Path.GetTempPath(), safeInstallerName);
             try { if (File.Exists(destFile)) File.Delete(destFile); } catch { }
 
-            Thread dlThread = new Thread(delegate ()
+            ThreadPool.QueueUserWorkItem(delegate
             {
-                WebClient wc = null;
+                bool downloadOk = false;
+                bool hashOk = false;
+                string errMsg = "";
                 try
                 {
-                    wc = new WebClient();
-                    wc.Headers.Add("User-Agent", "SIPANDA-Panel/" + AppVersion);
-                    int lastPct = -1;
-                    wc.DownloadProgressChanged += delegate (object s, DownloadProgressChangedEventArgs ev)
+                    using (WebClient wc = new WebClient())
                     {
-                        if (ev.ProgressPercentage != lastPct && ev.ProgressPercentage % 5 == 0)
-                        {
-                            lastPct = ev.ProgressPercentage;
-                            if (MainWin != null)
-                            {
-                                MainWin.Dispatcher.BeginInvoke(new Action(delegate
-                                {
-                                    SetUpdateButtonState(
-                                        string.Format("Mengunduh ({0}%)...", ev.ProgressPercentage),
-                                        "#383B82F6", "#883B82F6", "#BFDBFE", false
-                                    );
-                                }));
-                            }
-                        }
-                    };
-                    wc.DownloadFileCompleted += delegate (object s, System.ComponentModel.AsyncCompletedEventArgs ev)
+                        wc.Headers.Add("User-Agent", "SIPANDA-Panel/" + AppVersion);
+                        wc.DownloadFile(new Uri(LatestInstallerUrl), destFile);
+                    }
+                    downloadOk = File.Exists(destFile);
+                    if (downloadOk)
                     {
-                        try { if (wc != null) wc.Dispose(); } catch { }
-                        if (MainWin != null)
-                        {
-                            MainWin.Dispatcher.BeginInvoke(new Action(delegate
-                            {
-                                UpdateCheckBusy = false;
-                                if (ev.Error != null || !File.Exists(destFile))
-                                {
-                                    SetUpdateButtonState(
-                                        string.Format("● Update Tersedia (v{0})", LatestVersionStr),
-                                        "#38F59E0B", "#88F59E0B", "#FDE68A", true
-                                    );
-                                    SetFeedback("Gagal mengunduh pemasang. Membuka halaman rilis di browser...", "#B45309", "#F59E0B");
-                                    WinForms.MessageBox.Show(
-                                        "Pengunduhan otomatis gagal (" + (ev.Error != null ? ev.Error.Message : "berkas tidak lengkap") + "). Halaman rilis akan dibuka di browser agar Anda dapat mengunduh manual.",
-                                        "Gagal Mengunduh Pembaruan",
-                                        WinForms.MessageBoxButtons.OK,
-                                        WinForms.MessageBoxIcon.Warning
-                                    );
-                                    OpenBrowser(LatestReleasePageUrl);
-                                    return;
-                                }
-
-                                if (!VerifyFileSha256(destFile, LatestInstallerSha256))
-                                {
-                                    try { if (File.Exists(destFile)) File.Delete(destFile); } catch { }
-                                    SetUpdateButtonState(
-                                        string.Format("● Update Tersedia (v{0})", LatestVersionStr),
-                                        "#38F59E0B", "#88F59E0B", "#FDE68A", true
-                                    );
-                                    SetFeedback("Verifikasi SHA-256 berkas unduhan gagal! Unduhan dibatalkan.", "#DC2626", "#DC2626");
-                                    WinForms.MessageBox.Show(
-                                        "Checksum SHA-256 berkas pembaruan tidak cocok dengan rilis GitHub. Eksekusi dibatalkan demi keamanan.",
-                                        "Verifikasi Keamanan Gagal",
-                                        WinForms.MessageBoxButtons.OK,
-                                        WinForms.MessageBoxIcon.Error
-                                    );
-                                    OpenBrowser(LatestReleasePageUrl);
-                                    return;
-                                }
-
-                                try
-                                {
-                                    ProcessStartInfo psi = new ProcessStartInfo(destFile);
-                                    psi.UseShellExecute = true;
-                                    psi.Verb = "runas";
-                                    Process.Start(psi);
-
-                                    AllowExit = true;
-                                    CleanupResources();
-                                    if (System.Windows.Application.Current != null)
-                                    {
-                                        System.Windows.Application.Current.Shutdown();
-                                    }
-                                }
-                                catch (Exception ex)
-                                {
-                                    SetUpdateButtonState(
-                                        string.Format("● Update Tersedia (v{0})", LatestVersionStr),
-                                        "#38F59E0B", "#88F59E0B", "#FDE68A", true
-                                    );
-                                    SetFeedback("Gagal menjalankan pemasang pembaruan: " + ex.Message, "#DC2626", "#DC2626");
-                                }
-                            }));
-                        }
-                    };
-                    wc.DownloadFileAsync(new Uri(LatestInstallerUrl), destFile);
+                        hashOk = VerifyFileSha256(destFile, expectedSha);
+                    }
                 }
                 catch (Exception ex)
                 {
-                    try { if (wc != null) wc.Dispose(); } catch { }
-                    if (MainWin != null)
+                    errMsg = ex.Message;
+                }
+
+                if (!hashOk)
+                {
+                    try { if (File.Exists(destFile)) File.Delete(destFile); } catch { }
+                }
+
+                if (MainWin != null)
+                {
+                    MainWin.Dispatcher.BeginInvoke(new Action(delegate
                     {
-                        MainWin.Dispatcher.BeginInvoke(new Action(delegate
+                        UpdateCheckBusy = false;
+                        if (!downloadOk)
                         {
-                            UpdateCheckBusy = false;
-                            SetUpdateButtonState(
-                                string.Format("● Update Tersedia (v{0})", LatestVersionStr),
-                                "#38F59E0B", "#88F59E0B", "#FDE68A", true
+                            ResetUpdateAvailableButton();
+                            SetFeedback("Gagal mengunduh pemasang. Membuka halaman rilis di browser...", "#B45309", "#F59E0B");
+                            WinForms.MessageBox.Show(
+                                "Pengunduhan otomatis gagal (" + (string.IsNullOrEmpty(errMsg) ? "berkas tidak lengkap" : errMsg) + "). Halaman rilis akan dibuka di browser agar Anda dapat mengunduh manual.",
+                                "Gagal Mengunduh Pembaruan",
+                                WinForms.MessageBoxButtons.OK,
+                                WinForms.MessageBoxIcon.Warning
                             );
-                            SetFeedback("Gagal memulai unduhan: " + ex.Message, "#DC2626", "#DC2626");
-                        }));
-                    }
+                            OpenBrowser(LatestReleasePageUrl);
+                            return;
+                        }
+
+                        if (!hashOk)
+                        {
+                            ResetUpdateAvailableButton();
+                            SetFeedback("Verifikasi SHA-256 berkas unduhan gagal! Unduhan dibatalkan.", "#DC2626", "#DC2626");
+                            WinForms.MessageBox.Show(
+                                "Checksum SHA-256 berkas pembaruan tidak cocok dengan rilis GitHub. Eksekusi dibatalkan demi keamanan.",
+                                "Verifikasi Keamanan Gagal",
+                                WinForms.MessageBoxButtons.OK,
+                                WinForms.MessageBoxIcon.Error
+                            );
+                            OpenBrowser(LatestReleasePageUrl);
+                            return;
+                        }
+
+                        try
+                        {
+                            ProcessStartInfo psi = new ProcessStartInfo(destFile);
+                            psi.UseShellExecute = true;
+                            psi.Verb = "runas";
+                            Process.Start(psi);
+                            ShutdownPanel();
+                        }
+                        catch (Exception ex)
+                        {
+                            ResetUpdateAvailableButton();
+                            SetFeedback("Gagal menjalankan pemasang pembaruan: " + ex.Message, "#DC2626", "#DC2626");
+                        }
+                    }));
                 }
             });
-            dlThread.IsBackground = true;
-            dlThread.Start();
         }
 
         private static bool IsTrustedGitHubUrl(string url)
@@ -3054,20 +2747,26 @@ namespace SipandaPanel
 
         private static bool VerifyFileSha256(string filePath, string expectedHex)
         {
-            if (string.IsNullOrEmpty(expectedHex))
+            if (string.IsNullOrEmpty(expectedHex)) return false;
+            string cleanExpected = expectedHex.Trim();
+            if (cleanExpected.Length != 64) return false;
+            try
             {
-                return true;
-            }
-            using (FileStream fs = File.OpenRead(filePath))
-            using (SHA256 sha = SHA256.Create())
-            {
-                byte[] hash = sha.ComputeHash(fs);
-                StringBuilder sb = new StringBuilder(hash.Length * 2);
-                foreach (byte b in hash)
+                using (FileStream fs = File.OpenRead(filePath))
+                using (SHA256 sha = SHA256.Create())
                 {
-                    sb.Append(b.ToString("x2"));
+                    byte[] hash = sha.ComputeHash(fs);
+                    StringBuilder sb = new StringBuilder(hash.Length * 2);
+                    foreach (byte b in hash)
+                    {
+                        sb.Append(b.ToString("x2"));
+                    }
+                    return string.Equals(sb.ToString(), cleanExpected, StringComparison.OrdinalIgnoreCase);
                 }
-                return string.Equals(sb.ToString(), expectedHex.Trim(), StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
             }
         }
 

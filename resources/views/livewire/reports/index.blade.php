@@ -178,7 +178,7 @@
                 <h4 class="text-sm font-bold text-slate-900">
                     Pratinjau Data: {{ $reportData['type_name'] }}
                 </h4>
-                <p class="text-xs text-slate-500">Periode: <strong>{{ $reportData['period_label'] }}</strong> &bull; Total Baris: {{ count($reportData['logs']) }}</p>
+                <p class="text-xs text-slate-500">Periode: <strong>{{ $reportData['period_label'] }}</strong> &bull; Total Baris: {{ $reportData['stats']['total_scans'] }}</p>
             </div>
             <div class="flex items-center space-x-2 text-xs text-slate-600">
                 <img src="{{ \App\Models\Setting::institutionLogoUrl() }}" alt="Logo Instansi" class="w-6 h-6 object-contain">
@@ -214,7 +214,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        @foreach ($reportData['logs']->take(50) as $index => $log)
+                        @foreach ($reportData['logs'] as $index => $log)
                             <tr class="hover:bg-slate-50/80 transition-colors">
                                 <td class="px-5 py-3 text-slate-500">{{ $index + 1 }}</td>
                                 <td class="px-5 py-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
@@ -239,10 +239,12 @@
                                         <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
                                             MASUK
                                         </span>
-                                    @else
+                                    @elseif ($log->direction?->value === 'OUT')
                                         <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800">
                                             KELUAR
                                         </span>
+                                    @else
+                                        <span class="text-slate-400">-</span>
                                     @endif
                                 </td>
                                 <td class="px-5 py-3 whitespace-nowrap">
@@ -271,9 +273,9 @@
                     </tbody>
                 </table>
             </div>
-            @if (count($reportData['logs']) > 50)
+            @if (! empty($reportData['is_truncated']))
                 <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 text-center">
-                    Menampilkan 50 baris pertama. Silakan unduh berkas <strong>PDF</strong> atau <strong>Excel</strong> untuk melihat seluruh {{ count($reportData['logs']) }} baris data.
+                    Menampilkan 50 baris pertama dari {{ $reportData['stats']['total_scans'] }} data. Silakan unduh berkas <strong>PDF</strong> atau <strong>Excel</strong> untuk melihat seluruh baris data.
                 </div>
             @endif
         @endif

@@ -9,13 +9,14 @@
 
 [CmdletBinding()]
 param (
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.4.2",
     [string]$InnoCompiler = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
 )
 
 $ErrorActionPreference = "Stop"
 
 $scriptDir = $PSScriptRoot
+. "$scriptDir\lib\Common.ps1"
 $projectRoot = (Resolve-Path "$scriptDir\..\..").Path
 $bundleDir = "$scriptDir\bundle"
 $outputDir = "$scriptDir\Output"
@@ -63,13 +64,20 @@ foreach ($item in $sourceItems) {
 Remove-Item -Path "$bundleDir\.env" -Force -ErrorAction SilentlyContinue
 Remove-Item -Path "$bundleDir\services\whatsapp\.env" -Force -ErrorAction SilentlyContinue
 Remove-Item -Path "$bundleDir\services\whatsapp\auth_state" -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item -Path "$bundleDir\services\whatsapp\wa-service.log" -Force -ErrorAction SilentlyContinue
+Get-ChildItem -Path "$bundleDir\services\whatsapp" -Filter "wa-service.log*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 Get-ChildItem -Path "$bundleDir\database" -Filter "*.sqlite*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-foreach ($cleanDir in @('storage\logs', 'storage\app\backups', 'storage\framework\sessions', 'storage\framework\cache\data', 'storage\framework\views')) {
+Get-ChildItem -Path "$bundleDir\storage\app" -Force -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -ne '.gitignore' } |
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+foreach ($emptyAppDir in @('backups', 'private', 'public')) {
+    New-Item -ItemType Directory -Path "$bundleDir\storage\app\$emptyAppDir" -Force | Out-Null
+}
+foreach ($cleanDir in @('storage\logs', 'storage\framework\sessions', 'storage\framework\cache\data', 'storage\framework\views', 'bootstrap\cache')) {
     Get-ChildItem -Path "$bundleDir\$cleanDir" -Force -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -ne '.gitignore' } |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 }
+Assert-NoSecretsInPath -Path $bundleDir
 
 # 3b. Pastikan build produksi memakai composer install --no-dev --optimize-autoloader
 if (!(Get-Command composer -ErrorAction SilentlyContinue)) {
@@ -200,6 +208,7 @@ $phpDestDir = "$bundleDir\php"
 if ($phpSourceDir -and (Test-Path $phpSourceDir)) {
     New-Item -ItemType Directory -Path $phpDestDir -Force | Out-Null
     Copy-Item -Path "$phpSourceDir\*" -Destination $phpDestDir -Recurse -Force
+    Get-ChildItem -Path $phpDestDir -Filter "*.db" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 } else {
     Write-Warning "Direktori sumber PHP tidak ditemukan. Pastikan php.exe tersedia."
 }
@@ -221,19 +230,25 @@ $cscExe = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if ((Test-Path $panelCs) -and (Test-Path $cscExe)) {
     Write-Host "[5b/6] Mengompilasi Panel Kontrol SIPANDA (WPF native + ikon kustom)..." -ForegroundColor Cyan
     $fx = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
-    & $cscExe /nologo /target:winexe /optimize+ /platform:anycpu "/win32icon:$panelIcon" "/win32manifest:$panelManifest" "/out:$panelExe" `
-        "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" `
-        "/r:$fx\System.Windows.Forms.dll" "/r:$fx\System.Drawing.dll" "/r:$fx\System.ServiceProcess.dll" "/r:$fx\System.Management.dll" "/r:$fx\System.Web.Extensions.dll" `
-        $panelCs
-    if ($LASTEXITCODE -ne 0) {
-        throw "Kompilasi SIPANDA-Panel.exe gagal dengan exit code $LASTEXITCODE."
+    $verInfoCs = Join-Path $env:TEMP "SipandaPanelVersion_$([Guid]::NewGuid().ToString('N')).cs"
+    try {
+        [System.IO.File]::WriteAllText($verInfoCs, "[assembly: System.Reflection.AssemblyInformationalVersion(`"$Version`")]", [System.Text.Encoding]::ASCII)
+        & $cscExe /nologo /target:winexe /optimize+ /platform:anycpu "/win32icon:$panelIcon" "/win32manifest:$panelManifest" "/out:$panelExe" `
+            "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" `
+            "/r:$fx\System.Windows.Forms.dll" "/r:$fx\System.Drawing.dll" "/r:$fx\System.ServiceProcess.dll" "/r:$fx\System.Management.dll" "/r:$fx\System.Web.Extensions.dll" `
+            $panelCs $verInfoCs
+        if ($LASTEXITCODE -ne 0) {
+            throw "Kompilasi SIPANDA-Panel.exe gagal dengan exit code $LASTEXITCODE."
+        }
+    } finally {
+        Remove-Item $verInfoCs -Force -ErrorAction SilentlyContinue
     }
     Write-Host "[OK] Panel Kontrol terkompilasi: $panelExe" -ForegroundColor Green
 }
 
 # 6. Kompilasi Installer Inno Setup
 Write-Host "[6/6] Mengompilasi installer dengan Inno Setup..." -ForegroundColor Cyan
-$issPath = if (Test-Path "$scriptDir\sipanda-setup.iss") { "$scriptDir\sipanda-setup.iss" } else { "$scriptDir\spion-setup.iss" }
+$issPath = "$scriptDir\sipanda-setup.iss"
 
 & "$InnoCompiler" "/DMyAppVersion=$Version" "/O$outputDir" "$issPath"
 if ($LASTEXITCODE -ne 0) {
@@ -241,9 +256,6 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $installerPath = "$outputDir\SIPANDA-Setup-v$Version.exe"
-if (!(Test-Path $installerPath)) {
-    $installerPath = "$outputDir\SPION-Setup-v$Version.exe"
-}
 
 if (Test-Path $installerPath) {
     $sha256 = (Get-FileHash -Path $installerPath -Algorithm SHA256).Hash

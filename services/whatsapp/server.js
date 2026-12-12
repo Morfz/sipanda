@@ -100,15 +100,20 @@ async function connectToWhatsApp() {
 
         connectionState = 'connecting';
 
-        sock = makeWASocket({
+        const currentSock = makeWASocket({
             version,
             auth: state,
             printQRInTerminal: false,
             logger: pino({ level: 'error' }),   // suppress verbose Baileys logs
             browser: ['SIPANDA', 'Desktop', '1.0.0'],
         });
+        if (sock) {
+            try { sock.ev.removeAllListeners(); } catch {}
+        }
+        sock = currentSock;
 
-        sock.ev.on('connection.update', async (update) => {
+        currentSock.ev.on('connection.update', async (update) => {
+            if (currentSock !== sock) return;
             const { connection, lastDisconnect, qr } = update;
 
             if (qr) {
@@ -145,7 +150,7 @@ async function connectToWhatsApp() {
             }
         });
 
-        sock.ev.on('creds.update', saveCreds);
+        currentSock.ev.on('creds.update', saveCreds);
     } catch (err) {
         connectionState = 'disconnected';
         logger.warn({ err }, 'Koneksi Baileys gagal, menjadwalkan ulang...');
@@ -170,8 +175,8 @@ function normalizeJid(target) {
     // Sudah ada suffix — kembalikan apa adanya
     if (trimmed.includes('@')) return trimmed;
 
-    // Format grup: mengandung '-'
-    if (trimmed.includes('-')) return trimmed + '@g.us';
+    // Format grup Baileys (mis. 1203630123-1690000000), bukan nomor HP bertanda '-'
+    if (/^\d{8,}-\d{9,}$/.test(trimmed)) return trimmed + '@g.us';
 
     // Nomor individu
     const digits = trimmed.replace(/\D/g, '');
@@ -305,8 +310,13 @@ app.post('/send', authMiddleware, async (req, res) => {
 /** POST /logout — hapus sesi dan logout dari WhatsApp */
 app.post('/logout', authMiddleware, async (req, res) => {
     try {
-        if (sock && connectionState === 'connected') {
-            await sock.logout();
+        const oldSock = sock;
+        sock = null;
+        if (oldSock) {
+            try { oldSock.ev.removeAllListeners(); } catch {}
+            if (connectionState === 'connected') {
+                await oldSock.logout();
+            }
         }
         fs.rmSync(AUTH_DIR, { recursive: true, force: true });
         connectionState = 'disconnected';

@@ -182,8 +182,12 @@ function Invoke-InitAdmin {
 
     $artisan = "$AppDir\artisan"
 
-    # Pastikan APP_KEY sudah dibuat
-    & $PhpExe $artisan key:generate --force | Out-Null
+    # Pastikan APP_KEY sudah dibuat (jangan timpa APP_KEY yang sudah dibuat oleh Environment.ps1)
+    $envPath = "$AppDir\.env"
+    $hasAppKey = (Test-Path $envPath) -and ((Get-Content $envPath -Raw -ErrorAction SilentlyContinue) -match '(?m)^APP_KEY=base64:.+')
+    if (-not $hasAppKey) {
+        & $PhpExe $artisan key:generate --force | Out-Null
+    }
 
     # Tulis password ke berkas sementara yang diamankan dengan ACL (UTF-8 tanpa BOM)
     $tmpPassFile = Join-Path $env:TEMP "sipanda_init_pass_$(Get-Random).tmp"

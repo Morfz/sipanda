@@ -301,7 +301,7 @@ class SystemHealthService
                     'type' => $type,
                     'title' => $title,
                     'message' => $message,
-                    'action_url' => route('system.status'),
+                    'action_url' => route('system.status', [], false),
                     'action_text' => $actionText,
                 ];
             };

@@ -52,30 +52,30 @@ if (Test-Path $datadirFile) {
     $DataDir = "C:\SPION-Data"
 }
 
-# Kumpulkan berkas cadangan (*.zip) dari kedua lokasi: <AppDir>\storage\app\backups dan <DataDir>\backups
-$candidateDirs = @(
-    (Join-Path $AppDir "storage\app\backups"),
-    (Join-Path $DataDir "backups")
-) | Where-Object { Test-Path $_ }
-
-if ($candidateDirs.Count -eq 0) {
-    Write-Host "[X] Folder cadangan data tidak ditemukan di $AppDir\storage\app\backups maupun $DataDir\backups" -ForegroundColor Red
-    exit 1
-}
-
-$ZipFiles = @($candidateDirs |
-    ForEach-Object { Get-ChildItem -Path $_ -Filter "*.zip" -ErrorAction SilentlyContinue } |
-    Sort-Object FullName -Unique |
-    Sort-Object LastWriteTime -Descending)
-
-if ($ZipFiles.Count -eq 0) {
-    Write-Host "[!] Tidak ditemukan berkas cadangan (*.zip) di folder: $($candidateDirs -join ', ')" -ForegroundColor Red
-    Write-Host "    Silakan tempatkan berkas cadangan SIPANDA (.zip) di folder tersebut lalu ulangi." -ForegroundColor Yellow
-    exit 1
-}
-
 $SelectedFile = $BackupFile
 if ([string]::IsNullOrWhiteSpace($SelectedFile)) {
+    # Kumpulkan berkas cadangan (*.zip) dari kedua lokasi: <AppDir>\storage\app\backups dan <DataDir>\backups
+    $candidateDirs = @(
+        (Join-Path $AppDir "storage\app\backups"),
+        (Join-Path $DataDir "backups")
+    ) | Where-Object { Test-Path $_ }
+
+    if ($candidateDirs.Count -eq 0) {
+        Write-Host "[X] Folder cadangan data tidak ditemukan di $AppDir\storage\app\backups maupun $DataDir\backups" -ForegroundColor Red
+        exit 1
+    }
+
+    $ZipFiles = @($candidateDirs |
+        ForEach-Object { Get-ChildItem -Path $_ -Filter "*.zip" -ErrorAction SilentlyContinue } |
+        Sort-Object FullName -Unique |
+        Sort-Object LastWriteTime -Descending)
+
+    if ($ZipFiles.Count -eq 0) {
+        Write-Host "[!] Tidak ditemukan berkas cadangan (*.zip) di folder: $($candidateDirs -join ', ')" -ForegroundColor Red
+        Write-Host "    Silakan tempatkan berkas cadangan SIPANDA (.zip) di folder tersebut lalu ulangi." -ForegroundColor Yellow
+        exit 1
+    }
+
     Write-Host "Daftar berkas cadangan yang tersedia:" -ForegroundColor Cyan
     for ($i = 0; $i -lt $ZipFiles.Count; $i++) {
         $file = $ZipFiles[$i]
@@ -97,6 +97,9 @@ if ([string]::IsNullOrWhiteSpace($SelectedFile)) {
         Write-Host "[X] Pilihan tidak valid." -ForegroundColor Red
         exit 1
     }
+} elseif (!(Test-Path $SelectedFile)) {
+    Write-Host "[X] Berkas cadangan tidak ditemukan: $SelectedFile" -ForegroundColor Red
+    exit 1
 }
 
 Write-Host ""
@@ -116,8 +119,6 @@ Write-Host "[1/3] Menghentikan sementara layanan web untuk melepas kunci berkas.
 try {
     Stop-Service -Name "SIPANDA-Web" -ErrorAction SilentlyContinue
     Stop-Service -Name "SPION-Web" -ErrorAction SilentlyContinue
-    Stop-Service -Name "SipandaService" -ErrorAction SilentlyContinue
-    Stop-Service -Name "SpionService" -ErrorAction SilentlyContinue
     Write-Host "  [OK] Layanan dihentikan sementara." -ForegroundColor Green
 } catch {
     Write-Host "  [INFO] Layanan tidak terdaftar atau sudah berhenti." -ForegroundColor Gray
@@ -138,8 +139,6 @@ Write-Host "[3/3] Memulai kembali layanan SIPANDA..." -ForegroundColor Cyan
 try {
     Start-Service -Name "SIPANDA-Web" -ErrorAction SilentlyContinue
     Start-Service -Name "SPION-Web" -ErrorAction SilentlyContinue
-    Start-Service -Name "SipandaService" -ErrorAction SilentlyContinue
-    Start-Service -Name "SpionService" -ErrorAction SilentlyContinue
     Write-Host "  [OK] Layanan berhasil dihidupkan kembali." -ForegroundColor Green
 } catch {
     Write-Host "  [INFO] Layanan dapat dimulai manual dari Services.msc." -ForegroundColor Gray

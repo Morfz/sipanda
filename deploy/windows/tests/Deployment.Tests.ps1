@@ -5,7 +5,7 @@
 .DESCRIPTION
     Memvalidasi keberhasilan eksekusi, sintaks, dan keluaran dari:
     - cek-prasyarat.ps1 (Pemeriksa kelayakan sistem)
-    - perbaiki-spion.ps1 (Pemulihan layanan & basis data)
+    - perbaiki-sipanda.ps1 (Pemulihan layanan & basis data)
     - kirim-diagnosa.ps1 (Pengumpul diagnosa anonim UU PDP)
 #>
 
@@ -500,6 +500,60 @@ Assert-Test "Pustaka Common.ps1 memindai dan mendeteksi berkas rahasia terlarang
     }
 
     $cleanPassed -and $envBlocked -and $dbBlocked
+}
+
+Assert-Test "Skrip build-installer.ps1 membersihkan storage\app & memanggil Assert-NoSecretsInPath" {
+    $buildContent = Get-Content "$scriptsDir\build-installer.ps1" -Raw
+    ($buildContent -match "Assert-NoSecretsInPath\s+-Path\s+\`$bundleDir") -and
+    ($buildContent -match 'storage\\app') -and
+    ($buildContent -match 'bootstrap\\cache')
+}
+
+Assert-Test "Skrip Tunnel.ps1 memakai UTF8 tanpa BOM, mengirim x-api-key WA, dan memakai ReadLineAsync" {
+    $tunnelContent = Get-Content "$scriptsDir\lib\Tunnel.ps1" -Raw
+    ($tunnelContent -match 'UTF8Encoding\(\$false\)') -and
+    ($tunnelContent -match 'x-api-key') -and
+    ($tunnelContent -match 'ReadLineAsync')
+}
+
+Assert-Test "Panel Kontrol SIPANDA-Panel.exe terkompilasi bersih (csc.exe) dan lulus --smoke-test" {
+    $fx = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
+    $csc = "$fx\csc.exe"
+    $panelCs = "$scriptsDir\src\SipandaPanel.cs"
+    $panelManifest = "$scriptsDir\src\panel.manifest"
+    $panelIcon = (Resolve-Path "$scriptsDir\..\..\public\favicon.ico").Path
+    $tmpPanelExe = Join-Path $tempTestDir "SIPANDA-Panel-Test.exe"
+    $tmpVerCs = Join-Path $tempTestDir "PanelVer.cs"
+    [System.IO.File]::WriteAllText($tmpVerCs, '[assembly: System.Reflection.AssemblyInformationalVersion("1.4.2")]', [System.Text.Encoding]::ASCII)
+
+    & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/win32icon:$panelIcon" "/win32manifest:$panelManifest" "/out:$tmpPanelExe" `
+        "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" `
+        "/r:$fx\System.Windows.Forms.dll" "/r:$fx\System.Drawing.dll" "/r:$fx\System.ServiceProcess.dll" "/r:$fx\System.Management.dll" "/r:$fx\System.Web.Extensions.dll" `
+        $panelCs $tmpVerCs
+    $cscExit = $LASTEXITCODE
+    $smokeExit = 1
+    if ($cscExit -eq 0 -and (Test-Path $tmpPanelExe)) {
+        & $tmpPanelExe --smoke-test
+        $smokeExit = $LASTEXITCODE
+    }
+    ($cscExit -eq 0) -and ($smokeExit -eq 0)
+}
+
+Assert-Test "Gateway WhatsApp server.js valid (node --check) dan normalizeJid rute nomor bertanda hubung dengan benar" {
+    $waServer = (Resolve-Path "$scriptsDir\..\..\services\whatsapp\server.js").Path
+    $nodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
+    if (-not $nodeExe) { return $false }
+    & $nodeExe --check $waServer
+    if ($LASTEXITCODE -ne 0) { return $false }
+
+    $jsSrc = Get-Content $waServer -Raw
+    if ($jsSrc -match '(function normalizeJid[\s\S]*?\r?\n\})') {
+        $fnCode = $matches[1]
+        $testScript = "$fnCode; console.log(JSON.stringify([normalizeJid('0812-3456-7890'), normalizeJid('1203630123-1690000000')]));"
+        $out = & $nodeExe -e $testScript
+        return ($LASTEXITCODE -eq 0) -and ($out -eq '["081234567890@s.whatsapp.net","1203630123-1690000000@g.us"]')
+    }
+    $false
 }
 
 # Bersihkan direktori tes sementara

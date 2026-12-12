@@ -23,7 +23,7 @@ echo Membuka wizard pemulihan data SIPANDA...
 echo Harap tunggu...
 echo.
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0pulihkan-backup.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0pulihkan-backup.ps1" %*
 
 echo.
 pause

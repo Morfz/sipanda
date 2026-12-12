@@ -16,6 +16,8 @@ use ZipArchive;
 
 class BackupService
 {
+    private const ALLOWED_ASSET_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico', 'pdf', 'json', 'txt'];
+
     protected string $backupDir;
     protected string $diagnosticDir;
 
@@ -137,24 +139,9 @@ class BackupService
                 $zip->addFile($metaFile, 'metadata.json');
             }
 
-            // Tambahkan berkas foto/lampiran publik & privat (foto pegawai) jika ada
-            $publicStorage = storage_path('app/public');
-            if (File::exists($publicStorage)) {
-                foreach (File::allFiles($publicStorage) as $file) {
-                    $zip->addFile($file->getRealPath(), 'storage/' . str_replace('\\', '/', $file->getRelativePathname()));
-                }
-            }
-
-            $privateStorage = storage_path('app/private');
-            if (File::exists($privateStorage)) {
-                foreach (File::allFiles($privateStorage) as $file) {
-                    $relPath = str_replace('\\', '/', $file->getRelativePathname());
-                    if (preg_match('/^(backup|restore|diag)-temp-/', $relPath)) {
-                        continue;
-                    }
-                    $zip->addFile($file->getRealPath(), 'private/' . $relPath);
-                }
-            }
+            // Tambahkan berkas foto/lampiran publik & privat (foto pegawai), lewati file temp & ekstensi tak diizinkan
+            $this->addAssetDirectoryToZip($zip, storage_path('app/public'), 'storage');
+            $this->addAssetDirectoryToZip($zip, storage_path('app/private'), 'private');
 
             $zip->close();
 
@@ -309,12 +296,22 @@ class BackupService
                 }
                 DB::statement('PRAGMA foreign_keys = ON;');
             } else {
+                // Sinkronkan WAL sebelum membuat salinan pengaman agar transaksi terbaru tidak hilang
+                try {
+                    DB::statement('PRAGMA wal_checkpoint(TRUNCATE);');
+                } catch (\Throwable) {
+                }
+
                 if (File::exists($currentDb)) {
                     File::copy($currentDb, $currentDb . '.bak-before-restore-' . now()->format('Y-m-d_His'));
                 }
 
                 DB::disconnect();
                 File::delete([$currentDb . '-wal', $currentDb . '-shm']);
+                if (File::exists($currentDb . '-wal') || File::exists($currentDb . '-shm')) {
+                    throw new Exception('Berkas SQLite WAL/SHM masih dikunci oleh proses lain. Hentikan web server terlebih dahulu sebelum memulihkan cadangan.');
+                }
+
                 $restoringPath = $currentDb . '.restoring';
                 File::copy($extractedDb, $restoringPath);
                 File::move($restoringPath, $currentDb);
@@ -523,6 +520,28 @@ class BackupService
     }
 
     /**
+     * Tambahkan aset publik/privat yang aman ke ZIP cadangan.
+     */
+    private function addAssetDirectoryToZip(ZipArchive $zip, string $sourceDir, string $zipPrefix): void
+    {
+        if (! File::isDirectory($sourceDir)) {
+            return;
+        }
+
+        foreach (File::allFiles($sourceDir) as $file) {
+            $relPath = str_replace('\\', '/', $file->getRelativePathname());
+            if (preg_match('/^(livewire-tmp|(backup|restore|diag)-temp-)\//', $relPath)) {
+                continue;
+            }
+            $ext = strtolower($file->getExtension());
+            if (! in_array($ext, self::ALLOWED_ASSET_EXTENSIONS, true)) {
+                continue;
+            }
+            $zip->addFile($file->getRealPath(), $zipPrefix . '/' . $relPath);
+        }
+    }
+
+    /**
      * Ekstrak arsip cadangan secara aman (cegah Zip Slip & berkas berbahaya).
      */
     private function extractSafeBackupZip(ZipArchive $zip, string $destDir): void
@@ -532,7 +551,7 @@ class BackupService
             throw new Exception('Direktori tujuan pemulihan tidak valid.');
         }
 
-        $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico', 'pdf', 'json', 'txt'];
+        $allowedExtensions = self::ALLOWED_ASSET_EXTENSIONS;
 
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $rawName = (string) $zip->getNameIndex($i);

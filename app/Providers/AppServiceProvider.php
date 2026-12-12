@@ -19,8 +19,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap layanan aplikasi SIPANDA.
-     * Menegakkan mode SQLite WAL, sinkronisasi normal, dan busy timeout 60 detik (D-014).
+     * Bootstrap layanan aplikasi SIPANDA (HTTPS proxy, Policy/Gates, dan zona waktu default).
      */
     public function boot(): void
     {

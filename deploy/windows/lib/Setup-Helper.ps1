@@ -1,9 +1,9 @@
 ﻿<#
 .SYNOPSIS
     Jembatan Pemasang Inno Setup ke Pustaka PowerShell
-    SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+    SIPANDA — Lapas Kelas II Banjarmasin
 .DESCRIPTION
-    Titik masuk (entry-point) yang dipanggil oleh berkas sipanda-setup.iss / spion-setup.iss
+    Titik masuk (entry-point) yang dipanggil oleh berkas sipanda-setup.iss
     untuk mengeksekusi logika instalasi, pembaruan, dan pencopotan tanpa duplikasi logika di Pascal Script.
 #>
 
@@ -39,12 +39,6 @@ function Stop-SipandaPanelProcesses {
     if ($DryRun) { return }
     try {
         Get-Process -Name "SIPANDA-Panel" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-        $psProcs = Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction SilentlyContinue
-        foreach ($p in $psProcs) {
-            if ($p.ProcessId -ne $PID -and $p.CommandLine -match 'panel-sipanda\.ps1') {
-                Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
-            }
-        }
     } catch { }
 }
 
@@ -68,10 +62,9 @@ try {
             Write-SipandaLog -Message "Inno Setup: Memulai tahap PreInstall (IsUpgrade: $IsUpgrade)..." -Level "INFO" -LogFile $logFile
             Stop-AllSipandaRuntimeProcesses
             if ($IsUpgrade -eq 1) {
-                # Hentikan layanan lama & buat cadangan pra-pembaruan
+                # Hentikan layanan lama sebelum Inno menyalin berkas (pre-upgrade backup dilakukan di PostInstall)
                 Stop-ApacheService -ServiceName "SIPANDA-Web" -AppDir $AppDir -DryRun:$DryRun
                 Stop-ApacheService -ServiceName "SPION-Web" -AppDir $AppDir -DryRun:$DryRun
-                Invoke-PreUpgradeBackup -DataDir $DataDir | Out-Null
             }
         }
 

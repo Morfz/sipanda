@@ -31,7 +31,7 @@ class DeactivatePegawaiAccountsCommand extends Command
     {
         $isDryRun = (bool) $this->option('dry-run');
 
-        $users = User::role(UserRole::PEGAWAI->value)->get();
+        $users = User::whereHas('roles', fn ($q) => $q->where('name', UserRole::PEGAWAI->value))->get();
         $totalCount = $users->count();
         $activeUsers = $users->where('is_active', true);
         $activeCount = $activeUsers->count();

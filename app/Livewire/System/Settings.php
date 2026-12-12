@@ -2,7 +2,6 @@
 
 namespace App\Livewire\System;
 
-use App\Enums\UserRole;
 use App\Models\Setting;
 use App\Services\ReportService;
 use App\Services\WhatsappService;
@@ -217,10 +216,6 @@ class Settings extends Component
     public function saveSettings(): void
     {
         Gate::authorize('manage-system-settings');
-        if (! auth()->user()->hasAnyRole(UserRole::adminRoles())) {
-            session()->flash('error', 'Hanya Admin yang berwenang mengubah konfigurasi sistem.');
-            return;
-        }
 
         $validated = $this->validate();
 
@@ -297,10 +292,6 @@ class Settings extends Component
     public function resetLogo(): void
     {
         Gate::authorize('manage-system-settings');
-        if (! auth()->user()->hasAnyRole(UserRole::adminRoles())) {
-            session()->flash('error', 'Hanya Admin yang berwenang mengubah konfigurasi sistem.');
-            return;
-        }
 
         $existing = Setting::institutionLogo();
         if ($existing && Storage::disk('public')->exists($existing)) {
@@ -426,10 +417,6 @@ class Settings extends Component
     public function executeCleanDemoData(\App\Services\DatabaseCleanupService $cleanupService): void
     {
         Gate::authorize('manage-system-settings');
-        if (! auth()->user()->hasAnyRole(UserRole::adminRoles())) {
-            session()->flash('error', 'Hanya Admin yang berwenang membersihkan data sistem.');
-            return;
-        }
 
         if (trim(strtoupper($this->cleanConfirmationText)) !== 'BERSIHKAN') {
             $this->addError('cleanConfirmationText', "Ketik kata 'BERSIHKAN' dengan huruf kapital untuk mengonfirmasi.");

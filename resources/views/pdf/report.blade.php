@@ -308,8 +308,10 @@
                     <td style="text-align: center;">
                         @if ($log->direction?->value === 'IN')
                             <span class="badge badge-in">MASUK</span>
-                        @else
+                        @elseif ($log->direction?->value === 'OUT')
                             <span class="badge badge-out">KELUAR</span>
+                        @else
+                            <span style="color: #94a3b8;">-</span>
                         @endif
                     </td>
                     <td style="text-align: center;">
@@ -342,6 +344,12 @@
             @endforelse
         </tbody>
     </table>
+
+    @if (! empty($is_truncated))
+        <p style="font-size: 8pt; color: #64748b; margin-top: 6px; margin-bottom: 10px;">
+            * Catatan: Dokumen PDF ini menampilkan {{ count($logs) }} baris pertama dari total {{ $stats['total_scans'] ?? count($logs) }} data. Gunakan ekspor Excel untuk melihat seluruh baris secara penuh.
+        </p>
+    @endif
 
     <!-- BLOK TANDA TANGAN RESMI -->
     <table class="signature-table">

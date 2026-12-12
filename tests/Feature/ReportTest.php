@@ -171,3 +171,56 @@ test('parameter URL laporan tidak valid tidak memicu galat 500 dan kembali ke fi
     $pdfResponse->assertStatus(200);
     expect($pdfResponse->headers->get('content-disposition'))->toContain('laporan-sipanda-daily-');
 });
+
+test('normalizeFilters merapikan rentang tanggal terbalik dan laporan menampilkan arah kosong serta info pemotongan 50 baris', function () {
+    $reportService = app(\App\Services\ReportService::class);
+    $normalized = $reportService->normalizeFilters([
+        'type' => 'daily',
+        'date_from' => '2026-06-15',
+        'date_to' => '2026-06-10',
+    ]);
+    expect($normalized['date_from'])->toBe('2026-06-15')
+        ->and($normalized['date_to'])->toBe('2026-06-15');
+
+    // Buat 54 log tambahan (total > 50 pada rentang) + 1 log anomali direction null
+    $today = now()->format('Y-m-d');
+    for ($i = 0; $i < 54; $i++) {
+        PhoneLog::create([
+            'employee_id' => $this->employee->id,
+            'phone_id' => $this->phone->id,
+            'raw_token' => 'SIPANDA- Ahmad Fauzi',
+            'direction' => Direction::IN,
+            'inspection_result' => InspectionResult::OK,
+            'scanned_by_user_id' => $this->petugasP2u->id,
+            'scanned_at' => now(),
+            'scanned_date' => $today,
+        ]);
+    }
+    PhoneLog::create([
+        'employee_id' => $this->employee->id,
+        'phone_id' => $this->phone->id,
+        'raw_token' => 'QR-UNKNOWN-NULL-DIR',
+        'direction' => null,
+        'inspection_result' => InspectionResult::FLAGGED,
+        'anomaly_type' => \App\Enums\AnomalyType::UNKNOWN_QR,
+        'scanned_by_user_id' => $this->petugasP2u->id,
+        'scanned_at' => now(),
+        'scanned_date' => $today,
+    ]);
+
+    Livewire::actingAs($this->admin)
+        ->test(\App\Livewire\Reports\Index::class)
+        ->assertSee('Total Baris: 57')
+        ->assertSee('Menampilkan 50 baris pertama dari 57 data.')
+        ->set('reportType', 'anomaly')
+        ->assertDontSee('KELUAR');
+
+    // Uji HTML pratinjau & PDF untuk log anomali direction null agar tampil '-' bukan 'KELUAR'
+    $anomalyData = $reportService->getReportData([
+        'type' => 'anomaly',
+        'date_from' => $today,
+        'date_to' => $today,
+    ]);
+    $pdfHtml = view('pdf.report', $anomalyData)->render();
+    expect($pdfHtml)->not->toContain('<span class="badge badge-out">KELUAR</span>');
+});

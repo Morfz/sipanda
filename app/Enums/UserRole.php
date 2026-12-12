@@ -36,14 +36,6 @@ enum UserRole: string
     }
 
     /**
-     * @return list<string>
-     */
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
-    }
-
-    /**
      * Role yang diizinkan untuk akun pengguna pada sistem SIPANDA (3 peran aktif).
      *
      * @return list<self>

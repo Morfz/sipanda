@@ -232,8 +232,7 @@ function Set-SecurityAcls {
 
         $waDir = Join-Path $AppDir "services\whatsapp"
         if (Test-Path $waDir) {
-            & icacls.exe "$waDir" /remove "Users" /T /Q 2>$null | Out-Null
-            & icacls.exe "$waDir" /grant "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
+            & icacls.exe "$waDir" /inheritance:r /grant "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
         }
 
         # Folder Data: hapus pewarisan dari C:\, izinkan hanya LocalService (M) dan Administrators/SYSTEM (F)

@@ -138,7 +138,6 @@
                                 $userRole = $user->roles->first()?->name;
                                 $roleEnum = $userRole ? \App\Enums\UserRole::tryFrom($userRole) : null;
                                 $isSelf = $user->id === auth()->id();
-                                $canManageThisUser = auth()->user()->hasAnyRole(\App\Enums\UserRole::adminRoles());
                                 $isTrashed = $user->trashed();
                             @endphp
                             <tr class="hover:bg-slate-50/60 transition-colors {{ $isTrashed ? 'bg-amber-50/20' : (! $user->is_active ? 'bg-slate-50/40 text-slate-400' : '') }}">
@@ -207,73 +206,59 @@
                                     <div class="inline-flex items-center gap-1.5 justify-end">
                                         @if ($isTrashed)
                                             <!-- Aksi untuk akun terarsip: Pulihkan -->
-                                            @if (auth()->user()->hasAnyRole(\App\Enums\UserRole::adminRoles()))
-                                                <form method="POST" action="{{ route('users.restore', $user->id) }}" class="inline"
-                                                      onsubmit="return confirm({{ \Illuminate\Support\Js::from("Apakah Anda yakin ingin memulihkan akun {$user->name} dari status arsip? Akun akan diaktifkan kembali.") }});">
+                                            <form method="POST" action="{{ route('users.restore', $user->id) }}" class="inline"
+                                                  onsubmit="return confirm({{ \Illuminate\Support\Js::from("Apakah Anda yakin ingin memulihkan akun {$user->name} dari status arsip? Akun akan diaktifkan kembali.") }});">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" 
+                                                        class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-xs transition">
+                                                    Pulihkan
+                                                </button>
+                                            </form>
+                                        @else
+                                            <!-- Edit Data -->
+                                            <a href="{{ route('users.edit', $user) }}" 
+                                               class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+                                                Edit
+                                            </a>
+
+                                            <!-- Reset Password -->
+                                            <form method="POST" action="{{ route('users.reset-password', $user) }}" class="inline" 
+                                                  onsubmit="return confirm({{ \Illuminate\Support\Js::from("Apakah Anda yakin ingin mereset kata sandi petugas {$user->name}? Petugas akan diberikan kata sandi sementara dan diwajibkan menggantinya saat login.") }});">
+                                                @csrf
+                                                <button type="submit" 
+                                                        class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs transition">
+                                                    Reset Sandi
+                                                </button>
+                                            </form>
+
+                                            <!-- Toggle Status Aktif/Nonaktif -->
+                                            @if (! $isSelf)
+                                                <form method="POST" action="{{ route('users.toggle-status', $user) }}" class="inline"
+                                                      onsubmit="return confirm({{ \Illuminate\Support\Js::from('Apakah Anda yakin ingin ' . ($user->is_active ? 'menonaktifkan' : 'mengaktifkan') . " akun petugas {$user->name}?") }});">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" 
-                                                            class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-xs transition">
-                                                        Pulihkan
+                                                            class="px-2.5 py-1.5 rounded-lg font-semibold text-xs transition border {{ $user->is_active ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200' }}">
+                                                        {{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                                     </button>
                                                 </form>
-                                            @else
-                                                <span class="text-[11px] text-slate-400 italic">Hanya Admin</span>
                                             @endif
-                                        @else
-                                            @if ($canManageThisUser)
-                                                <!-- Edit Data -->
-                                                <a href="{{ route('users.edit', $user) }}" 
-                                                   class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
-                                                    Edit
-                                                </a>
 
-                                                <!-- Reset Password -->
-                                                <form method="POST" action="{{ route('users.reset-password', $user) }}" class="inline" 
-                                                      onsubmit="return confirm({{ \Illuminate\Support\Js::from("Apakah Anda yakin ingin mereset kata sandi petugas {$user->name}? Petugas akan diberikan kata sandi sementara dan diwajibkan menggantinya saat login.") }});">
-                                                    @csrf
-                                                    <button type="submit" 
-                                                            class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs transition">
-                                                        Reset Sandi
-                                                    </button>
-                                                </form>
-
-                                                <!-- Toggle Status Aktif/Nonaktif -->
-                                                @if (! $isSelf)
-                                                    <form method="POST" action="{{ route('users.toggle-status', $user) }}" class="inline"
-                                                          onsubmit="return confirm({{ \Illuminate\Support\Js::from('Apakah Anda yakin ingin ' . ($user->is_active ? 'menonaktifkan' : 'mengaktifkan') . " akun petugas {$user->name}?") }});">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <button type="submit" 
-                                                                class="px-2.5 py-1.5 rounded-lg font-semibold text-xs transition border {{ $user->is_active ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200' }}">
-                                                            {{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                                        </button>
-                                                    </form>
-                                                @endif
-
-                                                <!-- Tombol Hapus / Arsipkan Akun (B.1 & B.2) -->
-                                                @can('delete', $user)
-                                                    <button type="button"
-                                                            data-user-name="{{ $user->name }}"
-                                                            data-user-role="{{ $roleEnum ? $roleEnum->label() : ($userRole ?? '-') }}"
-                                                            @click="showDeleteModal = true;
-                                                                    deleteUrl = '{{ route('users.destroy', $user) }}';
-                                                                    userName = $el.dataset.userName;
-                                                                    userRole = $el.dataset.userRole;
-                                                                    hasHistory = {{ $user->hasHistory() ? 'true' : 'false' }};"
-                                                            class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition">
-                                                        Hapus
-                                                    </button>
-                                                @endcan
-                                            @else
-                                                <!-- Akun Dilindungi -->
-                                                <span class="inline-flex items-center px-2 py-1 rounded-md text-[11px] bg-slate-100 text-slate-500 font-medium italic">
-                                                    <svg class="w-3.5 h-3.5 me-1 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                                    </svg>
-                                                    Dilindungi
-                                                </span>
-                                            @endif
+                                            <!-- Tombol Hapus / Arsipkan Akun (B.1 & B.2) -->
+                                            @can('delete', $user)
+                                                <button type="button"
+                                                        data-user-name="{{ $user->name }}"
+                                                        data-user-role="{{ $roleEnum ? $roleEnum->label() : ($userRole ?? '-') }}"
+                                                        @click="showDeleteModal = true;
+                                                                deleteUrl = '{{ route('users.destroy', $user) }}';
+                                                                userName = $el.dataset.userName;
+                                                                userRole = $el.dataset.userRole;
+                                                                hasHistory = {{ $user->hasHistory() ? 'true' : 'false' }};"
+                                                        class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition">
+                                                    Hapus
+                                                </button>
+                                            @endcan
                                         @endif
                                     </div>
                                 </td>

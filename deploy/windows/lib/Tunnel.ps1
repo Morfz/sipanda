@@ -64,8 +64,18 @@ if ($Port -eq 0) {
     }
 }
 
-# 2. Cari atau Unduh Biner cloudflared.exe
+# 2. Cari atau Unduh Biner cloudflared.exe (cek DataDir milik Panel Kontrol lebih dulu)
+$dataDir = "C:\SIPANDA-Data"
+$dataDirTxt = Join-Path $root "datadir.txt"
+if (Test-Path $dataDirTxt) {
+    $customDataDir = (Get-Content $dataDirTxt -Raw -ErrorAction SilentlyContinue).Trim()
+    if ($customDataDir) {
+        $dataDir = $customDataDir
+    }
+}
+
 $cloudflaredCandidates = @(
+    (Join-Path $dataDir "bin\cloudflared.exe"),
     (Join-Path $root "deploy\windows\bin\cloudflared.exe"),
     (Join-Path $root "bin\cloudflared.exe"),
     (Get-Command "cloudflared.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
@@ -80,7 +90,7 @@ foreach ($cand in $cloudflaredCandidates) {
 }
 
 if (-not $cloudflaredExe) {
-    $targetDir = Join-Path $root "deploy\windows\bin"
+    $targetDir = if (Test-Path $dataDir) { Join-Path $dataDir "bin" } else { Join-Path $root "deploy\windows\bin" }
     if (-not (Test-Path $targetDir)) {
         New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
     }
@@ -109,7 +119,7 @@ $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $cloudflaredExe
 $psi.Arguments = "tunnel --url http://127.0.0.1:$Port"
 $psi.RedirectStandardError = $true
-$psi.RedirectStandardOutput = $true
+$psi.RedirectStandardOutput = $false
 $psi.UseShellExecute = $false
 $psi.CreateNoWindow = $true
 
@@ -117,6 +127,7 @@ $proc = [System.Diagnostics.Process]::Start($psi)
 
 $publicUrl = $null
 $deadline = [DateTime]::Now.AddSeconds(25)
+$readTask = $proc.StandardError.ReadLineAsync()
 
 while ([DateTime]::Now -lt $deadline -and -not $publicUrl) {
     if ($proc.HasExited) {
@@ -124,10 +135,15 @@ while ([DateTime]::Now -lt $deadline -and -not $publicUrl) {
         break
     }
 
-    $line = $proc.StandardError.ReadLine()
-    if ($line) {
-        if ($line -match '(https://[a-zA-Z0-9-]+\.trycloudflare\.com)') {
-            $publicUrl = $matches[1]
+    if ($readTask.Wait(500)) {
+        $line = $readTask.Result
+        if ($null -ne $line) {
+            if ($line -match '(https://[a-zA-Z0-9-]+\.trycloudflare\.com)') {
+                $publicUrl = $matches[1]
+                break
+            }
+            $readTask = $proc.StandardError.ReadLineAsync()
+        } else {
             break
         }
     }
@@ -147,16 +163,12 @@ try {
     Set-Clipboard -Value $publicUrl -ErrorAction SilentlyContinue
 } catch {}
 
-# Simpan metadata tunnel ke storage/app/tunnel.json agar terbaca oleh antarmuka SIPANDA
-$tunnelJsonPaths = @((Join-Path $root "storage\app\tunnel.json"))
-$dataDirTxt = Join-Path $root "datadir.txt"
-if (Test-Path $dataDirTxt) {
-    $customDataDir = (Get-Content $dataDirTxt -Raw -ErrorAction SilentlyContinue).Trim()
-    if ($customDataDir) {
-        $tunnelJsonPaths += (Join-Path $customDataDir "storage\app\tunnel.json")
-    }
-}
-$tunnelJsonPaths = $tunnelJsonPaths | Select-Object -Unique
+# Simpan metadata tunnel ke storage/app/tunnel.json (UTF-8 tanpa BOM agar json_decode PHP valid)
+$tunnelJsonPaths = @(
+    (Join-Path $root "storage\app\tunnel.json"),
+    (Join-Path $dataDir "storage\app\tunnel.json")
+) | Select-Object -Unique
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 $tunnelData = @{
     active = $true
@@ -172,7 +184,7 @@ foreach ($tPath in $tunnelJsonPaths) {
         if (-not (Test-Path $tDir)) {
             New-Item -ItemType Directory -Path $tDir -Force | Out-Null
         }
-        $tunnelData | Out-File -FilePath $tPath -Encoding UTF8 -Force
+        [System.IO.File]::WriteAllText($tPath, $tunnelData, $utf8NoBom)
     } catch {}
 }
 
@@ -225,43 +237,59 @@ Write-Host ""
 $waChoice = Read-Host "  Pilih tindakan [1/2/3, default: 3]"
 
 if ($waChoice -eq "1") {
-    $targetInput = Read-Host "  Masukkan nomor WA / ID Grup tujuan [contoh: 628123456789 atau kosongkan untuk grup bawaan]"
-    
-    # Periksa status service WhatsApp
-    $waServiceReady = $false
-    try {
-        $statusResp = Invoke-RestMethod -Uri "http://127.0.0.1:3721/status" -Method Get -TimeoutSec 3 -ErrorAction SilentlyContinue
-        if ($statusResp -and $statusResp.status -eq 'connected') {
-            $waServiceReady = $true
-        }
-    } catch {}
+    $targetInput = Read-Host "  Masukkan nomor WA / ID Grup tujuan [contoh: 628123456789]"
 
-    if ($waServiceReady) {
+    if ([string]::IsNullOrWhiteSpace($targetInput)) {
+        Write-Host "  [INFO] Nomor tujuan kosong. Membuka WhatsApp Web di browser..." -ForegroundColor Cyan
+        Start-Process $waWebShareUrl
+    } else {
+        # Baca WA_API_KEY dari services\whatsapp\.env bila ada
+        $waHeaders = @{}
+        $waEnvPath = Join-Path $root "services\whatsapp\.env"
+        if (Test-Path $waEnvPath) {
+            foreach ($envLine in (Get-Content $waEnvPath -ErrorAction SilentlyContinue)) {
+                if ($envLine -match '^\s*WA_API_KEY\s*=\s*(.+?)\s*$') {
+                    $parsedKey = $matches[1].Trim('"', "'")
+                    if ($parsedKey) { $waHeaders['x-api-key'] = $parsedKey }
+                    break
+                }
+            }
+        }
+
+        # Periksa status service WhatsApp
+        $waServiceReady = $false
         try {
-            $bodyObj = @{
-                message = $waMessage
+            $statusResp = Invoke-RestMethod -Uri "http://127.0.0.1:3721/status" -Method Get -Headers $waHeaders -TimeoutSec 3 -ErrorAction SilentlyContinue
+            if ($statusResp -and $statusResp.status -eq 'connected') {
+                $waServiceReady = $true
             }
-            if ($targetInput -and $targetInput.Trim() -ne "") {
-                $bodyObj.to = $targetInput.Trim()
-            }
-            $jsonBody = $bodyObj | ConvertTo-Json
-            $sendResp = Invoke-RestMethod -Uri "http://127.0.0.1:3721/send" -Method Post -Body $jsonBody -ContentType "application/json" -TimeoutSec 10
-            if ($sendResp -and $sendResp.success) {
-                Write-Host "  [SUKSES] Tautan online & QR Code berhasil dikirim ke WhatsApp!" -ForegroundColor Green
-            } else {
-                $errMsg = if ($sendResp.error) { $sendResp.error } else { "Gagal mengirim" }
-                Write-Host "  [PERINGATAN] Gagal kirim ke WhatsApp: $errMsg" -ForegroundColor Yellow
-                Write-Host "  Membuka opsi WhatsApp Web..." -ForegroundColor Cyan
+        } catch {}
+
+        if ($waServiceReady) {
+            try {
+                $jsonBody = @{
+                    to      = $targetInput.Trim()
+                    message = $waMessage
+                } | ConvertTo-Json
+                $jsonBytes = [System.Text.Encoding]::UTF8.GetBytes($jsonBody)
+                $sendResp = Invoke-RestMethod -Uri "http://127.0.0.1:3721/send" -Method Post -Headers $waHeaders -Body $jsonBytes -ContentType "application/json; charset=utf-8" -TimeoutSec 10
+                if ($sendResp -and $sendResp.success) {
+                    Write-Host "  [SUKSES] Tautan online & QR Code berhasil dikirim ke WhatsApp!" -ForegroundColor Green
+                } else {
+                    $errMsg = if ($sendResp.error) { $sendResp.error } else { "Gagal mengirim" }
+                    Write-Host "  [PERINGATAN] Gagal kirim ke WhatsApp: $errMsg" -ForegroundColor Yellow
+                    Write-Host "  Membuka opsi WhatsApp Web..." -ForegroundColor Cyan
+                    Start-Process $waWebShareUrl
+                }
+            } catch {
+                Write-Host "  [PERINGATAN] Terjadi kesalahan saat memanggil service WhatsApp: $($_.Exception.Message)" -ForegroundColor Yellow
                 Start-Process $waWebShareUrl
             }
-        } catch {
-            Write-Host "  [PERINGATAN] Terjadi kesalahan saat memanggil service WhatsApp: $($_.Exception.Message)" -ForegroundColor Yellow
+        } else {
+            Write-Host "  [INFO] Service WhatsApp (port 3721) belum terhubung atau QR belum di-scan." -ForegroundColor Yellow
+            Write-Host "  Membuka WhatsApp Web di browser untuk berbagi 1-klik..." -ForegroundColor Cyan
             Start-Process $waWebShareUrl
         }
-    } else {
-        Write-Host "  [INFO] Service WhatsApp (port 3721) belum terhubung atau QR belum di-scan." -ForegroundColor Yellow
-        Write-Host "  Membuka WhatsApp Web di browser untuk berbagi 1-klik..." -ForegroundColor Cyan
-        Start-Process $waWebShareUrl
     }
 } elseif ($waChoice -eq "2") {
     Write-Host "  Membuka WhatsApp Web di browser..." -ForegroundColor Green
@@ -277,15 +305,18 @@ Write-Host "  Tekan Ctrl+C untuk menghentikan link online." -ForegroundColor Gra
 Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
 Write-Host ""
 
-# 7. Stream log latar belakang agar proses tetap hidup
+# 7. Stream log latar belakang tanpa memblokir agar Ctrl+C tetap responsif
 try {
+    $bgTask = $proc.StandardError.ReadLineAsync()
     while (-not $proc.HasExited) {
-        $line = $proc.StandardError.ReadLine()
-        # Biarkan proses berjalan hening, hanya tampilkan jika ada error kritis
-        if ($line -and $line -match 'ERR') {
-            Write-Host $line -ForegroundColor Red
+        if ($bgTask.Wait(500)) {
+            $line = $bgTask.Result
+            if ($null -eq $line) { break }
+            if ($line -match 'ERR') {
+                Write-Host $line -ForegroundColor Red
+            }
+            $bgTask = $proc.StandardError.ReadLineAsync()
         }
-        Start-Sleep -Milliseconds 100
     }
 } finally {
     if (-not $proc.HasExited) {
@@ -299,7 +330,7 @@ try {
     foreach ($tPath in $tunnelJsonPaths) {
         try {
             if (Test-Path $tPath) {
-                $inactiveData | Out-File -FilePath $tPath -Encoding UTF8 -Force
+                [System.IO.File]::WriteAllText($tPath, $inactiveData, $utf8NoBom)
             }
         } catch {}
     }

@@ -342,7 +342,7 @@ class Index extends Component
             $statsRows = PhoneLog::query()
                 ->where('scanned_date', '>=', min($dates))
                 ->where('scanned_date', '<=', max($dates))
-                ->selectRaw('COALESCE(scanned_date, DATE(scanned_at)) as log_date')
+                ->selectRaw('scanned_date as log_date')
                 ->selectRaw('SUM(CASE WHEN direction = ? THEN 1 ELSE 0 END) as in_count', [Direction::IN->value])
                 ->selectRaw('SUM(CASE WHEN direction = ? THEN 1 ELSE 0 END) as out_count', [Direction::OUT->value])
                 ->selectRaw('COUNT(*) as total_count')

@@ -225,3 +225,37 @@ test('upgrade dari database v1.3 memigrasikan super_admin, pimpinan, HP PENDING,
     $scanResult = app(ScanService::class)->processScan($pendingPhone->qr_token, $this->p2u->id);
     expect($scanResult->isSuccess())->toBeTrue();
 });
+
+test('sipanda:deactivate-pegawai-accounts tetap sukses saat role pegawai tidak ada', function () {
+    Role::where('name', UserRole::PEGAWAI->value)->delete();
+    app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+    $this->artisan('sipanda:deactivate-pegawai-accounts')
+        ->assertExitCode(0);
+});
+
+test('admin dapat menurunkan peran akun admin nonaktif saat tersisa satu admin aktif dan SystemHealthService pakai URL relatif', function () {
+    $inactiveAdmin = User::factory()->create(['is_active' => false]);
+    $inactiveAdmin->assignRole(UserRole::ADMIN_SPION->value);
+
+    $response = $this->actingAs($this->admin)->put(route('users.update', $inactiveAdmin), [
+        'name' => $inactiveAdmin->name,
+        'email' => $inactiveAdmin->email,
+        'username' => 'inactive_adm',
+        'role' => UserRole::PETUGAS_P2U->value,
+    ]);
+    $response->assertRedirect(route('users.index'));
+    expect($inactiveAdmin->fresh()->hasRole(UserRole::PETUGAS_P2U->value))->toBeTrue();
+
+    \Illuminate\Support\Facades\Cache::forget('sipanda.critical_warnings');
+    $health = \Mockery::mock(\App\Services\SystemHealthService::class)->makePartial();
+    $health->shouldReceive('getBackupHealth')->andReturn([
+        'status' => 'critical',
+        'description' => 'Simulasi belum ada cadangan.',
+    ]);
+    $warnings = $health->hasCriticalWarnings();
+    expect($warnings)->not->toBeEmpty();
+    foreach ($warnings as $w) {
+        expect($w['action_url'])->toBe('/system/status');
+    }
+});

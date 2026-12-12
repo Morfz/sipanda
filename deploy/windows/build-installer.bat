@@ -3,14 +3,14 @@ title SIPANDA — Build Installer Offline
 color 0B
 echo ===============================================================================
 echo              BUILD PEMASANG WINDOWS OFFLINE SIPANDA (INNO SETUP)
-echo              Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+echo              Lapas Kelas II Banjarmasin
 echo ===============================================================================
 echo.
 echo Menjalankan skrip PowerShell untuk kompilasi installer...
 echo Harap tunggu beberapa saat...
 echo.
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-installer.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-installer.ps1" %*
 set BUILD_EXIT=%ERRORLEVEL%
 
 echo.

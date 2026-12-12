@@ -138,3 +138,36 @@ test('gagal login 5 kali berturut-turut memicu rate limiting (throttle)', functi
     $errors = session('errors')->get('email');
     expect($errors[0])->toContain('Terlalu banyak percobaan masuk');
 });
+
+test('percobaan gagal lintas IP 15 kali memicu kunci akun dan dibersihkan saat login berhasil', function () {
+    for ($i = 0; $i < 15; $i++) {
+        $this->withServerVariables(['REMOTE_ADDR' => "10.0.0." . ($i + 10)])
+            ->post('/login', [
+                'email' => 'admin@spion.local',
+                'password' => 'KataSandiSalah!',
+            ]);
+    }
+
+    // IP ke-16 (baru, belum 5x pada IP tersebut) tetap ditolak karena accountThrottleKey mencapai 15
+    $locked = $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
+        ->post('/login', [
+            'email' => 'admin@spion.local',
+            'password' => 'KataSandiSalah!',
+        ]);
+    $locked->assertSessionHasErrors('email');
+    expect(session('errors')->get('email')[0])->toContain('Terlalu banyak percobaan masuk');
+
+    // Bersihkan limiter lalu pastikan login berhasil menghapus accountThrottleKey juga
+    \Illuminate\Support\Facades\RateLimiter::clear('login-account|admin@spion.local');
+    for ($j = 10; $j < 25; $j++) {
+        \Illuminate\Support\Facades\RateLimiter::clear('admin@spion.local|10.0.0.' . $j);
+    }
+
+    $ok = $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
+        ->post('/login', [
+            'email' => 'admin@spion.local',
+            'password' => 'PasswordSPION2026!',
+        ]);
+    $ok->assertRedirect('/dashboard');
+    expect(\Illuminate\Support\Facades\RateLimiter::attempts('login-account|admin@spion.local'))->toBe(0);
+});

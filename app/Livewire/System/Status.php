@@ -2,7 +2,6 @@
 
 namespace App\Livewire\System;
 
-use App\Enums\UserRole;
 use App\Models\Setting;
 use App\Services\BackupService;
 use App\Services\SystemHealthService;
@@ -107,10 +106,6 @@ class Status extends Component
     public function triggerBackup(BackupService $backupService, SystemHealthService $healthService): void
     {
         Gate::authorize('manage-system');
-        if (! auth()->user()->hasAnyRole(UserRole::adminRoles())) {
-            session()->flash('error', 'Hanya Admin yang berwenang memicu pencadangan data manual.');
-            return;
-        }
 
         try {
             $result = $backupService->createBackup();

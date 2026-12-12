@@ -39,7 +39,7 @@ Mematuhi **UU Pelindungan Data Pribadi (UU PDP) No. 27 Tahun 2022**, SIPANDA dir
 Gunakan berkas installer **`SIPANDA-Setup-v1.4.2.exe`** dari [GitHub Releases](https://github.com/Morfz/sipanda/releases/latest) untuk memasang aplikasi secara penuh dan terisolasi di PC Server Lapas:
 
 1. Klik kanan **`SIPANDA-Setup-v1.4.2.exe`** ➔ pilih **Run as administrator**.
-2. Ikuti wizard instalasi: tentukan folder aplikasi (mis. `C:\SIPANDA` atau `D:\SIPANDA`), folder data terpisah (default `C:\SIPANDA-Data`), port HTTP otomatis (`80` / `8080`), dan **kata sandi awal akun Admin** (minimal 8 karakter).
+2. Ikuti wizard instalasi: tentukan folder aplikasi (mis. `C:\SIPANDA` atau `D:\SIPANDA`), folder data terpisah (default `C:\SIPANDA-Data`), port HTTP otomatis (`80` / `8080`), dan **kata sandi awal akun Admin** (minimal 10 karakter).
 3. Pemasang otomatis memasang Apache 2.4 + PHP 8.3 ZTS sebagai layanan Windows (**`SIPANDA-Web`**), aturan Firewall, serta jadwal pencadangan dan deteksi otomatis melalui Task Scheduler.
 4. Setelah selesai, kelola seluruh sistem lewat aplikasi desktop **Panel Kontrol SIPANDA** (`SIPANDA-Panel.exe`) dari Start Menu:
    - **Web Server:** Mulai, hentikan, atau restart layanan Apache/Laravel.
