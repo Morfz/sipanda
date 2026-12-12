@@ -371,7 +371,7 @@ namespace SipandaPanel
                 }
             }
             catch { }
-            return "1.4.3";
+            return "1.4.4";
         }
 
         private static void BuildWindow(ImageSource winIcon)

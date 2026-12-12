@@ -44,33 +44,79 @@ $issuesCount = 0
 
 # 1. Periksa Folder Data & Log
 Write-Host "1. Memeriksa Folder Data ($DataDir)..." -NoNewline
-if (Test-Path $DataDir) {
+if (Test-Path $DataDir -ErrorAction SilentlyContinue) {
     Write-Host " [SEHAT]" -ForegroundColor Green
 } else {
     Write-Host " [PERINGATAN: Folder data belum ada, membuat folder...]" -ForegroundColor Yellow
     New-Item -ItemType Directory -Path "$DataDir\logs", "$DataDir\database", "$DataDir\backups" -Force | Out-Null
 }
 
-# 2. Periksa Status Windows Service
+# 2. Perbaiki Izin Folder Data & Runtime (termasuk pemulihan DACL kosong akibat icacls)
+$appRootDir = if (Test-Path (Join-Path $PSScriptRoot "..\artisan")) {
+    (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+} else {
+    (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+}
+try {
+    foreach ($sub in @("apache\logs", "storage", "bootstrap\cache")) {
+        $subPath = Join-Path $appRootDir $sub
+        if (!(Test-Path $subPath)) { New-Item -ItemType Directory -Path $subPath -Force | Out-Null }
+        & icacls.exe "$subPath" /grant "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
+    }
+    $waDir = Join-Path $appRootDir "services\whatsapp"
+    if (Test-Path $waDir) {
+        & icacls.exe "$waDir" /inheritance:r /grant:r "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "NT AUTHORITY\LocalService:(OI)(CI)M" /Q | Out-Null
+        & icacls.exe "$waDir\*" /reset /T /C /Q | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            & takeown.exe /F "$waDir" /A /R /D Y 2>$null | Out-Null
+            & icacls.exe "$waDir" /inheritance:r /grant:r "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "NT AUTHORITY\LocalService:(OI)(CI)M" /Q | Out-Null
+            & icacls.exe "$waDir\*" /reset /T /C /Q | Out-Null
+        }
+    }
+    & icacls.exe "$DataDir" /inheritance:r /grant:r "NT AUTHORITY\LocalService:(OI)(CI)M" "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" /Q | Out-Null
+    & icacls.exe "$DataDir\*" /reset /T /C /Q | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        & takeown.exe /F "$DataDir" /A /R /D Y 2>$null | Out-Null
+        & icacls.exe "$DataDir" /inheritance:r /grant:r "NT AUTHORITY\LocalService:(OI)(CI)M" "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" /Q | Out-Null
+        & icacls.exe "$DataDir\*" /reset /T /C /Q | Out-Null
+    }
+} catch {}
+
+# 2b. Perbaiki konfigurasi httpd.conf / php.ini jika masih memakai bawaan c:/Apache24 akibat install/upgrade terhenti
+$httpdConfCheck = Join-Path $appRootDir "apache\conf\httpd.conf"
+if (!(Test-Path $httpdConfCheck) -or ((Get-Content $httpdConfCheck -Raw -ErrorAction SilentlyContinue) -match 'c:/Apache24')) {
+    $libBase = if (Test-Path (Join-Path $PSScriptRoot "lib\Services.ps1")) { Join-Path $PSScriptRoot "lib" } else { Join-Path $appRootDir "tools\lib" }
+    if (Test-Path (Join-Path $libBase "Services.ps1")) {
+        . (Join-Path $libBase "Environment.ps1")
+        . (Join-Path $libBase "Services.ps1")
+        $repairPort = 80
+        $portTxtPath = Join-Path $appRootDir "port.txt"
+        if (Test-Path $portTxtPath) {
+            $parsedPort = 0
+            if ([int]::TryParse((Get-Content $portTxtPath -Raw -ErrorAction SilentlyContinue).Trim(), [ref]$parsedPort) -and $parsedPort -gt 0) {
+                $repairPort = $parsedPort
+            }
+        }
+        try {
+            Ensure-PhpBinaries -AppDir $appRootDir
+            Ensure-ApacheBinaries -AppDir $appRootDir
+            Configure-ApacheHttpd -AppDir $appRootDir -DataDir $DataDir -Port $repairPort
+            Configure-PhpIni -AppDir $appRootDir -DataDir $DataDir
+            Write-Host "   [INFO] Konfigurasi Apache (httpd.conf) dan php.ini berhasil dibangun ulang otomatis." -ForegroundColor Cyan
+        } catch {
+            Write-Host "   [PERINGATAN] Gagal membangun ulang httpd.conf otomatis: $($_.Exception.Message)" -ForegroundColor Yellow
+        }
+    }
+}
+
+# 3. Periksa Status Windows Service
 Write-Host "2. Memeriksa Layanan SIPANDA ($ServiceName)..." -NoNewline
 if ($service) {
     if ($service.Status -eq 'Running') {
         Write-Host " [BERJALAN NORMAL]" -ForegroundColor Green
     } else {
         Write-Host " [TERHENTI - Sedang memperbaiki izin & memulai ulang...]" -ForegroundColor Yellow
-        $appRootDir = if (Test-Path (Join-Path $PSScriptRoot "..\artisan")) {
-            (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-        } else {
-            (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-        }
         try {
-            foreach ($sub in @("apache\logs", "storage", "bootstrap\cache")) {
-                $subPath = Join-Path $appRootDir $sub
-                if (!(Test-Path $subPath)) { New-Item -ItemType Directory -Path $subPath -Force | Out-Null }
-                & icacls.exe "$subPath" /grant "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
-            }
-            & icacls.exe "$DataDir" /grant "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
-
             Start-Service -Name $ServiceName -ErrorAction Stop
             Start-Sleep -Seconds 3
             $service.Refresh()

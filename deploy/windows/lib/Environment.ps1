@@ -200,6 +200,28 @@ function Configure-LaravelEnv {
     Write-SipandaLog -Message "Konfigurasi .env produksi berhasil diterapkan: $envFile" -Level "SUCCESS"
 }
 
+function Repair-DataDirAcl {
+    [CmdletBinding()]
+    param (
+        [Parameter(Mandatory = $true)]
+        [string]$DataDir,
+        [switch]$DryRun
+    )
+
+    if ($DryRun -or !(Test-Path $DataDir -ErrorAction SilentlyContinue)) {
+        return
+    }
+
+    # Folder Data: hapus pewarisan dari C:\ pada akar folder, lalu reset anak agar berkas (database.sqlite) mewarisi izin dengan benar
+    & icacls.exe "$DataDir" /inheritance:r /grant:r "NT AUTHORITY\LocalService:(OI)(CI)M" "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" /Q | Out-Null
+    & icacls.exe "$DataDir\*" /reset /T /C /Q | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        & takeown.exe /F "$DataDir" /A /R /D Y 2>$null | Out-Null
+        & icacls.exe "$DataDir" /inheritance:r /grant:r "NT AUTHORITY\LocalService:(OI)(CI)M" "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" /Q | Out-Null
+        & icacls.exe "$DataDir\*" /reset /T /C /Q | Out-Null
+    }
+}
+
 function Set-SecurityAcls {
     [CmdletBinding()]
     param (
@@ -232,11 +254,16 @@ function Set-SecurityAcls {
 
         $waDir = Join-Path $AppDir "services\whatsapp"
         if (Test-Path $waDir) {
-            & icacls.exe "$waDir" /inheritance:r /grant "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
+            & icacls.exe "$waDir" /inheritance:r /grant:r "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "NT AUTHORITY\LocalService:(OI)(CI)M" /Q | Out-Null
+            & icacls.exe "$waDir\*" /reset /T /C /Q | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                & takeown.exe /F "$waDir" /A /R /D Y 2>$null | Out-Null
+                & icacls.exe "$waDir" /inheritance:r /grant:r "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "NT AUTHORITY\LocalService:(OI)(CI)M" /Q | Out-Null
+                & icacls.exe "$waDir\*" /reset /T /C /Q | Out-Null
+            }
         }
 
-        # Folder Data: hapus pewarisan dari C:\, izinkan hanya LocalService (M) dan Administrators/SYSTEM (F)
-        & icacls.exe "$DataDir" /inheritance:r /grant "NT AUTHORITY\LocalService:(OI)(CI)M" "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" /T /Q | Out-Null
+        Repair-DataDirAcl -DataDir $DataDir
 
         Write-SipandaLog -Message "Izin akses berkas aman (LocalService RX pada App, M pada Data) berhasil ditegakkan." -Level "SUCCESS"
     } catch {

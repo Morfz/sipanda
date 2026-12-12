@@ -82,7 +82,7 @@
                     <div class="flex items-center justify-between pb-4 border-b border-slate-100">
                         <div>
                             <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Status Fondasi</p>
-                            <h3 class="text-base font-bold text-slate-800">SIPANDA v1.4.3</h3>
+                            <h3 class="text-base font-bold text-slate-800">SIPANDA v1.4.4</h3>
                         </div>
                         <span class="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-100/70 rounded-md">Aktif</span>
                     </div>

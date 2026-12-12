@@ -9,7 +9,7 @@
 
 [CmdletBinding()]
 param (
-    [string]$Version = "1.4.3",
+    [string]$Version = "1.4.4",
     [string]$InnoCompiler = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
 )
 

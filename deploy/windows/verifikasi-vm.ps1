@@ -260,12 +260,13 @@ try {
 
 # 7. HAK AKSES ACL FOLDER DATA
 Log-Header "7. HAK AKSES SISTEM BERKAS (ACL) FOLDER DATA"
-if (Test-Path $dataDir) {
+if (Test-Path $dataDir -ErrorAction SilentlyContinue) {
     Log-Line "Direktori Data : $dataDir"
     $aclOut = & icacls.exe $dataDir 2>&1
     foreach ($l in $aclOut) {
-        if (![string]::IsNullOrWhiteSpace($l)) {
-            Log-Line "  $($l.Trim())"
+        $lineText = "$l"
+        if (![string]::IsNullOrWhiteSpace($lineText)) {
+            Log-Line "  $($lineText.Trim())"
         }
     }
 } else {
@@ -326,7 +327,7 @@ $logDir = Join-Path $dataDir "logs"
 $suspiciousPatterns = @("Password123!", "password123", "superadmin123", "secret123")
 $leakFound = $false
 
-if (Test-Path $logDir) {
+if (Test-Path $logDir -ErrorAction SilentlyContinue) {
     $logFiles = Get-ChildItem -Path $logDir -Filter "*.log" -File -Recurse -ErrorAction SilentlyContinue
     Log-Line "Memeriksa $($logFiles.Count) berkas log di $logDir terhadap residu kata sandi uji..."
     foreach ($lf in $logFiles) {

@@ -524,7 +524,7 @@ Assert-Test "Panel Kontrol SIPANDA-Panel.exe terkompilasi bersih (csc.exe) dan l
     $panelIcon = (Resolve-Path "$scriptsDir\..\..\public\favicon.ico").Path
     $tmpPanelExe = Join-Path $tempTestDir "SIPANDA-Panel-Test.exe"
     $tmpVerCs = Join-Path $tempTestDir "PanelVer.cs"
-    [System.IO.File]::WriteAllText($tmpVerCs, '[assembly: System.Reflection.AssemblyInformationalVersion("1.4.3")]', [System.Text.Encoding]::ASCII)
+    [System.IO.File]::WriteAllText($tmpVerCs, '[assembly: System.Reflection.AssemblyInformationalVersion("1.4.4")]', [System.Text.Encoding]::ASCII)
 
     & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/win32icon:$panelIcon" "/win32manifest:$panelManifest" "/out:$tmpPanelExe" `
         "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" `
@@ -554,6 +554,35 @@ Assert-Test "Gateway WhatsApp server.js valid (node --check) dan normalizeJid ru
         return ($LASTEXITCODE -eq 0) -and ($out -eq '["081234567890@s.whatsapp.net","1203630123-1690000000@g.us"]')
     }
     $false
+}
+
+Assert-Test "Environment.ps1 menegakkan ACL aman tanpa DACL kosong (/inheritance:r + /reset /T /C) pada DataDir dan services\whatsapp" {
+    $envLines = Get-Content "$scriptsDir\lib\Environment.ps1"
+    $hasCombinedBug = @($envLines | Where-Object { $_ -match '/inheritance:r' -and $_ -match '/T\b' }).Count -gt 0
+    $envRaw = $envLines -join "`n"
+    $hasResetData = $envRaw -match 'icacls\.exe\s+"\$DataDir\\\*".*/reset\s+/T\s+/C'
+    $hasResetWa = $envRaw -match 'icacls\.exe\s+"\$waDir\\\*".*/reset\s+/T\s+/C'
+    if ($hasCombinedBug -or -not ($hasResetData -and $hasResetWa)) {
+        return $false
+    }
+
+    $aclDir = Join-Path $tempTestDir "AclTwoStepTest"
+    New-Item -ItemType Directory -Path "$aclDir\database" -Force | Out-Null
+    "sqlite-ok" | Out-File "$aclDir\database\database.sqlite" -Encoding ASCII
+    & icacls.exe "$aclDir" /inheritance:r /grant:r "${env:USERDOMAIN}\${env:USERNAME}:(OI)(CI)F" "NT AUTHORITY\LocalService:(OI)(CI)M" "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" /Q | Out-Null
+    $gExit = $LASTEXITCODE
+    & icacls.exe "$aclDir\*" /reset /T /C /Q | Out-Null
+    $rExit = $LASTEXITCODE
+    $aclOut = (& icacls.exe "$aclDir\database\database.sqlite") -join "`n"
+    $canRead = (Get-Content "$aclDir\database\database.sqlite" -Raw) -match 'sqlite-ok'
+    ($gExit -eq 0) -and ($rExit -eq 0) -and ($aclOut -match 'NT AUTHORITY\\LOCAL SERVICE:\(I\)\(M\)') -and $canRead
+}
+
+Assert-Test "Lifecycle.ps1 memulihkan ACL DataDir (Repair-DataDirAcl) sebelum Invoke-PreUpgradeBackup" {
+    $lifecycleRaw = Get-Content "$scriptsDir\lib\Lifecycle.ps1" -Raw
+    $repairIdx = $lifecycleRaw.IndexOf('Repair-DataDirAcl')
+    $backupIdx = $lifecycleRaw.IndexOf('Invoke-PreUpgradeBackup')
+    ($repairIdx -gt 0) -and ($backupIdx -gt $repairIdx)
 }
 
 # Bersihkan direktori tes sementara

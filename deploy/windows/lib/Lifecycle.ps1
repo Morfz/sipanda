@@ -52,8 +52,9 @@ function Install-SipandaApp {
     }
     Write-SipandaLog -Message "Port Web        : $Port" -Level "INFO" -LogFile $LogFile
 
-    # 2. Inisialisasi Direktori Data
+    # 2. Inisialisasi Direktori Data & pulihkan ACL lebih dulu sebelum backup pra-pembaruan
     Initialize-DataDirectories -DataDir $DataDir
+    Repair-DataDirAcl -DataDir $DataDir -DryRun:$DryRun
 
     # 3. Penanganan Mode Upgrade: hentikan Apache dulu agar WAL tersinkron sebelum backup
     $preBackup = $null
