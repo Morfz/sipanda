@@ -166,7 +166,7 @@
                         {{ $slot }}
                     </div>
                     <footer class="mt-8 pt-4 border-t border-slate-200/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
-                        <span>&copy; {{ date('Y') }} {{ \App\Models\Setting::institutionShortName() }} &bull; SIPANDA v1.4.2</span>
+                        <span>&copy; {{ date('Y') }} {{ \App\Models\Setting::institutionShortName() }} &bull; SIPANDA v1.4.3</span>
                         <x-developer-credit />
                     </footer>
                 </main>

@@ -7,7 +7,7 @@
 #define MyAppName "SIPANDA"
 #define MyAppFullName "SIPANDA — Lapas Kelas II Banjarmasin"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.4.3"
 #endif
 #define MyAppPublisher "Lapas Kelas II Banjarmasin"
 #define MyAppURL "https://lapasbanjarmasin.kemenkumham.go.id"

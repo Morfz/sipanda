@@ -1,4 +1,4 @@
-# SIPANDA — Lapas Kelas II Banjarmasin (v1.4.2)
+# SIPANDA — Lapas Kelas II Banjarmasin (v1.4.3)
 
 **SIPANDA** (*Sistem Informasi Pengawasan dan Administrasi Perangkat*) adalah aplikasi web pencatatan, pengawasan, dan administrasi keluar-masuk handphone pribadi maupun dinas milik **pegawai** di lingkungan **Lapas Kelas II Banjarmasin** (Kantor Wilayah Kementerian Imigrasi dan Pemasyarakatan Kalimantan Selatan). Pemindaian barcode/QR Code dilakukan di Pos Pintu Utama (P2U) secara *real-time* pada jaringan lokal (LAN) maupun daring dengan zona waktu **WITA (Asia/Makassar)**.
 
@@ -36,9 +36,9 @@ Mematuhi **UU Pelindungan Data Pribadi (UU PDP) No. 27 Tahun 2022**, SIPANDA dir
 
 ### A. Server Produksi Lapas (Rekomendasi Utama — Installer Offline `.exe`)
 
-Gunakan berkas installer **`SIPANDA-Setup-v1.4.2.exe`** dari [GitHub Releases](https://github.com/Morfz/sipanda/releases/latest) untuk memasang aplikasi secara penuh dan terisolasi di PC Server Lapas:
+Gunakan berkas installer **`SIPANDA-Setup-v1.4.3.exe`** dari [GitHub Releases](https://github.com/Morfz/sipanda/releases/latest) untuk memasang aplikasi secara penuh dan terisolasi di PC Server Lapas:
 
-1. Klik kanan **`SIPANDA-Setup-v1.4.2.exe`** ➔ pilih **Run as administrator**.
+1. Klik kanan **`SIPANDA-Setup-v1.4.3.exe`** ➔ pilih **Run as administrator**.
 2. Ikuti wizard instalasi: tentukan folder aplikasi (mis. `C:\SIPANDA` atau `D:\SIPANDA`), folder data terpisah (default `C:\SIPANDA-Data`), port HTTP otomatis (`80` / `8080`), dan **kata sandi awal akun Admin** (minimal 10 karakter).
 3. Pemasang otomatis memasang Apache 2.4 + PHP 8.3 ZTS sebagai layanan Windows (**`SIPANDA-Web`**), aturan Firewall, serta jadwal pencadangan dan deteksi otomatis melalui Task Scheduler.
 4. Setelah selesai, kelola seluruh sistem lewat aplikasi desktop **Panel Kontrol SIPANDA** (`SIPANDA-Panel.exe`) dari Start Menu:
@@ -106,11 +106,11 @@ SIPANDA menggunakan **3 peran aktif**:
 
 ## 🏗️ 4. Kompilasi Installer Windows (Pengembang)
 
-Untuk membangun ulang `SIPANDA-Setup-v1.4.2.exe` di Windows (membutuhkan PHP 8.3 ZTS, Composer, Inno Setup 6, dan `.NET Framework 4.8 csc.exe`):
+Untuk membangun ulang `SIPANDA-Setup-v1.4.3.exe` di Windows (membutuhkan PHP 8.3 ZTS, Composer, Inno Setup 6, dan `.NET Framework 4.8 csc.exe`):
 
 ```powershell
 # Klik ganda / jalankan lewat PowerShell:
-powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\build-installer.ps1 -Version "1.4.2"
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\build-installer.ps1 -Version "1.4.3"
 # atau jalankan deploy\windows\build-installer.bat
 ```
 
@@ -126,13 +126,13 @@ Seluruh rangkaian pengujian aplikasi dan skrip deployment Windows diverifikasi l
 # Pengujian Unit & Fitur Laravel (Pest)
 php -d memory_limit=512M vendor/bin/pest --compact
 ```
-- **Hasil Pest:** `292 passed (1.609 assertions)`
+- **Hasil Pest:** `298 passed (1.631 assertions)`
 
 ```powershell
 # Pengujian Konfigurasi & Skrip Deployment Windows
 powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\tests\Deployment.Tests.ps1
 ```
-- **Hasil Deployment Tests:** `41/41 lulus`
+- **Hasil Deployment Tests:** `45/45 lulus`
 
 ---
 

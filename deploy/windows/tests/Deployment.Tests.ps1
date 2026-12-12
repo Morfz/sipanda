@@ -524,7 +524,7 @@ Assert-Test "Panel Kontrol SIPANDA-Panel.exe terkompilasi bersih (csc.exe) dan l
     $panelIcon = (Resolve-Path "$scriptsDir\..\..\public\favicon.ico").Path
     $tmpPanelExe = Join-Path $tempTestDir "SIPANDA-Panel-Test.exe"
     $tmpVerCs = Join-Path $tempTestDir "PanelVer.cs"
-    [System.IO.File]::WriteAllText($tmpVerCs, '[assembly: System.Reflection.AssemblyInformationalVersion("1.4.2")]', [System.Text.Encoding]::ASCII)
+    [System.IO.File]::WriteAllText($tmpVerCs, '[assembly: System.Reflection.AssemblyInformationalVersion("1.4.3")]', [System.Text.Encoding]::ASCII)
 
     & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/win32icon:$panelIcon" "/win32manifest:$panelManifest" "/out:$tmpPanelExe" `
         "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" `
