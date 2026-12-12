@@ -13,33 +13,31 @@ beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
 });
 
-test('super_admin dan admin_spion dapat mengakses registrasi hp, peran lain ditolak 403', function () {
-    $superAdmin = User::where('email', 'admin@spion.local')->first();
-    $adminSpion = User::where('email', 'operator@spion.local')->first();
+test('admin dapat mengakses registrasi hp, peran lain ditolak 403', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
-    $pimpinan = User::where('email', 'kalapas@spion.local')->first();
+
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'pegawai', 'guard_name' => 'web']);
     $pegawai = User::factory()->create();
     $pegawai->assignRole('pegawai');
 
     // Diizinkan: 200 OK
-    $this->actingAs($superAdmin)->get(route('phones'))->assertOk();
-    $this->actingAs($adminSpion)->get(route('phones'))->assertOk();
+    $this->actingAs($admin)->get(route('phones'))->assertOk();
 
     // Ditolak: 403 Forbidden
     $this->actingAs($p2u)->get(route('phones'))->assertStatus(403);
     $this->actingAs($validator)->get(route('phones'))->assertStatus(403);
-    $this->actingAs($pimpinan)->get(route('phones'))->assertStatus(403);
     $this->actingAs($pegawai)->get(route('phones'))->assertStatus(403);
 });
 
-test('komponen livewire registrasi hp dapat dirender dengan statistik data', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+test('komponen livewire registrasi hp dapat dirender dengan statistik data tanpa kolom persetujuan', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '198501012010011001',
         'full_name' => 'Bambang Irawan',
-        'position' => 'Ka.KPLP',
+        'position' => 'Kasubsi Keamanan',
         'unit' => 'KPLP',
         'is_active' => true,
     ]);
@@ -62,11 +60,12 @@ test('komponen livewire registrasi hp dapat dirender dengan statistik data', fun
         ->assertSee('Galaxy S23')
         ->assertSee('SPION-TEST001')
         ->assertSee('Total HP Terdaftar')
-        ->assertSee('Disetujui (QR Aktif)');
+        ->assertSee('Aktif (QR Siap Scan)')
+        ->assertDontSee('Menunggu Persetujuan');
 });
 
-test('admin dapat mendaftarkan hp baru dengan status PENDING dan token SPION unik otomatis', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+test('admin dapat mendaftarkan hp baru dan langsung aktif (APPROVED) dengan token unik otomatis', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '199002022015011002',
@@ -93,7 +92,9 @@ test('admin dapat mendaftarkan hp baru dengan status PENDING dan token SPION uni
     expect($phone)->not->toBeNull();
     expect($phone->brand)->toBe('Xiaomi');
     expect($phone->model)->toBe('Redmi Note 12');
-    expect($phone->status)->toBe(PhoneStatus::PENDING);
+    expect($phone->status)->toBe(PhoneStatus::APPROVED);
+    expect($phone->approved_by)->toBe($admin->id);
+    expect($phone->approved_at)->not->toBeNull();
     expect($phone->qr_token)->toStartWith('SIPANDA-');
 
     // Verifikasi activity log
@@ -103,7 +104,7 @@ test('admin dapat mendaftarkan hp baru dengan status PENDING dan token SPION uni
 });
 
 test('pendaftaran hp baru ditolak jika pegawai telah mencapai batas maksimal max_phones_per_employee', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     // Pastikan batas adalah 2 HP
     Setting::set('max_phones_per_employee', 2);
@@ -156,7 +157,7 @@ test('pendaftaran hp baru ditolak jika pegawai telah mencapai batas maksimal max
 });
 
 test('admin dapat mengubah batas maksimal hp per pegawai di tabel settings', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     Livewire::actingAs($admin)
         ->test(\App\Livewire\Phones\Index::class)
@@ -168,75 +169,8 @@ test('admin dapat mengubah batas maksimal hp per pegawai di tabel settings', fun
     expect(Setting::maxPhonesPerEmployee())->toBe(3);
 });
 
-test('admin dapat menyetujui (APPROVE) pendaftaran hp, status menjadi APPROVED dan mencatat approver', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
-
-    $employee = Employee::create([
-        'nip' => '199304042019011004',
-        'full_name' => 'Dewi Sartika',
-        'position' => 'Kasubsi Portatib',
-        'unit' => 'Kamtib',
-        'is_active' => true,
-    ]);
-
-    $phone = Phone::create([
-        'employee_id' => $employee->id,
-        'brand' => 'Oppo',
-        'model' => 'Reno 8',
-        'color' => 'Hitam',
-        'qr_token' => 'SPION-OPPO01',
-        'status' => PhoneStatus::PENDING,
-        'current_location' => 'outside',
-        'registered_at' => now(),
-    ]);
-
-    Livewire::actingAs($admin)
-        ->test(\App\Livewire\Phones\Index::class)
-        ->call('confirmAction', $phone->id, 'approve')
-        ->call('executeAction');
-
-    $phone->refresh();
-    expect($phone->status)->toBe(PhoneStatus::APPROVED);
-    expect($phone->approved_by)->toBe($admin->id);
-    expect($phone->approved_at)->not->toBeNull();
-    expect($phone->isApproved())->toBeTrue();
-});
-
-test('admin dapat menolak (REJECT) pendaftaran hp beserta catatan alasan', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
-
-    $employee = Employee::create([
-        'nip' => '199405052020011005',
-        'full_name' => 'Fajar Nugraha',
-        'position' => 'Staf Binadik',
-        'unit' => 'Binadik',
-        'is_active' => true,
-    ]);
-
-    $phone = Phone::create([
-        'employee_id' => $employee->id,
-        'brand' => 'Infinix',
-        'model' => 'Hot 30',
-        'color' => 'Hijau',
-        'qr_token' => 'SPION-INF01',
-        'status' => PhoneStatus::PENDING,
-        'current_location' => 'outside',
-        'registered_at' => now(),
-    ]);
-
-    Livewire::actingAs($admin)
-        ->test(\App\Livewire\Phones\Index::class)
-        ->call('confirmAction', $phone->id, 'reject')
-        ->set('actionReason', 'Kamera rusak dan spesifikasi tidak sesuai')
-        ->call('executeAction');
-
-    $phone->refresh();
-    expect($phone->status)->toBe(PhoneStatus::REJECTED);
-    expect($phone->notes)->toContain('Kamera rusak dan spesifikasi tidak sesuai');
-});
-
 test('admin dapat mencabut izin bawa hp (REVOKE)', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '199506062021011006',
@@ -272,7 +206,7 @@ test('admin dapat mencabut izin bawa hp (REVOKE)', function () {
 });
 
 test('admin dapat menerbitkan ulang token QR (reissue) dan membatalkan token lama', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '199607072022011007',
@@ -305,11 +239,13 @@ test('admin dapat menerbitkan ulang token QR (reissue) dan membatalkan token lam
     $phone->refresh();
     expect($phone->qr_token)->not->toBe($oldToken);
     expect($phone->qr_token)->toStartWith('SIPANDA-');
-    expect($phone->notes)->toContain($oldToken);
+    expect($phone->notes)
+        ->toContain(substr($oldToken, 0, 10) . '****')
+        ->not->toContain($oldToken);
 });
 
 test('stiker qr hanya dapat dicetak jika status hp adalah APPROVED', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '199708082023011008',
@@ -348,7 +284,7 @@ test('stiker qr hanya dapat dicetak jika status hp adalah APPROVED', function ()
 });
 
 test('cetak massal stiker pdf kertas A4 berhasil menghasilkan dokumen PDF', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '199809092024011009',
@@ -400,7 +336,7 @@ test('cetak massal stiker pdf kertas A4 berhasil menghasilkan dokumen PDF', func
 });
 
 test('komponen livewire registrasi hp mendukung seleksi checkbox stiker', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '199910102025011099',
@@ -450,7 +386,7 @@ test('komponen livewire registrasi hp mendukung seleksi checkbox stiker', functi
 });
 
 test('admin dapat menghapus hp menggunakan soft delete', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '199910102025011010',
@@ -481,7 +417,7 @@ test('admin dapat menghapus hp menggunakan soft delete', function () {
 });
 
 test('modal pendaftaran menyajikan daftar pegawai aktif dengan unit dan jabatan untuk fitur pencarian cepat', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $activeEmp = Employee::create([
         'nip' => '199505052020011055',

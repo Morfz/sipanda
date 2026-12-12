@@ -11,7 +11,7 @@ use Spatie\Permission\Models\Role;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    foreach (UserRole::cases() as $role) {
+    foreach (UserRole::allowedCases() as $role) {
         Role::firstOrCreate(['name' => $role->value]);
     }
 });
@@ -95,7 +95,7 @@ test('petugas_p2u access matrix with real session allows scan, dashboard, logs; 
     $this->delete("/users/{$targetUser->id}")->assertStatus(403);
 });
 
-test('validator (Ka.KPLP) access matrix with real session allows validations, reports, logs; denies scan and admin routes', function () {
+test('validator (Kasubsi Keamanan) access matrix with real session allows validations, reports, logs; denies scan and admin routes', function () {
     $validator = createRealUser(UserRole::VALIDATOR);
     loginSession($this, $validator)->assertRedirect('/dashboard');
 
@@ -123,66 +123,9 @@ test('validator (Ka.KPLP) access matrix with real session allows validations, re
     }
 });
 
-test('pimpinan (Kalapas) access matrix with real session allows dashboard, logs, reports; denies scan and admin routes', function () {
-    $pimpinan = createRealUser(UserRole::PIMPINAN);
-    loginSession($this, $pimpinan)->assertRedirect('/dashboard');
-
-    // Rute yang diizinkan (200)
-    $this->get('/dashboard')->assertStatus(200);
-    $this->get('/logs')->assertStatus(200);
-    $this->get('/reports')->assertStatus(200);
-    $this->get('/reports/export/pdf')->assertStatus(200);
-    $this->get('/reports/export/excel')->assertStatus(200);
-
-    // Rute yang ditolak 403
-    $forbiddenRoutes = [
-        '/scan',
-        '/users',
-        '/employees',
-        '/phones',
-        '/validations',
-        '/system/status',
-        '/system/settings',
-        '/system/audit',
-    ];
-
-    foreach ($forbiddenRoutes as $uri) {
-        $this->get($uri)->assertStatus(403);
-    }
-});
-
-test('admin_spion access matrix with real session allows employee/phone/system management; denies validation', function () {
+test('admin (admin_spion) access matrix with real session allows access to all system routes', function () {
     $admin = createRealUser(UserRole::ADMIN_SPION);
     loginSession($this, $admin)->assertRedirect('/dashboard');
-
-    // Rute yang diizinkan (200)
-    $this->get('/dashboard')->assertStatus(200);
-    $this->get('/scan')->assertStatus(200);
-    $this->get('/employees')->assertStatus(200);
-    $this->get('/employees/template')->assertStatus(200);
-    $this->get('/phones')->assertStatus(200);
-    $this->get('/logs')->assertStatus(200);
-    $this->get('/reports')->assertStatus(200);
-    $this->get('/reports/export/pdf')->assertStatus(200);
-    $this->get('/reports/export/excel')->assertStatus(200);
-    $this->get('/users')->assertStatus(200);
-    $this->get('/system/status')->assertStatus(200);
-
-    // Rute tingkat lanjut yang hanya boleh diakses super_admin (ditolak 403 untuk admin_spion)
-    $this->get('/system/settings')->assertStatus(403);
-    $this->get('/system/audit')->assertStatus(403);
-
-    // Rute yang ditolak 403: validasi harian adalah hak prerogatif Ka.KPLP
-    $this->get('/validations')->assertStatus(403);
-
-    // admin_spion TIDAK boleh menghapus akun super_admin (ditolak 403)
-    $superAdmin = createRealUser(UserRole::SUPER_ADMIN);
-    $this->delete("/users/{$superAdmin->id}", ['password' => 'Password123!'])->assertStatus(403);
-});
-
-test('super_admin access matrix with real session allows access to all system routes', function () {
-    $superAdmin = createRealUser(UserRole::SUPER_ADMIN);
-    loginSession($this, $superAdmin)->assertRedirect('/dashboard');
 
     $allRoutes = [
         '/dashboard',

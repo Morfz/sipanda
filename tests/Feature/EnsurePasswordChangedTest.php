@@ -71,3 +71,9 @@ test('[T-05] flag must_change_password menjadi false setelah pengguna berhasil m
     $this->get('/dashboard')->assertStatus(200);
     $this->get('/scan')->assertStatus(200);
 });
+
+test('[T-05] pengguna dengan must_change_password=true diblokir pada permintaan POST /livewire/update', function () {
+    $this->actingAs($this->userMustChange)
+        ->post('/livewire/update', ['components' => []])
+        ->assertRedirect(route('profile.edit'));
+});

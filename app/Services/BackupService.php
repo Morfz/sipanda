@@ -8,11 +8,10 @@ use App\Models\Phone;
 use App\Models\PhoneLog;
 use App\Models\Setting;
 use Exception;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use PDO;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
 use ZipArchive;
 
 class BackupService
@@ -50,56 +49,58 @@ class BackupService
             $dbDriver = DB::connection()->getDriverName();
             $dbTempFile = null;
 
-            if ($dbDriver === 'sqlite') {
-                $dbTempFile = $tempFolder . DIRECTORY_SEPARATOR . 'database.sqlite';
-                if (File::exists($dbTempFile)) {
-                    File::delete($dbTempFile);
-                }
+            if ($dbDriver !== 'sqlite') {
+                throw new Exception("Hanya basis data SQLite yang didukung untuk pencadangan.");
+            }
 
-                $escapedPath = str_replace('\\', '/', $dbTempFile);
-                $escapedPath = str_replace("'", "''", $escapedPath);
+            $dbTempFile = $tempFolder . DIRECTORY_SEPARATOR . 'database.sqlite';
+            $escapedPath = $this->escapeSqlitePath($dbTempFile);
 
+            $vacuumSuccess = false;
+            try {
+                DB::statement("VACUUM INTO '{$escapedPath}'");
+                $vacuumSuccess = true;
+            } catch (\Throwable $e) {
                 $vacuumSuccess = false;
-                try {
-                    DB::statement("VACUUM INTO '{$escapedPath}'");
-                    $vacuumSuccess = true;
-                } catch (\Throwable $e) {
-                    $vacuumSuccess = false;
-                }
+            }
 
-                if (! $vacuumSuccess || ! File::exists($dbTempFile)) {
-                    // Fallback jika berada di dalam transaksi (misal saat pengujian Pest/PHPUnit)
-                    $currentDb = config('database.connections.sqlite.database');
-                    if ($currentDb !== ':memory:' && File::exists($currentDb)) {
-                        File::copy($currentDb, $dbTempFile);
-                    } else {
-                        // In-memory SQLite: export schema dan data ke file target
-                        $destPdo = new \PDO('sqlite:' . $dbTempFile);
-                        $destPdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+            $currentDb = config('database.connections.sqlite.database');
+            if (! $vacuumSuccess || ! File::exists($dbTempFile)) {
+                if ($currentDb !== ':memory:') {
+                    // Coba checkpoint WAL penuh lalu ulangi VACUUM INTO agar snapshot konsisten
+                    try {
+                        DB::statement('PRAGMA wal_checkpoint(TRUNCATE);');
+                        DB::statement("VACUUM INTO '{$escapedPath}'");
+                        $vacuumSuccess = File::exists($dbTempFile);
+                    } catch (\Throwable $e) {
+                        throw new Exception("Gagal membuat snapshot konsisten basis data SQLite WAL: " . $e->getMessage(), 0, $e);
+                    }
 
-                        $tables = DB::select("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';");
-                        foreach ($tables as $t) {
-                            if (! empty($t->sql)) {
-                                $destPdo->exec($t->sql);
-                                $rows = DB::table($t->name)->get();
-                                foreach ($rows as $row) {
-                                    $data = (array) $row;
-                                    if (! empty($data)) {
-                                        $cols = implode('", "', array_keys($data));
-                                        $placeholders = implode(', ', array_fill(0, count($data), '?'));
-                                        $stmt = $destPdo->prepare("INSERT INTO \"{$t->name}\" (\"{$cols}\") VALUES ({$placeholders})");
-                                        $stmt->execute(array_values($data));
-                                    }
+                    if (! $vacuumSuccess) {
+                        throw new Exception("Gagal membuat snapshot konsisten basis data SQLite WAL.");
+                    }
+                } else {
+                    // Fallback khusus pengujian in-memory SQLite di dalam transaksi Pest/PHPUnit
+                    $destPdo = new PDO('sqlite:' . $dbTempFile);
+                    $destPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+                    $tables = DB::select("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';");
+                    foreach ($tables as $t) {
+                        if (! empty($t->sql)) {
+                            $destPdo->exec($t->sql);
+                            foreach (DB::table($t->name)->get() as $row) {
+                                $data = (array) $row;
+                                if (! empty($data)) {
+                                    $cols = implode('", "', array_keys($data));
+                                    $placeholders = implode(', ', array_fill(0, count($data), '?'));
+                                    $stmt = $destPdo->prepare("INSERT INTO \"{$t->name}\" (\"{$cols}\") VALUES ({$placeholders})");
+                                    $stmt->execute(array_values($data));
                                 }
                             }
                         }
-                        $destPdo = null;
                     }
+                    $destPdo = null;
                 }
-            } else {
-                // Ekspor SQL sederhana untuk driver non-sqlite
-                $dbTempFile = $tempFolder . DIRECTORY_SEPARATOR . 'database.sql';
-                $this->exportSqlDump($dbTempFile);
             }
 
             // Buat metadata cadangan
@@ -136,21 +137,22 @@ class BackupService
                 $zip->addFile($metaFile, 'metadata.json');
             }
 
-            // Tambahkan berkas foto/lampiran publik jika ada
+            // Tambahkan berkas foto/lampiran publik & privat (foto pegawai) jika ada
             $publicStorage = storage_path('app/public');
             if (File::exists($publicStorage)) {
-                $files = new RecursiveIteratorIterator(
-                    new RecursiveDirectoryIterator($publicStorage, RecursiveDirectoryIterator::SKIP_DOTS),
-                    RecursiveIteratorIterator::LEAVES_ONLY
-                );
+                foreach (File::allFiles($publicStorage) as $file) {
+                    $zip->addFile($file->getRealPath(), 'storage/' . str_replace('\\', '/', $file->getRelativePathname()));
+                }
+            }
 
-                foreach ($files as $file) {
-                    if (! $file->isDir()) {
-                        $filePath = $file->getRealPath();
-                        $relativePath = 'storage/' . substr($filePath, strlen($publicStorage) + 1);
-                        $relativePath = str_replace('\\', '/', $relativePath);
-                        $zip->addFile($filePath, $relativePath);
+            $privateStorage = storage_path('app/private');
+            if (File::exists($privateStorage)) {
+                foreach (File::allFiles($privateStorage) as $file) {
+                    $relPath = str_replace('\\', '/', $file->getRelativePathname());
+                    if (preg_match('/^(backup|restore|diag)-temp-/', $relPath)) {
+                        continue;
                     }
+                    $zip->addFile($file->getRealPath(), 'private/' . $relPath);
                 }
             }
 
@@ -166,6 +168,7 @@ class BackupService
             Setting::set('last_backup_status', 'success', 'Status pencadangan terakhir');
             Setting::set('last_backup_size', (string) $fileSize, 'Ukuran berkas cadangan terakhir dalam byte');
             Setting::set('last_backup_file', $filename, 'Nama berkas cadangan terakhir');
+            Cache::forget('sipanda.critical_warnings');
 
             // Catat log aktivitas sistem
             activity('system')
@@ -175,7 +178,7 @@ class BackupService
                     'size' => $fileSize,
                     'driver' => $dbDriver,
                 ])
-                ->log("Cadangan data SIPANDA berhasil dibuat: {$filename} (" . $this->formatBytes($fileSize) . ')');
+                ->log("Cadangan data SIPANDA berhasil dibuat: {$filename} (" . static::formatBytes($fileSize) . ')');
 
             // Terapkan retensi: hapus cadangan lama melebihi 10 berkas terakhir
             $this->enforceRetention(10);
@@ -185,7 +188,7 @@ class BackupService
                 'filename' => $filename,
                 'path' => $zipPath,
                 'size' => $fileSize,
-                'size_formatted' => $this->formatBytes($fileSize),
+                'size_formatted' => static::formatBytes($fileSize),
                 'created_at' => now()->toDateTimeString(),
             ];
         } catch (Exception $e) {
@@ -224,7 +227,7 @@ class BackupService
                     'filename' => $file->getFilename(),
                     'path' => $file->getRealPath(),
                     'size' => $file->getSize(),
-                    'size_formatted' => $this->formatBytes($file->getSize()),
+                    'size_formatted' => static::formatBytes($file->getSize()),
                     'created_at' => now()->createFromTimestamp($file->getMTime())->translatedFormat('d F Y, H:i:s') . ' ' . Setting::timezoneAbbr(),
                     'timestamp' => $file->getMTime(),
                 ];
@@ -255,100 +258,88 @@ class BackupService
         File::makeDirectory($tempRestore, 0755, true);
 
         try {
-            $zip->extractTo($tempRestore);
+            $this->extractSafeBackupZip($zip, $tempRestore);
             $zip->close();
 
-            $metaFile = $tempRestore . DIRECTORY_SEPARATOR . 'metadata.json';
-            $extractedDb = null;
+            $extractedDb = $tempRestore . DIRECTORY_SEPARATOR . 'database.sqlite';
 
-            if (File::exists($tempRestore . DIRECTORY_SEPARATOR . 'database.sqlite')) {
-                $extractedDb = $tempRestore . DIRECTORY_SEPARATOR . 'database.sqlite';
-            } elseif (File::exists($tempRestore . DIRECTORY_SEPARATOR . 'database.sql')) {
-                $extractedDb = $tempRestore . DIRECTORY_SEPARATOR . 'database.sql';
+            if (! File::exists($extractedDb)) {
+                throw new Exception("Berkas cadangan tidak memuat database yang valid (database.sqlite tidak ditemukan).");
             }
 
-            if (! $extractedDb || ! File::exists($extractedDb)) {
-                throw new Exception("Berkas cadangan tidak memuat database yang valid (database.sqlite / database.sql tidak ditemukan).");
+            // Periksa integritas database cadangan terlebih dahulu
+            $testPdo = new PDO('sqlite:' . $extractedDb);
+            $testPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $result = $testPdo->query('PRAGMA integrity_check')->fetchColumn();
+            $testPdo = null;
+
+            if (strtolower((string) $result) !== 'ok') {
+                throw new Exception("Berkas basis data dalam cadangan gagal uji integritas PRAGMA (status: {$result}). Pemulihan dibatalkan.");
             }
 
-            // Jika SQLite, periksa integritas database cadangan terlebih dahulu
-            if (str_ends_with($extractedDb, '.sqlite')) {
-                $testPdo = new PDO('sqlite:' . $extractedDb);
-                $testPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-                $stmt = $testPdo->query('PRAGMA integrity_check');
-                $result = $stmt->fetchColumn();
-                $testPdo = null;
+            $currentDb = config('database.connections.sqlite.database');
 
-                if (strtolower($result) !== 'ok') {
-                    throw new Exception("Berkas basis data dalam cadangan gagal uji integritas PRAGMA (status: {$result}). Pemulihan dibatalkan.");
+            if ($currentDb === ':memory:') {
+                // Dalam lingkungan pengujian in-memory SQLite, pulihkan data lewat ATTACH DATABASE
+                $cleanExtractPath = $this->escapeSqlitePath($extractedDb);
+
+                try {
+                    DB::statement('DETACH DATABASE backup_source;');
+                } catch (\Throwable) {
                 }
 
-                $currentDb = config('database.connections.sqlite.database');
+                DB::statement('PRAGMA foreign_keys = OFF;');
+                DB::statement("ATTACH DATABASE '{$cleanExtractPath}' AS backup_source;");
 
-                if ($currentDb === ':memory:') {
-                    // Dalam lingkungan pengujian in-memory SQLite, pulihkan data lewat ATTACH DATABASE
-                    $cleanExtractPath = str_replace('\\', '/', $extractedDb);
-                    $cleanExtractPath = str_replace("'", "''", $cleanExtractPath);
-                    
-                    try {
-                        DB::statement('DETACH DATABASE backup_source;');
-                    } catch (\Throwable) {
-                        // Abaikan jika belum di-attach sebelumnya
-                    }
-
-                    DB::statement('PRAGMA foreign_keys = OFF;');
-                    DB::statement("ATTACH DATABASE '{$cleanExtractPath}' AS backup_source;");
-
-                    $tables = DB::select("SELECT name FROM backup_source.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';");
-                    foreach ($tables as $t) {
-                        $tblName = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $t->name);
-                        if (empty($tblName)) {
-                            continue;
-                        }
-                        try {
-                            DB::statement("DELETE FROM \"{$tblName}\";");
-                            DB::statement("INSERT INTO \"{$tblName}\" SELECT * FROM backup_source.\"{$tblName}\";");
-                        } catch (\Throwable) {
-                            // Abaikan jika tabel tidak ada di target
-                        }
+                $tables = DB::select("SELECT name FROM backup_source.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';");
+                foreach ($tables as $t) {
+                    $tblName = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $t->name);
+                    if (empty($tblName)) {
+                        continue;
                     }
                     try {
-                        DB::statement('DETACH DATABASE backup_source;');
+                        DB::statement("DELETE FROM \"{$tblName}\";");
+                        DB::statement("INSERT INTO \"{$tblName}\" SELECT * FROM backup_source.\"{$tblName}\";");
                     } catch (\Throwable) {
-                        // Cursor lock diabaikan pada in-memory testing
                     }
-                    DB::statement('PRAGMA foreign_keys = ON;');
-                } else {
-                    // Buat salinan cadangan keselamatan dari database saat ini sebelum ditimpa
-                    if (File::exists($currentDb)) {
-                        $safetyCopy = $currentDb . '.bak-before-restore-' . now()->format('Y-m-d_His');
-                        File::copy($currentDb, $safetyCopy);
-                    }
-
-                    // Putuskan koneksi PDO saat ini untuk melepas kunci berkas
-                    DB::disconnect();
-
-                    // Gantikan file database utama
-                    File::copy($extractedDb, $currentDb);
-
-                    // Rekoneksi dan setel ulang mode WAL
-                    DB::reconnect();
-                    DB::statement('PRAGMA journal_mode=WAL;');
-                    DB::statement('PRAGMA synchronous=NORMAL;');
                 }
+                try {
+                    DB::statement('DETACH DATABASE backup_source;');
+                } catch (\Throwable) {
+                }
+                DB::statement('PRAGMA foreign_keys = ON;');
+            } else {
+                if (File::exists($currentDb)) {
+                    File::copy($currentDb, $currentDb . '.bak-before-restore-' . now()->format('Y-m-d_His'));
+                }
+
+                DB::disconnect();
+                File::delete([$currentDb . '-wal', $currentDb . '-shm']);
+                $restoringPath = $currentDb . '.restoring';
+                File::copy($extractedDb, $restoringPath);
+                File::move($restoringPath, $currentDb);
+                DB::reconnect();
+                DB::statement('PRAGMA journal_mode=WAL;');
+                DB::statement('PRAGMA synchronous=NORMAL;');
             }
 
-            // Pulihkan berkas foto/lampiran jika ada dalam zip
+            // Pulihkan berkas foto/lampiran publik dan privat jika ada dalam zip
             $extractedStorage = $tempRestore . DIRECTORY_SEPARATOR . 'storage';
             if (File::isDirectory($extractedStorage)) {
-                $destPublic = storage_path('app/public');
-                File::copyDirectory($extractedStorage, $destPublic);
+                File::copyDirectory($extractedStorage, storage_path('app/public'));
+            }
+
+            $extractedPrivate = $tempRestore . DIRECTORY_SEPARATOR . 'private';
+            if (File::isDirectory($extractedPrivate)) {
+                File::copyDirectory($extractedPrivate, storage_path('app/private'));
             }
 
             // Bersihkan direktori sementara
             File::deleteDirectory($tempRestore);
 
             $backupName = basename($zipPath);
+
+            Cache::forget('sipanda.critical_warnings');
 
             // Catat log aktivitas pemulihan
             activity('system')
@@ -406,7 +397,7 @@ class BackupService
             $diskFree = @disk_free_space(base_path());
             $diskTotal = @disk_total_space(base_path());
             $diskInfo = ($diskFree !== false && $diskTotal !== false)
-                ? $this->formatBytes($diskFree) . ' bebas dari ' . $this->formatBytes($diskTotal)
+                ? static::formatBytes($diskFree) . ' bebas dari ' . static::formatBytes($diskTotal)
                 : 'Informasi disk tidak tersedia';
 
             $systemInfoContent = implode("\n", [
@@ -433,13 +424,13 @@ class BackupService
                 "Ruang Bebas Disk  : " . $diskInfo,
                 "Cadangan Terakhir : " . (Setting::lastBackupAt() ?: 'Belum pernah dibuat'),
                 "Status Cadangan   : " . strtoupper(Setting::lastBackupStatus()),
-                "Ukuran Cadangan   : " . $this->formatBytes(Setting::lastBackupSize()),
+                "Ukuran Cadangan   : " . static::formatBytes(Setting::lastBackupSize()),
                 "",
                 "[4. AGREGASI STATISTIK (TANPA DATA PRIBADI)]",
                 "Total Pegawai Terdaftar : " . Employee::count(),
                 "Total HP Terdaftar      : " . Phone::count(),
                 "Total Riwayat Scan Log  : " . PhoneLog::count(),
-                "Total Validasi Ka.KPLP  : " . DailyValidation::count(),
+                "Total Validasi Keamanan : " . DailyValidation::count(),
                 "",
                 "[5. CATATAN PRIVASI & KEAMANAN]",
                 "Berkas ini dienkapsulasi secara aman sesuai UU No. 27 Tahun 2022 (PDP).",
@@ -532,33 +523,90 @@ class BackupService
     }
 
     /**
-     * Ekspor dump SQL sederhana untuk basis data non-sqlite.
+     * Ekstrak arsip cadangan secara aman (cegah Zip Slip & berkas berbahaya).
      */
-    protected function exportSqlDump(string $targetFile): void
+    private function extractSafeBackupZip(ZipArchive $zip, string $destDir): void
     {
-        $tables = DB::connection()->getDoctrineSchemaManager()->listTableNames();
-        $handle = fopen($targetFile, 'w');
-        fwrite($handle, "-- SIPANDA Database Dump\n-- Created: " . now()->toIso8601String() . "\n\n");
-
-        foreach ($tables as $table) {
-            fwrite($handle, "-- Table: {$table}\n");
-            $rows = DB::table($table)->get();
-            foreach ($rows as $row) {
-                $array = (array) $row;
-                $cols = implode('`, `', array_keys($array));
-                $vals = implode("', '", array_map(fn ($v) => addslashes((string) $v), array_values($array)));
-                fwrite($handle, "INSERT INTO `{$table}` (`{$cols}`) VALUES ('{$vals}');\n");
-            }
-            fwrite($handle, "\n");
+        $realDest = realpath($destDir);
+        if ($realDest === false) {
+            throw new Exception('Direktori tujuan pemulihan tidak valid.');
         }
 
-        fclose($handle);
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico', 'pdf', 'json', 'txt'];
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $rawName = (string) $zip->getNameIndex($i);
+            $normalized = str_replace('\\', '/', $rawName);
+
+            if ($normalized === '' || str_ends_with($normalized, '/')) {
+                continue;
+            }
+
+            if (str_starts_with($normalized, '/') || str_contains($normalized, ':')) {
+                throw new Exception("Entri ZIP tidak aman ditolak: {$rawName}");
+            }
+
+            $segments = explode('/', $normalized);
+            foreach ($segments as $seg) {
+                if ($seg === '' || $seg === '.' || $seg === '..') {
+                    throw new Exception("Entri ZIP dengan jalur traversal ditolak: {$rawName}");
+                }
+            }
+
+            $isRootMeta = in_array($normalized, ['database.sqlite', 'metadata.json'], true);
+            $isAsset = count($segments) >= 2 && in_array($segments[0], ['storage', 'private'], true);
+
+            if (! $isRootMeta && ! $isAsset) {
+                throw new Exception("Entri ZIP tidak diizinkan ditolak: {$rawName}");
+            }
+
+            if ($isAsset) {
+                $ext = strtolower(pathinfo($normalized, PATHINFO_EXTENSION));
+                if (! in_array($ext, $allowedExtensions, true)) {
+                    throw new Exception("Ekstensi berkas cadangan tidak diizinkan ditolak: {$rawName}");
+                }
+            }
+
+            $targetPath = $realDest . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $normalized);
+            $parentDir = dirname($targetPath);
+            if (! File::isDirectory($parentDir)) {
+                File::makeDirectory($parentDir, 0755, true);
+            }
+
+            $realParent = realpath($parentDir);
+            if ($realParent === false || ! str_starts_with($realParent . DIRECTORY_SEPARATOR, $realDest . DIRECTORY_SEPARATOR)) {
+                throw new Exception("Jalur ekstrak di luar direktori target ditolak: {$rawName}");
+            }
+
+            $stream = $zip->getStream($rawName);
+            if ($stream === false) {
+                throw new Exception("Gagal membaca entri arsip cadangan: {$rawName}");
+            }
+
+            $out = fopen($targetPath, 'wb');
+            if ($out === false) {
+                fclose($stream);
+                throw new Exception("Gagal menulis berkas pemulihan: {$normalized}");
+            }
+
+            try {
+                stream_copy_to_stream($stream, $out);
+            } finally {
+                fclose($stream);
+                fclose($out);
+            }
+        }
+    }
+
+    private function escapeSqlitePath(string $path): string
+    {
+        return str_replace("'", "''", str_replace('\\', '/', $path));
     }
 
     /**
      * Format byte menjadi format yang terbaca manusia.
      */
-    public function formatBytes(int $bytes, int $precision = 2): string
+    public static function formatBytes(int $bytes, int $precision = 2): string
     {
         if ($bytes <= 0) {
             return '0 B';

@@ -11,16 +11,17 @@ use Database\Seeders\ProductionSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Spatie\Permission\Models\Role;
 
-test('production seeder menginisialisasi seluruh 6 peran dan pengaturan instansi default', function () {
+test('production seeder menginisialisasi seluruh 3 peran aktif dan pengaturan instansi default', function () {
     Artisan::call('db:seed', ['--class' => ProductionSeeder::class]);
 
-    // Verifikasi 6 peran resmi
-    foreach (UserRole::cases() as $role) {
+    // Verifikasi 3 peran aktif
+    foreach (UserRole::allowedCases() as $role) {
         expect(Role::where('name', $role->value)->exists())->toBeTrue();
     }
 
     // Verifikasi pengaturan default
     expect(Setting::get('institution_name'))->toBe('Lapas Kelas II Banjarmasin')
+        ->and(Setting::get('kakplp_title'))->toBe('Kasubsi Keamanan')
         ->and((int) Setting::get('max_phones_per_employee', 2))->toBe(2)
         ->and((int) Setting::get('backup_retention_days', 30))->toBe(30);
 });
@@ -41,7 +42,7 @@ test('production seeder bersih 100% dari data dummy pengguna, pegawai, dan handp
         ->and(PhoneLog::count())->toBe(0);
 });
 
-test('perintah init-admin mengintegrasikan production seeder dan membuat super admin', function () {
+test('perintah init-admin mengintegrasikan production seeder dan membuat akun admin', function () {
     $exitCode = Artisan::call('spion:init-admin', [
         '--password' => 'SandiKuatLapas2026!',
         '--institution' => 'Lapas Kelas II Banjarmasin',
@@ -52,9 +53,9 @@ test('perintah init-admin mengintegrasikan production seeder dan membuat super a
 
     $admin = User::where('email', 'admin@spion.local')->first();
     expect($admin)->not->toBeNull()
-        ->and($admin->hasRole(UserRole::SUPER_ADMIN->value))->toBeTrue()
+        ->and($admin->hasRole(UserRole::ADMIN_SPION->value))->toBeTrue()
         ->and($admin->is_active)->toBeTrue();
 
-    // Pastikan seluruh peran juga telah siap
-    expect(Role::count())->toBeGreaterThanOrEqual(6);
+    // Pastikan 3 peran aktif juga telah siap
+    expect(Role::count())->toBe(3);
 });

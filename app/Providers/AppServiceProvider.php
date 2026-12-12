@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Policies\UserPolicy;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -31,37 +31,30 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
 
         // Sumber Kebenaran Otorisasi Tunggal (T-01): Gates untuk Middleware Rute & Aksi Livewire
-        Gate::define('manage-employees', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion']));
-        Gate::define('manage-phones', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion']));
-        Gate::define('perform-scan', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion', 'petugas_p2u']));
-        Gate::define('validate-daily', fn (User $user) => $user->hasAnyRole(['super_admin', 'validator']));
-        Gate::define('view-logs', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion', 'validator', 'pimpinan', 'petugas_p2u']));
-        Gate::define('view-reports', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion', 'validator', 'pimpinan']));
-        Gate::define('manage-system', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion']));
-        Gate::define('manage-system-settings', fn (User $user) => $user->hasRole('super_admin'));
-        Gate::define('view-audit-log', fn (User $user) => $user->hasRole('super_admin'));
-        Gate::define('trigger-backup', fn (User $user) => $user->hasRole('super_admin'));
-        Gate::define('manage-users', fn (User $user) => $user->hasAnyRole(['super_admin', 'admin_spion']));
-        Gate::define('handle-anomaly', fn (User $user) => (bool) ($user->is_active && $user->hasAnyRole(['super_admin', 'admin_spion', 'validator'])));
-        Gate::define('reopen-anomaly', fn (User $user) => (bool) ($user->is_active && $user->hasAnyRole(['super_admin', 'validator'])));
-
-        if (config('database.default') === 'sqlite') {
-            try {
-                DB::statement('PRAGMA journal_mode = WAL;');
-                DB::statement('PRAGMA synchronous = NORMAL;');
-                DB::statement('PRAGMA busy_timeout = 60000;');
-            } catch (\Throwable $e) {
-                // Abaikan bila koneksi belum siap (misal saat inisialisasi awal)
-            }
-        }
+        Gate::define('manage-employees', fn (User $user) => $user->hasAnyRole(\App\Enums\UserRole::adminRoles()));
+        Gate::define('manage-phones', fn (User $user) => $user->hasAnyRole(\App\Enums\UserRole::adminRoles()));
+        Gate::define('perform-scan', fn (User $user) => $user->hasAnyRole(['admin_spion', 'petugas_p2u']));
+        Gate::define('validate-daily', fn (User $user) => $user->hasAnyRole(['admin_spion', 'validator']));
+        Gate::define('view-logs', fn (User $user) => $user->hasAnyRole(['admin_spion', 'validator', 'petugas_p2u']));
+        Gate::define('view-reports', fn (User $user) => $user->hasAnyRole(['admin_spion', 'validator']));
+        Gate::define('manage-system', fn (User $user) => $user->hasAnyRole(\App\Enums\UserRole::adminRoles()));
+        Gate::define('manage-system-settings', fn (User $user) => $user->hasAnyRole(\App\Enums\UserRole::adminRoles()));
+        Gate::define('view-audit-log', fn (User $user) => $user->hasAnyRole(\App\Enums\UserRole::adminRoles()));
+        Gate::define('manage-users', fn (User $user) => $user->hasAnyRole(\App\Enums\UserRole::adminRoles()));
+        Gate::define('handle-anomaly', fn (User $user) => (bool) ($user->is_active && $user->hasAnyRole(['admin_spion', 'validator'])));
+        Gate::define('reopen-anomaly', fn (User $user) => (bool) ($user->is_active && $user->hasAnyRole(['admin_spion', 'validator'])));
 
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
-                $tz = \App\Models\Setting::get('app_timezone', config('app.timezone', 'Asia/Makassar'));
-                if ($tz) {
-                    config(['app.timezone' => $tz]);
-                    date_default_timezone_set($tz);
+            $tz = Cache::remember('sipanda.app_timezone', 300, function () {
+                if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
+                    return \App\Models\Setting::get('app_timezone', config('app.timezone', 'Asia/Makassar'));
                 }
+
+                return config('app.timezone', 'Asia/Makassar');
+            });
+            if ($tz) {
+                config(['app.timezone' => $tz]);
+                date_default_timezone_set($tz);
             }
         } catch (\Throwable $e) {
             // Abaikan bila database belum siap

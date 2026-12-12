@@ -98,37 +98,9 @@ class Phone extends Model
         return $this->status === PhoneStatus::APPROVED;
     }
 
-    /**
-     * Apakah HP dalam status menunggu persetujuan (Pending).
-     */
-    public function isPending(): bool
-    {
-        return $this->status === PhoneStatus::PENDING;
-    }
-
-    /**
-     * Apakah HP dalam status ditolak (Rejected).
-     */
-    public function isRejected(): bool
-    {
-        return $this->status === PhoneStatus::REJECTED;
-    }
-
-    /**
-     * Apakah izin HP dicabut (Revoked).
-     */
     public function isRevoked(): bool
     {
         return $this->status === PhoneStatus::REVOKED;
-    }
-
-    /**
-     * Apakah HP aktif dan diizinkan scan di P2U.
-     * Syarat: status APPROVED dan pegawai pemilik masih berstatus aktif.
-     */
-    public function isActiveForScan(): bool
-    {
-        return $this->isApproved() && $this->employee && $this->employee->is_active;
     }
 
     /**
@@ -140,14 +112,13 @@ class Phone extends Model
     }
 
     /**
-     * Bangkitkan token QR acak aman bertaraf kriptografis berawalan 'SIPANDA-' (atau fallback 'SPION-').
+     * Bangkitkan token QR acak aman bertaraf kriptografis sesuai pengaturan qr_prefix.
      */
     public static function generateUniqueToken(): string
     {
-        $prefix = (string) config('sipanda.qr_prefix', config('spion.qr_prefix', 'SIPANDA-'));
+        $prefix = Setting::qrPrefix();
 
         do {
-            // Gunakan format SIPANDA- (atau prefiks terkonfigurasi) diikuti 16 karakter acak alfanumerik huruf besar (kriptografis)
             $token = $prefix . strtoupper(Str::random(16));
         } while (static::withTrashed()->where('qr_token', $token)->exists());
 
@@ -168,14 +139,6 @@ class Phone extends Model
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('status', PhoneStatus::APPROVED->value);
-    }
-
-    /**
-     * Scope: Hanya HP yang menunggu persetujuan.
-     */
-    public function scopePending(Builder $query): Builder
-    {
-        return $query->where('status', PhoneStatus::PENDING->value);
     }
 
     /**

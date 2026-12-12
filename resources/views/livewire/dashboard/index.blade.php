@@ -35,7 +35,7 @@
                 @endif
             </button>
 
-            @hasanyrole('super_admin|admin_spion|petugas_p2u')
+            @hasanyrole('admin_spion|petugas_p2u')
             <a href="{{ route('scan') }}" 
                class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 shadow-sm transition">
                 <svg class="w-4 h-4 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -70,29 +70,19 @@
                         </div>
                     </div>
 
-                    @hasanyrole('super_admin|admin_spion')
+                    @hasrole('admin_spion')
                     <a href="{{ $warn['action_url'] }}" 
                        class="inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0 self-start sm:self-auto {{ $btnClass }}">
                         {{ $warn['action_text'] }} &rarr;
                     </a>
-                    @endhasanyrole
+                    @endhasrole
                 </div>
             @endforeach
         </div>
     @endif
 
     <!-- Flash Message Notification -->
-    @if (session('status'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-                </svg>
-                <span>{{ session('status') }}</span>
-            </div>
-            <button type="button" @click="$el.parentElement.remove()" class="text-emerald-600 hover:text-emerald-900">&times;</button>
-        </div>
-    @endif
+    <x-flash-alert :message="session('status')" type="success" />
 
     <!-- 5 Kartu Metrik Utama (Brief M6) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">

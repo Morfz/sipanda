@@ -29,28 +29,20 @@ test('tamu tidak terautentikasi dialihkan ke login saat mengakses /validations',
     $this->get('/validations')->assertRedirect('/login');
 });
 
-test('hanya role validator dan super_admin yang dapat mengakses validasi harian M7, peran lain ditolak 403 (AC M7)', function () {
-    $forbiddenRoles = [
-        UserRole::PETUGAS_P2U->value,
-        UserRole::ADMIN_SPION->value,
-        UserRole::PIMPINAN->value,
-    ];
+test('hanya role validator dan admin yang dapat mengakses validasi harian M7, petugas_p2u ditolak 403 (AC M7)', function () {
+    $userP2u = User::role(UserRole::PETUGAS_P2U->value)->first();
+    $this->actingAs($userP2u)
+        ->get('/validations')
+        ->assertForbidden();
 
-    foreach ($forbiddenRoles as $roleName) {
-        $user = User::role($roleName)->first();
-        $this->actingAs($user)
-            ->get('/validations')
-            ->assertForbidden();
-    }
-
-    // Role pegawai ditolak 403
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $pegawai = User::factory()->create();
     $pegawai->assignRole(UserRole::PEGAWAI->value);
     $this->actingAs($pegawai)->get('/validations')->assertForbidden();
 
     $allowedRoles = [
         UserRole::VALIDATOR->value,
-        UserRole::SUPER_ADMIN->value,
+        UserRole::ADMIN_SPION->value,
     ];
 
     foreach ($allowedRoles as $roleName) {
@@ -270,40 +262,38 @@ test('penguncian log tervalidasi mencegah penandaan manual saveFlag di layar sca
     $validator = User::role(UserRole::VALIDATOR->value)->first();
     $p2uOfficer = User::role(UserRole::PETUGAS_P2U->value)->first();
 
-    $lockedDate = Carbon::today()->subDays(4)->toDateString();
+    $employee = Employee::factory()->create(['is_active' => true]);
+    $phone = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Samsung',
+        'model' => 'Galaxy A55',
+        'color' => 'Hitam',
+        'qr_token' => 'SPION-LOCKED-01',
+        'status' => PhoneStatus::APPROVED,
+        'current_location' => 'outside',
+        'registered_at' => now(),
+    ]);
+
+    $this->actingAs($p2uOfficer);
+    $component = Livewire::test(ScanIndex::class)
+        ->call('submitScan', rawToken: $phone->qr_token)
+        ->assertSet('screenState', 'SUCCESS');
+
+    $log = PhoneLog::latest('id')->firstOrFail();
 
     $val = DailyValidation::create([
-        'date' => $lockedDate,
+        'date' => $log->scanned_at->toDateString(),
         'status' => ValidationStatus::VALIDATED,
         'validated_by' => $validator->id,
         'validated_at' => now(),
     ]);
+    $log->update(['validation_id' => $val->id]);
 
-    $log = PhoneLog::create([
-        'raw_token' => 'SPION-LOCKED-01',
-        'direction' => Direction::IN,
-        'scanned_at' => Carbon::parse($lockedDate)->setHour(8),
-        'post' => 'P2U',
-        'inspection_result' => InspectionResult::OK,
-        'validation_id' => $val->id,
-    ]);
+    expect($log->fresh()->isLocked())->toBeTrue();
 
-    expect($log->isLocked())->toBeTrue();
-
-    // Petugas P2U mencoba menandai masalah pada log yang sudah terkunci
-    $this->actingAs($p2uOfficer);
-
-    Livewire::test(ScanIndex::class)
-        ->set('screenState', 'RESULT')
-        ->set('resultData', [
-            'log_id' => $log->id,
-            'color' => 'green',
-            'message' => 'PEMERIKSAAN BERHASIL',
-            'anomalyLabel' => null,
-            'timestamp' => '08:00:00',
-        ])
-        ->set('targetLogId', $log->id)
-        ->set('showFlagModal', true)
+    // Petugas P2U mencoba menandai masalah pada log yang sudah terkunci oleh Kasubsi
+    $component
+        ->call('openFlagModal', $log->id)
         ->set('flagNotes', 'Mencoba menandai log yang sudah tervalidasi')
         ->call('saveFlag')
         ->assertSee('Log pemindaian pada tanggal ini telah divalidasi dan dikunci');
@@ -360,5 +350,5 @@ test('aktivitas validasi dan penolakan harian tercatat dalam Spatie Activitylog'
 
     expect($activity)->not->toBeNull();
     expect($activity->causer_id)->toBe($validator->id);
-    expect($activity->description)->toContain("Ka.KPLP memvalidasi dan mengunci rekapitulasi harian tanggal {$targetDate}");
+    expect($activity->description)->toContain("Kasubsi Keamanan memvalidasi dan mengunci rekapitulasi harian tanggal {$targetDate}");
 });

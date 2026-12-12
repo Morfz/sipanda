@@ -15,33 +15,17 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class PhoneLogsExport extends ExplicitStringValueBinder implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
 {
-    protected ?string $startDate;
-    protected ?string $endDate;
-    protected ?string $search;
-    protected ?string $direction;
-    protected ?string $anomaly;
-    protected ?string $unit;
-    protected ?int $officerId;
-
     protected int $rowNumber = 0;
 
     public function __construct(
-        ?string $startDate = null,
-        ?string $endDate = null,
-        ?string $search = null,
-        ?string $direction = null,
-        ?string $anomaly = null,
-        ?string $unit = null,
-        ?int $officerId = null
-    ) {
-        $this->startDate = $startDate;
-        $this->endDate = $endDate;
-        $this->search = $search;
-        $this->direction = $direction;
-        $this->anomaly = $anomaly;
-        $this->unit = $unit;
-        $this->officerId = $officerId;
-    }
+        protected ?string $startDate = null,
+        protected ?string $endDate = null,
+        protected ?string $search = null,
+        protected ?string $direction = null,
+        protected ?string $anomaly = null,
+        protected ?string $unit = null,
+        protected ?int $officerId = null
+    ) {}
 
     public function query(): Builder
     {
@@ -108,7 +92,7 @@ class PhoneLogsExport extends ExplicitStringValueBinder implements FromQuery, Wi
             $inspectionLabel,
             $anomalyLabel,
             $row->notes ?? '-',
-            $row->scanner ? ($row->scanner->trashed() ? $row->scanner->name . ' (diarsipkan)' : $row->scanner->name) : '-',
+            $row->scanner?->display_name ?? '-',
             $validationStatus,
         ];
     }

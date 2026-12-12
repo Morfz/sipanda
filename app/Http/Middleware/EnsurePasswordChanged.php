@@ -21,7 +21,7 @@ class EnsurePasswordChanged
 
         if ($user && $user->must_change_password) {
             if ($request->routeIs('profile.edit', 'profile.update', 'password.update', 'logout') ||
-                $request->is('profile*', 'password*', 'logout', 'up', 'livewire*')
+                $request->is('profile*', 'password*', 'logout', 'up', 'livewire/livewire.js*', 'livewire/livewire.min.js*')
             ) {
                 return $next($request);
             }

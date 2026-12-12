@@ -57,8 +57,20 @@ if ($service) {
     if ($service.Status -eq 'Running') {
         Write-Host " [BERJALAN NORMAL]" -ForegroundColor Green
     } else {
-        Write-Host " [TERHENTI - Sedang memulai ulang...]" -ForegroundColor Yellow
+        Write-Host " [TERHENTI - Sedang memperbaiki izin & memulai ulang...]" -ForegroundColor Yellow
+        $appRootDir = if (Test-Path (Join-Path $PSScriptRoot "..\artisan")) {
+            (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+        } else {
+            (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+        }
         try {
+            foreach ($sub in @("apache\logs", "storage", "bootstrap\cache")) {
+                $subPath = Join-Path $appRootDir $sub
+                if (!(Test-Path $subPath)) { New-Item -ItemType Directory -Path $subPath -Force | Out-Null }
+                & icacls.exe "$subPath" /grant "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
+            }
+            & icacls.exe "$DataDir" /grant "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
+
             Start-Service -Name $ServiceName -ErrorAction Stop
             Start-Sleep -Seconds 3
             $service.Refresh()
@@ -70,6 +82,14 @@ if ($service) {
             }
         } catch {
             Write-Host "   -> [GAGAL] Galat memulai layanan: $($_.Exception.Message)" -ForegroundColor Red
+            $httpdExe = Join-Path $appRootDir "apache\bin\httpd.exe"
+            $httpdConf = Join-Path $appRootDir "apache\conf\httpd.conf"
+            if ((Test-Path $httpdExe) -and (Test-Path $httpdConf)) {
+                $apacheDiag = & $httpdExe -t -f "$httpdConf" 2>&1
+                if ($apacheDiag) {
+                    Write-Host "   -> Diagnosa Apache: $($apacheDiag -join ' | ')" -ForegroundColor Yellow
+                }
+            }
             $issuesCount++
         }
     }

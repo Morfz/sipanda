@@ -13,13 +13,13 @@ beforeEach(function () {
     }
 
     $this->superAdmin = User::factory()->create([
-        'name' => 'Super Admin Real',
-        'email' => 'superadmin@spion.test',
-        'username' => 'superadmin_real',
+        'name' => 'Admin Real',
+        'email' => 'admin@spion.test',
+        'username' => 'admin_real',
         'password' => Hash::make('Password123!'),
         'is_active' => true,
     ]);
-    $this->superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $this->superAdmin->assignRole(UserRole::ADMIN_SPION->value);
 
     $this->targetUser = User::factory()->create([
         'name' => 'Petugas Aktif',

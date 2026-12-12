@@ -21,113 +21,110 @@ use Spatie\Permission\Models\Role;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    // Buat peran-peran resmi
-    foreach (UserRole::cases() as $role) {
+    // Buat 3 peran aktif resmi
+    foreach (UserRole::allowedCases() as $role) {
         Role::firstOrCreate(['name' => $role->value]);
     }
 });
 
-test('super admin tidak dapat menghapus akunnya sendiri', function () {
-    $superAdmin = User::factory()->create([
+test('admin tidak dapat menghapus akunnya sendiri', function () {
+    $admin = User::factory()->create([
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $admin->assignRole(UserRole::ADMIN_SPION->value);
 
-    $response = $this->actingAs($superAdmin)->delete(route('users.destroy', $superAdmin), [
+    $response = $this->actingAs($admin)->delete(route('users.destroy', $admin), [
         'password' => 'password123',
     ]);
 
     $response->assertStatus(403);
-    expect(User::find($superAdmin->id))->not->toBeNull();
+    expect(User::find($admin->id))->not->toBeNull();
 });
 
-test('tidak dapat menghapus super admin aktif terakhir', function () {
-    $superAdmin = User::factory()->create([
+test('tidak dapat menghapus admin aktif terakhir', function () {
+    $admin = User::factory()->create([
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $admin->assignRole(UserRole::ADMIN_SPION->value);
 
-    // Buat admin_spion aktif yang mencoba menghapus
-    $adminSpion = User::factory()->create([
+    // Pengguna non-admin mencoba menghapus -> ditolak 403
+    $petugas = User::factory()->create([
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $adminSpion->assignRole(UserRole::ADMIN_SPION->value);
+    $petugas->assignRole(UserRole::PETUGAS_P2U->value);
 
-    $response = $this->actingAs($adminSpion)->delete(route('users.destroy', $superAdmin), [
+    $response = $this->actingAs($petugas)->delete(route('users.destroy', $admin), [
         'password' => 'password123',
     ]);
 
     $response->assertStatus(403);
-    expect(User::find($superAdmin->id))->not->toBeNull();
+    expect(User::find($admin->id))->not->toBeNull();
 });
 
-test('super admin dapat menghapus super admin lain jika masih ada super admin aktif lainnya', function () {
-    $superAdmin1 = User::factory()->create([
+test('admin dapat menghapus admin lain jika masih ada admin aktif lainnya', function () {
+    $admin1 = User::factory()->create([
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $superAdmin1->assignRole(UserRole::SUPER_ADMIN->value);
+    $admin1->assignRole(UserRole::ADMIN_SPION->value);
 
-    $superAdmin2 = User::factory()->create([
+    $admin2 = User::factory()->create([
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $superAdmin2->assignRole(UserRole::SUPER_ADMIN->value);
+    $admin2->assignRole(UserRole::ADMIN_SPION->value);
 
-    $response = $this->actingAs($superAdmin1)->delete(route('users.destroy', $superAdmin2), [
+    $response = $this->actingAs($admin1)->delete(route('users.destroy', $admin2), [
         'password' => 'password123',
     ]);
 
     $response->assertRedirect(route('users.index'));
-    // Tanpa riwayat, akun superAdmin2 dihapus permanen
-    expect(User::withTrashed()->find($superAdmin2->id))->toBeNull();
+    // Tanpa riwayat, akun admin2 dihapus permanen
+    expect(User::withTrashed()->find($admin2->id))->toBeNull();
 });
 
 test('penghapusan akun wajib mengonfirmasi kata sandi pelaku yang valid', function () {
-    $superAdmin = User::factory()->create([
+    $admin = User::factory()->create([
         'password' => Hash::make('passwordBenar123'),
         'is_active' => true,
     ]);
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $admin->assignRole(UserRole::ADMIN_SPION->value);
 
     $target = User::factory()->create();
     $target->assignRole(UserRole::PETUGAS_P2U->value);
 
     // 1. Tanpa kata sandi
-    $response = $this->actingAs($superAdmin)->delete(route('users.destroy', $target), []);
+    $response = $this->actingAs($admin)->delete(route('users.destroy', $target), []);
     $response->assertSessionHasErrors(['password']);
     expect(User::find($target->id))->not->toBeNull();
 
     // 2. Kata sandi salah
-    $response = $this->actingAs($superAdmin)->delete(route('users.destroy', $target), [
+    $response = $this->actingAs($admin)->delete(route('users.destroy', $target), [
         'password' => 'kataSandiSalah',
     ]);
     $response->assertSessionHasErrors(['password']);
     expect(User::find($target->id))->not->toBeNull();
 
     // 3. Kata sandi benar
-    $response = $this->actingAs($superAdmin)->delete(route('users.destroy', $target), [
+    $response = $this->actingAs($admin)->delete(route('users.destroy', $target), [
         'password' => 'passwordBenar123',
     ]);
     $response->assertRedirect(route('users.index'));
     expect(User::withTrashed()->find($target->id))->toBeNull();
 });
 
-test('admin spion hanya boleh menghapus petugas_p2u, validator, dan pimpinan', function () {
-    $adminSpion = User::factory()->create([
+test('admin dapat menghapus petugas_p2u, validator, serta sesama admin non-terakhir', function () {
+    $admin = User::factory()->create([
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $adminSpion->assignRole(UserRole::ADMIN_SPION->value);
+    $admin->assignRole(UserRole::ADMIN_SPION->value);
 
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
-
-    $otherAdminSpion = User::factory()->create();
-    $otherAdminSpion->assignRole(UserRole::ADMIN_SPION->value);
+    $otherAdmin = User::factory()->create();
+    $otherAdmin->assignRole(UserRole::ADMIN_SPION->value);
 
     $petugas = User::factory()->create();
     $petugas->assignRole(UserRole::PETUGAS_P2U->value);
@@ -135,38 +132,20 @@ test('admin spion hanya boleh menghapus petugas_p2u, validator, dan pimpinan', f
     $validator = User::factory()->create();
     $validator->assignRole(UserRole::VALIDATOR->value);
 
-    $pimpinan = User::factory()->create();
-    $pimpinan->assignRole(UserRole::PIMPINAN->value);
-
-    // Admin SPION tolak menghapus Super Admin (403)
-    $this->actingAs($adminSpion)->delete(route('users.destroy', $superAdmin), [
+    $this->actingAs($admin)->delete(route('users.destroy', $otherAdmin), [
         'password' => 'password123',
-    ])->assertStatus(403);
-    expect(User::find($superAdmin->id))->not->toBeNull();
+    ])->assertRedirect(route('users.index'));
+    expect(User::withTrashed()->find($otherAdmin->id))->toBeNull();
 
-    // Admin SPION tolak menghapus sesama Admin SPION (403)
-    $this->actingAs($adminSpion)->delete(route('users.destroy', $otherAdminSpion), [
-        'password' => 'password123',
-    ])->assertStatus(403);
-    expect(User::find($otherAdminSpion->id))->not->toBeNull();
-
-    // Admin SPION boleh menghapus petugas_p2u
-    $this->actingAs($adminSpion)->delete(route('users.destroy', $petugas), [
+    $this->actingAs($admin)->delete(route('users.destroy', $petugas), [
         'password' => 'password123',
     ])->assertRedirect(route('users.index'));
     expect(User::withTrashed()->find($petugas->id))->toBeNull();
 
-    // Admin SPION boleh menghapus validator
-    $this->actingAs($adminSpion)->delete(route('users.destroy', $validator), [
+    $this->actingAs($admin)->delete(route('users.destroy', $validator), [
         'password' => 'password123',
     ])->assertRedirect(route('users.index'));
     expect(User::withTrashed()->find($validator->id))->toBeNull();
-
-    // Admin SPION boleh menghapus pimpinan
-    $this->actingAs($adminSpion)->delete(route('users.destroy', $pimpinan), [
-        'password' => 'password123',
-    ])->assertRedirect(route('users.index'));
-    expect(User::withTrashed()->find($pimpinan->id))->toBeNull();
 });
 
 test('akun tanpa riwayat di tabel mana pun akan dihapus secara permanen (forceDelete)', function () {
@@ -174,7 +153,7 @@ test('akun tanpa riwayat di tabel mana pun akan dihapus secara permanen (forceDe
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $superAdmin->assignRole(UserRole::ADMIN_SPION->value);
 
     $cleanUser = User::factory()->create([
         'name' => 'Budi Tanpa Riwayat',
@@ -203,7 +182,7 @@ test('akun dengan riwayat pemindaian (phone_logs) diarsipkan via soft delete dan
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $superAdmin->assignRole(UserRole::ADMIN_SPION->value);
 
     $officer = User::factory()->create(['is_active' => true]);
     $officer->assignRole(UserRole::PETUGAS_P2U->value);
@@ -252,7 +231,7 @@ test('akun dengan riwayat validasi harian, approver HP, atau handler pelanggaran
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $superAdmin->assignRole(UserRole::ADMIN_SPION->value);
 
     // 1. Validator
     $validatorUser = User::factory()->create(['is_active' => true]);
@@ -296,7 +275,7 @@ test('penghapusan atau pengarsipan akun mengakhiri semua sesi login akun target'
         'password' => Hash::make('password123'),
         'is_active' => true,
     ]);
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $superAdmin->assignRole(UserRole::ADMIN_SPION->value);
 
     $target = User::factory()->create();
     $target->assignRole(UserRole::PETUGAS_P2U->value);
@@ -333,7 +312,7 @@ test('penghapusan atau pengarsipan akun mengakhiri semua sesi login akun target'
 
 test('daftar pengguna menyembunyikan akun terarsip secara default dan menampilkannya pada filter status archived', function () {
     $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $superAdmin->assignRole(UserRole::ADMIN_SPION->value);
 
     $activeUser = User::factory()->create(['name' => 'Petugas Aktif']);
     $activeUser->assignRole(UserRole::PETUGAS_P2U->value);
@@ -355,12 +334,12 @@ test('daftar pengguna menyembunyikan akun terarsip secara default dan menampilka
     $responseArchived->assertDontSee('Petugas Aktif');
 });
 
-test('hanya super admin yang berwenang memulihkan akun terarsip', function () {
-    $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+test('hanya admin yang berwenang memulihkan akun terarsip', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(UserRole::ADMIN_SPION->value);
 
-    $adminSpion = User::factory()->create();
-    $adminSpion->assignRole(UserRole::ADMIN_SPION->value);
+    $validator = User::factory()->create();
+    $validator->assignRole(UserRole::VALIDATOR->value);
 
     $archivedUser = User::factory()->create([
         'name' => 'Akun Terarsip',
@@ -369,13 +348,13 @@ test('hanya super admin yang berwenang memulihkan akun terarsip', function () {
     $archivedUser->assignRole(UserRole::PETUGAS_P2U->value);
     $archivedUser->delete();
 
-    // Admin SPION ditolak (403)
-    $this->actingAs($adminSpion)->patch(route('users.restore', $archivedUser->id))
+    // Validator ditolak (403)
+    $this->actingAs($validator)->patch(route('users.restore', $archivedUser->id))
         ->assertStatus(403);
     expect($archivedUser->fresh()->trashed())->toBeTrue();
 
-    // Super Admin berhasil memulihkan
-    $this->actingAs($superAdmin)->patch(route('users.restore', $archivedUser->id))
+    // Admin berhasil memulihkan
+    $this->actingAs($admin)->patch(route('users.restore', $archivedUser->id))
         ->assertRedirect();
 
     $archivedUser->refresh();
@@ -390,7 +369,7 @@ test('hanya super admin yang berwenang memulihkan akun terarsip', function () {
 
 test('username dan NIP akun terarsip tetap dicadangkan dan ditolak dengan pesan galat yang jelas', function () {
     $superAdmin = User::factory()->create();
-    $superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
+    $superAdmin->assignRole(UserRole::ADMIN_SPION->value);
 
     $archivedUser = User::factory()->create([
         'username' => 'petugas_arsip',

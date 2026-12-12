@@ -7,13 +7,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 class Employee extends Model
 {
     use HasFactory, SoftDeletes, LogsActivity;
+
+    public const DEFAULT_UNITS = ['KPLP', 'Kamtib', 'Binadik', 'Giatja', 'Tata Usaha'];
 
     /**
      * Tabel yang diasosiasikan dengan model pegawai.

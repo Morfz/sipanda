@@ -1,12 +1,14 @@
 ; ===============================================================================
-; SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+; SIPANDA — Lapas Kelas II Banjarmasin
 ; Skrip Pemasang Windows Offline (Inno Setup 6)
 ; Menggunakan Pustaka PowerShell Bersama (deploy/windows/lib) Tanpa Duplikasi Logika
 ; ===============================================================================
 
 #define MyAppName "SIPANDA"
 #define MyAppFullName "SIPANDA — Lapas Kelas II Banjarmasin"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppPublisher "Lapas Kelas II Banjarmasin"
 #define MyAppURL "https://lapasbanjarmasin.kemenkumham.go.id"
 
@@ -19,7 +21,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={autopf}\SIPANDA
+DefaultDirName=C:\SIPANDA
 DefaultGroupName=SIPANDA
 DisableProgramGroupPage=yes
 LicenseFile=
@@ -32,8 +34,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=commandline
-SetupIconFile=
-UninstallDisplayIcon={app}\public\favicon.ico
+SetupIconFile=..\..\public\favicon.ico
+UninstallDisplayIcon={app}\SIPANDA-Panel.exe
 CloseApplications=yes
 RestartApplications=no
 
@@ -67,20 +69,13 @@ Source: "bundle\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs create
 Source: "lib\*"; DestDir: "{app}\tools\lib"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "lib\*"; DestDir: "{tmp}\lib"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Skrip utilitas mandiri dan klik-ganda
-Source: "pasang.bat"; DestDir: "{app}"; Flags: ignoreversion
-Source: "pasang.ps1"; DestDir: "{app}"; Flags: ignoreversion
-Source: "perbarui.bat"; DestDir: "{app}"; Flags: ignoreversion
-Source: "perbarui.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "hapus.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "hapus.ps1"; DestDir: "{app}"; Flags: ignoreversion
-Source: "cek.bat"; DestDir: "{app}"; Flags: ignoreversion
-Source: "cek.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "SIPANDA-Panel.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "cek-prasyarat.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "cek-prasyarat.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "perbaiki-sipanda.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "perbaiki-sipanda.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
-Source: "perbaiki-spion.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion; DestName: "perbaiki-spion.ps1"
-Source: "perbaiki-spion.bat"; DestDir: "{app}\tools"; Flags: ignoreversion; DestName: "perbaiki-spion.bat"
 Source: "kirim-diagnosa.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "kirim-diagnosa.bat"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "pulihkan-backup.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
@@ -101,21 +96,18 @@ Name: "{code:GetDataDir}\storage\framework\sessions"; Permissions: admins-full s
 Name: "{code:GetDataDir}\storage\framework\views"; Permissions: admins-full system-full
 
 [Icons]
-Name: "{autodesktop}\Buka SIPANDA"; Filename: "{code:GetAppUrl}"; IconFilename: "{app}\public\favicon.ico"
-Name: "{autodesktop}\Layar Scan"; Filename: "{code:GetAppUrl}/scan"; IconFilename: "{app}\public\favicon.ico"
-Name: "{autodesktop}\Perbaiki SIPANDA"; Filename: "{app}\tools\perbaiki-sipanda.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
-Name: "{autodesktop}\Pulihkan SIPANDA dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 238
-Name: "{autodesktop}\Kirim Diagnosa"; Filename: "{app}\tools\kirim-diagnosa.bat"; IconFilename: "{sys}\shell32.dll"; IconIndex: 172
-Name: "{autoprograms}\SIPANDA\Buka SIPANDA"; Filename: "{code:GetAppUrl}"
-Name: "{autoprograms}\SIPANDA\Layar Scan"; Filename: "{code:GetAppUrl}/scan"
-Name: "{autoprograms}\SIPANDA\Perbaiki SIPANDA"; Filename: "{app}\tools\perbaiki-sipanda.bat"
-Name: "{autoprograms}\SIPANDA\Pulihkan SIPANDA dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"
-Name: "{autoprograms}\SIPANDA\Kirim Diagnosa"; Filename: "{app}\tools\kirim-diagnosa.bat"
-Name: "{autoprograms}\SIPANDA\Hapus SIPANDA (Uninstall)"; Filename: "{uninstallexe}"
+Name: "{autoprograms}\SIPANDA\Panel Kontrol SIPANDA"; Filename: "{app}\SIPANDA-Panel.exe"; IconFilename: "{app}\SIPANDA-Panel.exe"
+Name: "{autoprograms}\SIPANDA\Buka SIPANDA"; Filename: "{code:GetAppUrl}"; IconFilename: "{app}\public\favicon.ico"
+Name: "{autoprograms}\SIPANDA\Layar Scan"; Filename: "{code:GetAppUrl}/scan"; IconFilename: "{app}\public\favicon.ico"
+Name: "{autoprograms}\SIPANDA\Perbaiki SIPANDA"; Filename: "{app}\tools\perbaiki-sipanda.bat"; IconFilename: "{app}\public\favicon.ico"
+Name: "{autoprograms}\SIPANDA\Pulihkan SIPANDA dari Cadangan"; Filename: "{app}\tools\pulihkan-backup.bat"; IconFilename: "{app}\public\favicon.ico"
+Name: "{autoprograms}\SIPANDA\Kirim Diagnosa"; Filename: "{app}\tools\kirim-diagnosa.bat"; IconFilename: "{app}\public\favicon.ico"
+Name: "{autoprograms}\SIPANDA\Hapus SIPANDA (Uninstall)"; Filename: "{uninstallexe}"; IconFilename: "{app}\public\favicon.ico"
 
 [Run]
-; Buka browser pada akhir instalasi bila dipilih
-Filename: "{code:GetAppUrl}"; Flags: shellexec postinstall nowait skipifsilent; Description: "Buka SIPANDA di Peramban Web Sekarang"
+; Buka Panel Kontrol dan browser pada akhir instalasi bila dipilih
+Filename: "{app}\SIPANDA-Panel.exe"; Flags: shellexec postinstall nowait skipifsilent; Description: "Buka Panel Kontrol SIPANDA Sekarang"
+Filename: "{code:GetAppUrl}"; Flags: shellexec postinstall nowait skipifsilent unchecked; Description: "Buka SIPANDA di Peramban Web Sekarang"
 
 [Code]
 var
@@ -176,7 +168,7 @@ begin
   end;
 end;
 
-// Deteksi apakah instalasi sebelumnya sudah ada di sistem
+// Deteksi apakah instalasi sebelumnya benar-benar masih ada di sistem
 function CheckIsUpgrade(): Boolean;
 var
   InstalledDir: String;
@@ -184,13 +176,14 @@ begin
   Result := False;
   if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{#SetupSetting("AppId")}_is1', 'InstallLocation', InstalledDir) then
   begin
-    if (InstalledDir <> '') and DirExists(InstalledDir) then
+    InstalledDir := Trim(InstalledDir);
+    if (InstalledDir <> '') and FileExists(AddBackslash(InstalledDir) + 'artisan') then
       Result := True;
   end;
 
   if not Result then
   begin
-    if FileExists(ExpandConstant('{autopf}\SIPANDA\datadir.txt')) or FileExists(ExpandConstant('{autopf}\SPION\datadir.txt')) or
+    if FileExists(ExpandConstant('{autopf}\SIPANDA\artisan')) or FileExists(ExpandConstant('{autopf}\SPION\artisan')) or
        FileExists('C:\SIPANDA-Data\database\database.sqlite') or FileExists('C:\SPION-Data\database\database.sqlite') then
       Result := True;
   end;
@@ -201,9 +194,7 @@ var
   ResultCode: Integer;
   ScriptPath: String;
 begin
-  ScriptPath := ExpandConstant('{src}\cek.ps1');
-  if not FileExists(ScriptPath) then
-    ScriptPath := ExpandConstant('{src}\cek-prasyarat.ps1');
+  ScriptPath := ExpandConstant('{src}\cek-prasyarat.ps1');
   if not FileExists(ScriptPath) then
     ScriptPath := ExpandConstant('{app}\tools\cek-prasyarat.ps1');
 
@@ -217,6 +208,17 @@ begin
   end;
 end;
 
+procedure UpdateConfigPageNextButton(Sender: TObject);
+begin
+  if (not IsUpgradeMode) and (WizardForm.CurPageID = ConfigPage.ID) then
+  begin
+    WizardForm.NextButton.Enabled :=
+      (Trim(ConfigPage.Values[0]) <> '') and
+      (Trim(ConfigPage.Values[1]) <> '') and
+      (Trim(ConfigPage.Values[2]) <> '');
+  end;
+end;
+
 procedure InitializeWizard();
 var
   PortStatusText: String;
@@ -225,6 +227,8 @@ var
   ExistingPortFile: String;
   ExistingPortStr: String;
   ExistingDataDirStr: String;
+  RawDataDir: AnsiString;
+  RawPort: AnsiString;
 begin
   DetectedIP := GetLocalIPAddress();
   SelectedDataDir := 'C:\SIPANDA-Data';
@@ -232,15 +236,23 @@ begin
 
   if IsUpgradeMode then
   begin
-    ExistingDataDirFile := ExpandConstant('{autopf}\SIPANDA\datadir.txt');
+    ExistingDataDirFile := '';
+    if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{#SetupSetting("AppId")}_is1', 'InstallLocation', ExistingDataDirStr) then
+    begin
+      ExistingDataDirStr := Trim(ExistingDataDirStr);
+      if (ExistingDataDirStr <> '') and FileExists(AddBackslash(ExistingDataDirStr) + 'datadir.txt') then
+        ExistingDataDirFile := AddBackslash(ExistingDataDirStr) + 'datadir.txt';
+    end;
+    if ExistingDataDirFile = '' then
+      ExistingDataDirFile := ExpandConstant('{autopf}\SIPANDA\datadir.txt');
     if not FileExists(ExistingDataDirFile) then
       ExistingDataDirFile := ExpandConstant('{autopf}\SPION\datadir.txt');
 
     if FileExists(ExistingDataDirFile) then
     begin
-      if LoadStringFromFile(ExistingDataDirFile, ExistingDataDirStr) then
+      if LoadStringFromFile(ExistingDataDirFile, RawDataDir) then
       begin
-        ExistingDataDirStr := Trim(ExistingDataDirStr);
+        ExistingDataDirStr := Trim(String(RawDataDir));
         if ExistingDataDirStr <> '' then
           SelectedDataDir := ExistingDataDirStr;
       end;
@@ -250,15 +262,23 @@ begin
       SelectedDataDir := 'C:\SPION-Data';
     end;
 
-    ExistingPortFile := ExpandConstant('{autopf}\SIPANDA\port.txt');
+    ExistingPortFile := '';
+    if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{#SetupSetting("AppId")}_is1', 'InstallLocation', ExistingPortStr) then
+    begin
+      ExistingPortStr := Trim(ExistingPortStr);
+      if (ExistingPortStr <> '') and FileExists(AddBackslash(ExistingPortStr) + 'port.txt') then
+        ExistingPortFile := AddBackslash(ExistingPortStr) + 'port.txt';
+    end;
+    if ExistingPortFile = '' then
+      ExistingPortFile := ExpandConstant('{autopf}\SIPANDA\port.txt');
     if not FileExists(ExistingPortFile) then
       ExistingPortFile := ExpandConstant('{autopf}\SPION\port.txt');
 
     if FileExists(ExistingPortFile) then
     begin
-      if LoadStringFromFile(ExistingPortFile, ExistingPortStr) then
+      if LoadStringFromFile(ExistingPortFile, RawPort) then
       begin
-        ExistingPortStr := Trim(ExistingPortStr);
+        ExistingPortStr := Trim(String(RawPort));
         if StrToIntDef(ExistingPortStr, 0) > 0 then
           DetectedPort := StrToInt(ExistingPortStr);
       end;
@@ -270,14 +290,14 @@ begin
     if not IsPortInUse(80) then
     begin
       DetectedPort := 80;
-      PortStatusText := 'Port 80 TERSEDIA dan siap digunakan sebagai port utama HTTP LAN Lapas.';
+      PortStatusText := 'Port 80 TERSEDIA dan siap digunakan sebagai port utama web server lokal.';
       PortSuffix := '';
     end
     else
     begin
       DetectedPort := 8080;
       PortStatusText := 'PERHATIAN: Port 80 sedang digunakan oleh aplikasi lain.' + #13#10 +
-                        'SIPANDA secara otomatis dialihkan menggunakan Port 8080 agar tidak bentrok.';
+                        'SIPANDA secara otomatis menggunakan Port 8080 agar tidak bentrok.';
       PortSuffix := ':8080';
     end;
   end
@@ -291,13 +311,15 @@ begin
   end;
 
   PortPage := CreateOutputMsgPage(wpSelectDir,
-    'Deteksi Port Jaringan & IP LAN',
-    'Hasil pemindaian port server lokal untuk layanan SIPANDA',
-    Format('Alamat IP Server LAN : %s' + #13#10 +
-           'Port Web Terpilih     : %d' + #13#10#13#10 +
+    'Deteksi Port Server Lokal & Akses Multi-Komputer',
+    'Konfigurasi port lokal pada komputer server utama (Admin)',
+    Format('Port Web Lokal (Komputer Ini) : %d' + #13#10 +
+           'Alamat Komputer Utama (Admin)  : http://localhost%s' + #13#10#13#10 +
            '%s' + #13#10#13#10 +
-           'Alamat akses aplikasi dari PC Pos Jaga P2U nantinya adalah:' + #13#10 +
-           'http://%s%s', [DetectedIP, DetectedPort, PortStatusText, DetectedIP, PortSuffix]
+           'Untuk akses komputer Pos Jaga P2U dan Kasubsi Keamanan yang berbeda jaringan/Wi-Fi:' + #13#10 +
+           'Jalankan pintasan "Bagikan Link Online SIPANDA" (Cloudflare Tunnel) setelah instalasi selesai.' + #13#10 +
+           '(Jika kebetulan masih 1 jaringan LAN/Wi-Fi yang sama: http://%s%s)', [
+           DetectedPort, PortSuffix, PortStatusText, DetectedIP, PortSuffix]
     ));
 
   UpgradeNoticePage := CreateOutputMsgPage(PortPage.ID,
@@ -314,13 +336,20 @@ begin
   ConfigPage := CreateInputQueryPage(UpgradeNoticePage.ID,
     'Pengaturan Akun & Instansi Lapas',
     'Lengkapi parameter identitas server dan kata sandi awal administrator SIPANDA',
-    'Informasi ini digunakan untuk menginisialisasi sistem pengawasan handphone.');
+    'Seluruh kolom di bawah wajib diisi sebelum melanjutkan ke langkah berikutnya (kata sandi minimal 10 karakter).');
 
   ConfigPage.Add('Nama Satuan Kerja / Lapas:', False);
   ConfigPage.Values[0] := 'Lapas Kelas II Banjarmasin';
 
-  ConfigPage.Add('Kata Sandi Super Administrator (admin@sipanda.local):', True);
+  ConfigPage.Add('Kata Sandi Administrator (admin@sipanda.local) — minimal 10 karakter:', False);
   ConfigPage.Values[1] := '';
+
+  ConfigPage.Add('Konfirmasi Kata Sandi Administrator (ketik ulang):', False);
+  ConfigPage.Values[2] := '';
+
+  ConfigPage.Edits[0].OnChange := @UpdateConfigPageNextButton;
+  ConfigPage.Edits[1].OnChange := @UpdateConfigPageNextButton;
+  ConfigPage.Edits[2].OnChange := @UpdateConfigPageNextButton;
 
   DataDirPage := CreateInputDirPage(ConfigPage.ID,
     'Lokasi Penyimpanan Data & Basis Data SQLite',
@@ -350,18 +379,52 @@ begin
   end;
 end;
 
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (not IsUpgradeMode) and (CurPageID = ConfigPage.ID) then
+    UpdateConfigPageNextButton(nil)
+  else
+    WizardForm.NextButton.Enabled := True;
+end;
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
+  InstName: String;
   Pass: String;
+  PassConfirm: String;
 begin
   Result := True;
 
   if (not IsUpgradeMode) and (CurPageID = ConfigPage.ID) then
   begin
+    InstName := Trim(ConfigPage.Values[0]);
     Pass := Trim(ConfigPage.Values[1]);
+    PassConfirm := Trim(ConfigPage.Values[2]);
+
+    if InstName = '' then
+    begin
+      MsgBox('Nama Satuan Kerja / Lapas wajib diisi sebelum melanjutkan.', mbError, MB_OK);
+      Result := False;
+      Exit;
+    end;
+
+    if (Pass = '') or (PassConfirm = '') then
+    begin
+      MsgBox('Kata sandi dan konfirmasi kata sandi wajib diisi sebelum melanjutkan.', mbError, MB_OK);
+      Result := False;
+      Exit;
+    end;
+
     if Length(Pass) < 10 then
     begin
       MsgBox('Kata sandi administrator wajib terdiri dari minimal 10 karakter untuk keamanan sistem Lapas.', mbError, MB_OK);
+      Result := False;
+      Exit;
+    end;
+
+    if Pass <> PassConfirm then
+    begin
+      MsgBox('Konfirmasi kata sandi tidak cocok. Pastikan kedua isian kata sandi sama persis.', mbError, MB_OK);
       Result := False;
       Exit;
     end;
@@ -401,15 +464,26 @@ begin
 
   // ---------------------------------------------------------------------------
   // TAHAP 1: ssInstall (Sebelum Berkas Disalin)
-  // Menjalankan PreInstall via PowerShell Setup-Helper di folder {tmp}\lib
+  // Hentikan layanan & proses pengunci file secara langsung sebelum [Files],
+  // lalu jalankan PreInstall via Setup-Helper jika sudah tersedia di {app} atau {tmp}
   // ---------------------------------------------------------------------------
   if CurStep = ssInstall then
   begin
-    ScriptPath := ExpandConstant('{tmp}\lib\Setup-Helper.ps1');
+    Exec('powershell.exe',
+      '-NoProfile -ExecutionPolicy Bypass -Command "' +
+      'Stop-Service -Name SIPANDA-Web,SPION-Web -Force -ErrorAction SilentlyContinue; ' +
+      'Stop-Process -Name httpd,SIPANDA-Panel,cloudflared -Force -ErrorAction SilentlyContinue; ' +
+      'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match ''panel-sipanda\.ps1|services[/\\]whatsapp'' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; ' +
+      'Start-Sleep -Milliseconds 1500"',
+      '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+    ScriptPath := AppDir + '\tools\lib\Setup-Helper.ps1';
+    if not FileExists(ScriptPath) then
+      ScriptPath := ExpandConstant('{tmp}\lib\Setup-Helper.ps1');
     if FileExists(ScriptPath) then
     begin
-      HelperParams := Format('-NoProfile -ExecutionPolicy Bypass -File "%s" -Action PreInstall -AppDir "%s" -DataDir "%s" -IsUpgrade %d',
-        [ScriptPath, AppDir, SelectedDataDir, UpgradeFlag]);
+      HelperParams := Format('-NoProfile -ExecutionPolicy Bypass -File "%s" -Action PreInstall -AppDir "%s" -DataDir "%s" -IsUpgrade %d', [
+        ScriptPath, AppDir, SelectedDataDir, UpgradeFlag]);
       Exec('powershell.exe', HelperParams, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
   end;
@@ -424,7 +498,7 @@ begin
     if not IsUpgradeMode then
     begin
       InitPassFile := ExpandConstant('{tmp}\sipanda_init_pass.tmp');
-      SaveStringToFile(InitPassFile, ConfigPage.Values[1], False);
+      SaveStringToFile(InitPassFile, AnsiString(ConfigPage.Values[1]), False);
       Exec('icacls.exe', Format('"%s" /inheritance:r /grant:r "*S-1-5-32-544:(F)" "*S-1-5-18:(F)"', [InitPassFile]), '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
 
@@ -432,8 +506,8 @@ begin
     if not FileExists(ScriptPath) then
       ScriptPath := ExpandConstant('{tmp}\lib\Setup-Helper.ps1');
 
-    HelperParams := Format('-NoProfile -ExecutionPolicy Bypass -File "%s" -Action PostInstall -AppDir "%s" -DataDir "%s" -Port %d -InstitutionName "%s" -PasswordFile "%s" -IsUpgrade %d',
-      [ScriptPath, AppDir, SelectedDataDir, DetectedPort, ConfigPage.Values[0], InitPassFile, UpgradeFlag]);
+    HelperParams := Format('-NoProfile -ExecutionPolicy Bypass -File "%s" -Action PostInstall -AppDir "%s" -DataDir "%s" -Port %d -InstitutionName "%s" -PasswordFile "%s" -IsUpgrade %d', [
+      ScriptPath, AppDir, SelectedDataDir, DetectedPort, ConfigPage.Values[0], InitPassFile, UpgradeFlag]);
 
     Exec('powershell.exe', HelperParams, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
@@ -454,6 +528,7 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDir, AppDir, ScriptPath, HelperParams: String;
+  RawDataDir: AnsiString;
   KeepData: Integer;
   ConfirmDelete: Integer;
   KeepDataFlag, ResultCode: Integer;
@@ -462,8 +537,8 @@ begin
   begin
     AppDir := ExpandConstant('{app}');
     DataDir := 'C:\SIPANDA-Data';
-    if FileExists(ExpandConstant('{app}\datadir.txt')) then
-      LoadStringFromFile(ExpandConstant('{app}\datadir.txt'), DataDir);
+    if FileExists(ExpandConstant('{app}\datadir.txt')) and LoadStringFromFile(ExpandConstant('{app}\datadir.txt'), RawDataDir) then
+      DataDir := String(RawDataDir);
     DataDir := Trim(DataDir);
     if DataDir = '' then DataDir := 'C:\SIPANDA-Data';
 
@@ -492,10 +567,15 @@ begin
 
     if FileExists(ScriptPath) then
     begin
-      HelperParams := Format('-NoProfile -ExecutionPolicy Bypass -File "%s" -Action Uninstall -AppDir "%s" -DataDir "%s" -KeepData %d',
-        [ScriptPath, AppDir, DataDir, KeepDataFlag]);
+      HelperParams := Format('-NoProfile -ExecutionPolicy Bypass -File "%s" -Action Uninstall -AppDir "%s" -DataDir "%s" -KeepData %d', [
+        ScriptPath, AppDir, DataDir, KeepDataFlag]);
       Exec('powershell.exe', HelperParams, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
+  end;
+
+  if CurUninstallStep = usPostUninstall then
+  begin
+    RemoveDir(ExpandConstant('{app}'));
   end;
 end;
 

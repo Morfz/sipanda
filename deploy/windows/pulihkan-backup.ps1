@@ -52,22 +52,25 @@ if (Test-Path $datadirFile) {
     $DataDir = "C:\SPION-Data"
 }
 
-# Tentukan folder cadangan: utamakan <DataDir>\backups, fallback storage\app\backups
-$BackupDir = Join-Path $DataDir "backups"
-if (-not (Test-Path $BackupDir)) {
-    $BackupDir = Join-Path $AppDir "storage\app\backups"
-}
+# Kumpulkan berkas cadangan (*.zip) dari kedua lokasi: <AppDir>\storage\app\backups dan <DataDir>\backups
+$candidateDirs = @(
+    (Join-Path $AppDir "storage\app\backups"),
+    (Join-Path $DataDir "backups")
+) | Where-Object { Test-Path $_ }
 
-if (-not (Test-Path $BackupDir)) {
-    Write-Host "[X] Folder cadangan data tidak ditemukan di: $BackupDir" -ForegroundColor Red
+if ($candidateDirs.Count -eq 0) {
+    Write-Host "[X] Folder cadangan data tidak ditemukan di $AppDir\storage\app\backups maupun $DataDir\backups" -ForegroundColor Red
     exit 1
 }
 
-$ZipFiles = Get-ChildItem -Path $BackupDir -Filter "*.zip" | Sort-Object LastWriteTime -Descending
+$ZipFiles = @($candidateDirs |
+    ForEach-Object { Get-ChildItem -Path $_ -Filter "*.zip" -ErrorAction SilentlyContinue } |
+    Sort-Object FullName -Unique |
+    Sort-Object LastWriteTime -Descending)
 
 if ($ZipFiles.Count -eq 0) {
-    Write-Host "[!] Tidak ditemukan berkas cadangan (*.zip) di folder: $BackupDir" -ForegroundColor Red
-    Write-Host "    Silakan tempatkan berkas cadangan SIPANDA di folder tersebut lalu ulangi." -ForegroundColor Yellow
+    Write-Host "[!] Tidak ditemukan berkas cadangan (*.zip) di folder: $($candidateDirs -join ', ')" -ForegroundColor Red
+    Write-Host "    Silakan tempatkan berkas cadangan SIPANDA (.zip) di folder tersebut lalu ulangi." -ForegroundColor Yellow
     exit 1
 }
 
@@ -122,10 +125,11 @@ try {
 
 Write-Host "[2/3] Menjalankan perintah pemulihan basis data..." -ForegroundColor Cyan
 Push-Location $AppDir
+$restoreExit = 1
 
 try {
-    $restoreCmd = "& `"$PhpExe`" artisan sipanda:restore `"$SelectedFile`" --force"
-    Invoke-Expression $restoreCmd
+    & $PhpExe artisan sipanda:restore $SelectedFile --force
+    $restoreExit = $LASTEXITCODE
 } finally {
     Pop-Location
 }
@@ -139,6 +143,14 @@ try {
     Write-Host "  [OK] Layanan berhasil dihidupkan kembali." -ForegroundColor Green
 } catch {
     Write-Host "  [INFO] Layanan dapat dimulai manual dari Services.msc." -ForegroundColor Gray
+}
+
+if ($restoreExit -ne 0) {
+    Write-Host ""
+    Write-Host "===========================================================" -ForegroundColor Red
+    Write-Host " [GAGAL] PEMULIHAN BASIS DATA GAGAL (Kode keluar: $restoreExit)" -ForegroundColor Red
+    Write-Host "===========================================================" -ForegroundColor Red
+    exit $restoreExit
 }
 
 Write-Host ""

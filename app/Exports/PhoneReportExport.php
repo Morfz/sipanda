@@ -17,21 +17,17 @@ use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class PhoneReportExport extends ExplicitStringValueBinder implements FromCollection, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithTitle, WithCustomStartCell, WithEvents, WithCustomValueBinder
 {
-    protected array $filters;
     protected array $reportData;
     protected int $rowIndex = 0;
 
     public function __construct(array $filters = [])
     {
-        $this->filters = $filters;
-        $reportService = app(ReportService::class);
-        $this->reportData = $reportService->getReportData($filters);
+        $this->reportData = app(ReportService::class)->getReportData($filters);
     }
 
     public function collection(): Collection
@@ -75,11 +71,15 @@ class PhoneReportExport extends ExplicitStringValueBinder implements FromCollect
             $log->phone?->employee?->nip ?? '-',
             $log->phone?->employee?->unit ?? '-',
             $log->phone?->brand_model ?? '-',
-            $log->direction?->value === 'IN' ? 'MASUK' : 'KELUAR',
+            match ($log->direction) {
+                \App\Enums\Direction::IN => 'MASUK',
+                \App\Enums\Direction::OUT => 'KELUAR',
+                default => '-',
+            },
             $log->inspection_result?->value === 'FLAGGED' ? 'FLAGGED' : 'OK',
             $log->anomaly_type ? $log->anomaly_type->label() : '-',
             $log->notes ?? '-',
-            $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Petugas P2U',
+            $log->scanner?->display_name ?? 'Petugas P2U',
         ];
     }
 
@@ -142,7 +142,7 @@ class PhoneReportExport extends ExplicitStringValueBinder implements FromCollect
                 $city = $inst['city'] ?? 'Banjarmasin';
                 $sheet->setCellValue("G{$signRow}", "{$city}, " . now()->translatedFormat('d F Y'));
                 
-                $sheet->setCellValue("C" . ($signRow + 1), $inst['kakplp_title'] ?? "Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)");
+                $sheet->setCellValue("C" . ($signRow + 1), $inst['kakplp_title'] ?? "Kasubsi Keamanan");
                 $sheet->setCellValue("G" . ($signRow + 1), $inst['kalapas_title'] ?? "Kepala Lembaga Pemasyarakatan");
 
                 $sheet->setCellValue("C" . ($signRow + 5), $inst['kakplp_name']);

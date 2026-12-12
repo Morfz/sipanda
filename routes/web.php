@@ -46,9 +46,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Rute Pos Jaga P2U: Scan Handphone (Gate: perform-scan)
-Route::middleware(['auth', 'can:perform-scan'])->group(function () {
-    Route::get('/scan', ScanIndex::class)->name('scan');
-});
+Route::get('/scan', ScanIndex::class)->middleware(['auth', 'can:perform-scan'])->name('scan');
 
 // Rute Kelola Pengguna Sistem (M1) (Gate: manage-users)
 Route::middleware(['auth', 'can:manage-users'])->group(function () {
@@ -76,15 +74,11 @@ Route::middleware(['auth', 'can:manage-phones'])->group(function () {
     Route::get('/phones', PhoneIndex::class)->name('phones');
 });
 
-// Rute Validasi Harian Ka.KPLP (Gate: validate-daily)
-Route::middleware(['auth', 'can:validate-daily'])->group(function () {
-    Route::get('/validations', ValidationIndex::class)->name('validations');
-});
+// Rute Validasi Harian Kasubsi Keamanan (Gate: validate-daily)
+Route::get('/validations', ValidationIndex::class)->middleware(['auth', 'can:validate-daily'])->name('validations');
 
 // Rute Log & Deteksi Anomali (Gate: view-logs)
-Route::middleware(['auth', 'can:view-logs'])->group(function () {
-    Route::get('/logs', LogIndex::class)->name('logs');
-});
+Route::get('/logs', LogIndex::class)->middleware(['auth', 'can:view-logs'])->name('logs');
 
 // Rute Laporan Otomatis (M8) (Gate: view-reports)
 Route::middleware(['auth', 'can:view-reports'])->group(function () {
@@ -93,18 +87,9 @@ Route::middleware(['auth', 'can:view-reports'])->group(function () {
     Route::get('/reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
 });
 
-// Rute Pemeliharaan Sistem & Diagnosa (M10) (Gate: manage-system)
-Route::middleware(['auth', 'can:manage-system'])->group(function () {
-    Route::get('/system/status', SystemStatus::class)->name('system.status');
-});
-
-// Rute Tingkat Lanjut Administrator: Pengaturan & Audit Trail (Gate: manage-system-settings & view-audit-log)
-Route::middleware(['auth', 'can:manage-system-settings'])->group(function () {
-    Route::get('/system/settings', SystemSettings::class)->name('system.settings');
-});
-
-Route::middleware(['auth', 'can:view-audit-log'])->group(function () {
-    Route::get('/system/audit', SystemAuditLog::class)->name('system.audit');
-});
+// Rute Pemeliharaan Sistem & Diagnosa & Audit (M10)
+Route::get('/system/status', SystemStatus::class)->middleware(['auth', 'can:manage-system'])->name('system.status');
+Route::get('/system/settings', SystemSettings::class)->middleware(['auth', 'can:manage-system-settings'])->name('system.settings');
+Route::get('/system/audit', SystemAuditLog::class)->middleware(['auth', 'can:view-audit-log'])->name('system.audit');
 
 require __DIR__.'/auth.php';

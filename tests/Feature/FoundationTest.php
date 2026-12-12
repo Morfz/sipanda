@@ -39,9 +39,9 @@ test('paket pendukung resmi spion terdaftar dan dapat diakses', function () {
     expect(class_exists(\Livewire\Livewire::class))->toBeTrue();
 });
 
-test('perintah inisialisasi spion:init-admin berhasil membuat super_admin dan role', function () {
+test('perintah inisialisasi spion:init-admin berhasil membuat admin_spion dan role', function () {
     $exitCode = Artisan::call('spion:init-admin', [
-        '--password' => 'TesSuperAdmin123!',
+        '--password' => 'TesAdmin123!',
         '--institution' => 'Lapas Kelas II Banjarmasin',
         '--email' => 'admin@spion.local',
     ]);
@@ -50,8 +50,8 @@ test('perintah inisialisasi spion:init-admin berhasil membuat super_admin dan ro
 
     $admin = User::where('email', 'admin@spion.local')->first();
     expect($admin)->not->toBeNull();
-    expect(Hash::check('TesSuperAdmin123!', $admin->password))->toBeTrue();
-    expect($admin->hasRole('super_admin'))->toBeTrue();
+    expect(Hash::check('TesAdmin123!', $admin->password))->toBeTrue();
+    expect($admin->hasRole('admin_spion'))->toBeTrue();
 });
 
 test('perintah spion:init-admin dapat membaca kata sandi dari berkas sementara dan menghapusnya seketika', function () {

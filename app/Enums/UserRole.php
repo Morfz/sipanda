@@ -14,13 +14,25 @@ enum UserRole: string
     public function label(): string
     {
         return match ($this) {
-            self::SUPER_ADMIN => 'Super Administrator',
-            self::ADMIN_SPION => 'Administrator SIPANDA',
-            self::PETUGAS_P2U => 'Petugas Pintu Utama (P2U)',
-            self::VALIDATOR => 'Validator (Ka.KPLP)',
-            self::PIMPINAN => 'Pimpinan (Kalapas)',
-            self::PEGAWAI => 'Pegawai Lapas',
+            self::SUPER_ADMIN => 'Admin',
+            self::ADMIN_SPION => 'Admin',
+            self::PETUGAS_P2U => 'Petugas P2U',
+            self::VALIDATOR => 'Kasubsi Keamanan',
+            self::PIMPINAN => 'Pimpinan (Nonaktif)',
+            self::PEGAWAI => 'Pegawai',
         };
+    }
+
+    /**
+     * Daftar nama peran yang memiliki hak penuh Administrator.
+     *
+     * @return list<string>
+     */
+    public static function adminRoles(): array
+    {
+        return [
+            self::ADMIN_SPION->value,
+        ];
     }
 
     /**
@@ -32,19 +44,16 @@ enum UserRole: string
     }
 
     /**
-     * Role yang diizinkan untuk akun pengguna pada MVP SPION.
-     * Peran 'pegawai' dicadangkan untuk fase 2 dan tidak boleh dibuat sebagai akun.
+     * Role yang diizinkan untuk akun pengguna pada sistem SIPANDA (3 peran aktif).
      *
      * @return list<self>
      */
     public static function allowedCases(): array
     {
         return [
-            self::SUPER_ADMIN,
             self::ADMIN_SPION,
             self::PETUGAS_P2U,
             self::VALIDATOR,
-            self::PIMPINAN,
         ];
     }
 

@@ -4,7 +4,7 @@
     SIPANDA — Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
 .DESCRIPTION
     Menyediakan fungsi inisialisasi folder data, cadangan pra-pembaruan,
-    eksekusi migrasi skema database, inisialisasi super admin, serta rollback otomatis.
+    eksekusi migrasi skema database, inisialisasi akun admin awal, serta rollback otomatis.
 #>
 
 $libDir = $PSScriptRoot
@@ -170,7 +170,7 @@ function Invoke-InitAdmin {
     )
 
     if ($DryRun) {
-        Write-SipandaLog -Message "[DRY-RUN] Melewati pembuatan akun super admin." -Level "INFO"
+        Write-SipandaLog -Message "[DRY-RUN] Melewati pembuatan akun Admin." -Level "INFO"
         return $true
     }
 
@@ -193,13 +193,13 @@ function Invoke-InitAdmin {
     try {
         & icacls.exe "$tmpPassFile" /inheritance:r /grant:r "*S-1-5-32-544:(F)" "*S-1-5-18:(F)" | Out-Null
 
-        Write-SipandaLog -Message "Menginisialisasi akun super admin SIPANDA..." -Level "INFO"
+        Write-SipandaLog -Message "Menginisialisasi akun Admin SIPANDA..." -Level "INFO"
         $output = & $PhpExe $artisan sipanda:init-admin --password-file="$tmpPassFile" --institution="$InstitutionName" 2>&1
         if ($LASTEXITCODE -eq 0) {
-            Write-SipandaLog -Message "Inisialisasi akun super admin berhasil diselesaikan." -Level "SUCCESS"
+            Write-SipandaLog -Message "Inisialisasi akun Admin berhasil diselesaikan." -Level "SUCCESS"
             return $true
         } else {
-            Write-SipandaLog -Message "Inisialisasi super admin gagal: $output" -Level "ERROR"
+            Write-SipandaLog -Message "Inisialisasi Admin gagal: $output" -Level "ERROR"
             return $false
         }
     } finally {
@@ -221,6 +221,7 @@ function Invoke-Rollback {
     $dbFile = "$DataDir\database\database.sqlite"
     if (Test-Path $BackupFile) {
         Write-SipandaLog -Message "Melakukan ROLLBACK basis data dari cadangan: $BackupFile..." -Level "WARN"
+        Remove-Item -Path "$dbFile-wal", "$dbFile-shm" -Force -ErrorAction SilentlyContinue
         Copy-Item -Path $BackupFile -Destination $dbFile -Force
         Write-SipandaLog -Message "Basis data berhasil dipulihkan ke kondisi pra-pembaruan." -Level "SUCCESS"
     } else {

@@ -272,7 +272,7 @@
             @if ($stats['validation_status'])
             <td>
                 <div class="val" style="color: #6b21a8; font-size: 9pt;">{{ $stats['validation_status'] }}</div>
-                <div class="lbl">Validasi Ka.KPLP</div>
+                <div class="lbl">Validasi Kasubsi Keamanan</div>
             </td>
             @endif
         </tr>
@@ -331,7 +331,7 @@
                             <span style="color: #94a3b8;">-</span>
                         @endif
                     </td>
-                    <td style="text-align: center;">{{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Petugas P2U' }}</td>
+                    <td style="text-align: center;">{{ $log->scanner?->display_name ?? 'Petugas P2U' }}</td>
                 </tr>
             @empty
                 <tr>
@@ -348,7 +348,7 @@
         <tr>
             <td>
                 Mengetahui / Memeriksa,<br>
-                <strong>{{ $institution['kakplp_title'] ?? 'Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)' }}</strong>
+                <strong>{{ $institution['kakplp_title'] ?? 'Kasubsi Keamanan' }}</strong>
                 <div class="signature-space"></div>
                 <div class="signatory-name">{{ $institution['kakplp_name'] }}</div>
                 <div>NIP. {{ $institution['kakplp_nip'] }}</div>

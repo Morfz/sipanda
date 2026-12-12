@@ -14,7 +14,7 @@ class CleanDemoDataCommand extends Command
      */
     protected $signature = 'sipanda:clean-demo-data 
                             {--force : Jalankan pembersihan tanpa konfirmasi interaktif}
-                            {--wipe-users : Hapus juga akun pengguna demo selain super_admin}
+                            {--wipe-users : Hapus juga akun pengguna demo selain Admin}
                             {--keep-users : Pertahankan akun pengguna}';
 
     /**
@@ -65,7 +65,7 @@ class CleanDemoDataCommand extends Command
 
             if (! $wipeUsers && ! $this->option('keep-users')) {
                 $wipeUsers = $this->confirm(
-                    'Hapus juga akun pengguna demo (admin, p2u, validator, pimpinan, pegawai) dan hanya sisakan akun Super Admin?',
+                    'Hapus juga akun pengguna demo (Petugas P2U & Kasubsi Keamanan) dan hanya sisakan akun Admin?',
                     false
                 );
             }
@@ -81,7 +81,7 @@ class CleanDemoDataCommand extends Command
         $this->line("  • {$result['deleted_validations']} validasi harian dihapus");
         $this->line("  • {$result['deleted_violations']} catatan anomali dihapus");
         if ($result['deleted_users'] > 0) {
-            $this->line("  • {$result['deleted_users']} akun demo dihapus (akun Super Admin dipertahankan)");
+            $this->line("  • {$result['deleted_users']} akun demo dihapus (akun Admin dipertahankan)");
         }
 
         $this->newLine();

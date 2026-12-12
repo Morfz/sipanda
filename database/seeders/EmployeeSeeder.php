@@ -22,7 +22,7 @@ class EmployeeSeeder extends Seeder
             [
                 'nip' => '198205142006041001',
                 'full_name' => 'Bambang Irawan, S.H.',
-                'position' => 'Kepala KPLP',
+                'position' => 'Kasubsi Keamanan',
                 'unit' => 'KPLP',
                 'phone_number' => '081234567801',
                 'is_active' => true,

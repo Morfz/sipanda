@@ -9,7 +9,7 @@ beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
 });
 
-test('super_admin mendapatkan 4 slot utama dan menu sisanya di panel lainnya', function () {
+test('admin mendapatkan 4 slot utama dan seluruh menu sistem termasuk audit, pengaturan, dan validasi', function () {
     $user = User::where('email', 'admin@spion.local')->first();
     $nav = NavigationService::getMobileNavigation($user);
 
@@ -18,21 +18,6 @@ test('super_admin mendapatkan 4 slot utama dan menu sisanya di panel lainnya', f
 
     $secondaryIds = array_column($nav['secondary'], 'id');
     expect($secondaryIds)->toContain('employees', 'phones', 'validations', 'logs', 'reports', 'audit', 'settings', 'profile');
-});
-
-test('admin_spion mendapatkan 4 slot utama dan tidak dapat mengakses menu khusus super_admin atau validator', function () {
-    $user = User::where('email', 'operator@spion.local')->first();
-    $nav = NavigationService::getMobileNavigation($user);
-
-    $primaryIds = array_column($nav['primary'], 'id');
-    expect($primaryIds)->toEqual(['dashboard', 'scan', 'employees', 'phones']);
-
-    $secondaryIds = array_column($nav['secondary'], 'id');
-    expect($secondaryIds)->toContain('users', 'logs', 'reports', 'status', 'profile');
-
-    // Wajib TIDAK memuat menu terlarang
-    expect($primaryIds)->not->toContain('validations', 'audit', 'settings');
-    expect($secondaryIds)->not->toContain('validations', 'audit', 'settings');
 });
 
 test('petugas_p2u mendapatkan slot scan, riwayat (logs), dan profil, serta tidak memuat menu terlarang', function () {
@@ -69,23 +54,6 @@ test('validator mendapatkan dashboard, validasi, log, dan laporan pada bilah baw
 
     // Wajib TIDAK memuat scan atau data master
     $forbidden = ['scan', 'users', 'employees', 'phones', 'status', 'audit', 'settings'];
-    foreach ($forbidden as $item) {
-        expect($primaryIds)->not->toContain($item);
-        expect($secondaryIds)->not->toContain($item);
-    }
-});
-
-test('pimpinan mendapatkan dashboard, laporan, log, dan profil pada bilah bawah', function () {
-    $user = User::where('email', 'kalapas@spion.local')->first();
-    $nav = NavigationService::getMobileNavigation($user);
-
-    $primaryIds = array_column($nav['primary'], 'id');
-    expect($primaryIds)->toEqual(['dashboard', 'reports', 'logs', 'profile']);
-
-    $secondaryIds = array_column($nav['secondary'], 'id');
-
-    // Wajib TIDAK memuat scan, data master, atau validasi harian
-    $forbidden = ['scan', 'users', 'employees', 'phones', 'validations', 'status', 'audit', 'settings'];
     foreach ($forbidden as $item) {
         expect($primaryIds)->not->toContain($item);
         expect($secondaryIds)->not->toContain($item);

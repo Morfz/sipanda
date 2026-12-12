@@ -49,21 +49,23 @@ class PhoneLog extends Model
         ];
     }
 
+    private static function normalizeTimestamp(mixed $value): Carbon
+    {
+        $tz = config('app.timezone', 'Asia/Makassar');
+        if ($value instanceof \DateTimeInterface) {
+            return Carbon::instance($value)->setTimezone($tz);
+        }
+
+        return ! empty($value) ? Carbon::parse($value)->setTimezone($tz) : now($tz);
+    }
+
     /**
      * Pastikan scanned_at selalu tersimpan dalam format standar zona waktu sistem
      * dan otomatis mengisi kolom turunan scanned_date serta scanned_hour.
      */
     public function setScannedAtAttribute($value): void
     {
-        $tz = config('app.timezone', 'Asia/Makassar');
-        if ($value instanceof \DateTimeInterface) {
-            $carbon = Carbon::instance($value)->setTimezone($tz);
-        } elseif (!empty($value)) {
-            $carbon = Carbon::parse($value)->setTimezone($tz);
-        } else {
-            $carbon = now($tz);
-        }
-
+        $carbon = static::normalizeTimestamp($value);
         $this->attributes['scanned_at'] = $carbon->format('Y-m-d H:i:s');
         $this->attributes['scanned_date'] = $carbon->toDateString();
         $this->attributes['scanned_hour'] = (int) $carbon->format('H');
@@ -76,23 +78,9 @@ class PhoneLog extends Model
     {
         static::creating(function (PhoneLog $log) {
             if (empty($log->scanned_date) || $log->scanned_hour === null) {
-                $tz = config('app.timezone', 'Asia/Makassar');
-                $raw = $log->getAttribute('scanned_at');
-                if ($raw instanceof \DateTimeInterface) {
-                    $carbon = Carbon::instance($raw)->setTimezone($tz);
-                } elseif (!empty($raw)) {
-                    $carbon = Carbon::parse($raw)->setTimezone($tz);
-                } else {
-                    $carbon = now($tz);
-                }
-
-                if (empty($log->scanned_date)) {
-                    $log->scanned_date = $carbon->toDateString();
-                }
-
-                if ($log->scanned_hour === null) {
-                    $log->scanned_hour = (int) $carbon->format('H');
-                }
+                $carbon = static::normalizeTimestamp($log->getAttribute('scanned_at'));
+                $log->scanned_date ??= $carbon->toDateString();
+                $log->scanned_hour ??= (int) $carbon->format('H');
             }
         });
     }
@@ -117,11 +105,7 @@ class PhoneLog extends Model
      */
     public function getScannerNameAttribute(): string
     {
-        if (! $this->scanner) {
-            return 'Sistem Otomatis';
-        }
-
-        return $this->scanner->trashed() ? "{$this->scanner->name} (diarsipkan)" : $this->scanner->name;
+        return $this->scanner?->display_name ?? 'Sistem Otomatis';
     }
 
     public function validation(): BelongsTo
@@ -145,7 +129,7 @@ class PhoneLog extends Model
     }
 
     /**
-     * Apakah log pemindaian ini berada pada tanggal yang telah divalidasi dan dikunci oleh Ka.KPLP.
+     * Apakah log pemindaian ini berada pada tanggal yang telah divalidasi dan dikunci oleh Kasubsi Keamanan.
      */
     public function isLocked(): bool
     {
@@ -225,11 +209,11 @@ class PhoneLog extends Model
     public function scopeDateRange(Builder $query, ?string $startDate, ?string $endDate): Builder
     {
         if (!empty($startDate)) {
-            $query->whereDate('scanned_at', '>=', $startDate);
+            $query->where('scanned_date', '>=', $startDate);
         }
 
         if (!empty($endDate)) {
-            $query->whereDate('scanned_at', '<=', $endDate);
+            $query->where('scanned_date', '<=', $endDate);
         }
 
         return $query;

@@ -1,19 +1,7 @@
 <div class="space-y-6">
 
     <!-- Notifikasi Flash -->
-    @if (session()->has('error'))
-        <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 shadow-sm flex items-start space-x-3">
-            <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </div>
-            <div class="flex-1 min-w-0">
-                <h4 class="text-sm font-bold text-rose-900">Pemberitahuan</h4>
-                <p class="text-xs text-rose-700 mt-0.5">{{ session('error') }}</p>
-            </div>
-        </div>
-    @endif
+    <x-flash-alert :message="session('error')" type="error" />
 
     <!-- Toolbar Filter & Pencarian -->
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
@@ -214,7 +202,9 @@
                     @php
                         $props = $selectedDetail['properties'];
                         $oldValues = $props['old'] ?? [];
-                        $newValues = $props['attributes'] ?? $props;
+                        $newValues = array_key_exists('attributes', $props)
+                            ? $props['attributes']
+                            : (array_key_exists('old', $props) ? [] : $props);
                     @endphp
 
                     @if (!empty($oldValues) || !empty($newValues))

@@ -24,21 +24,15 @@
         $nav = $user ? \App\Services\NavigationService::getMobileNavigation($user) : ['primary' => [], 'secondary' => []];
         $role = $user?->roles->first()?->name;
         $roleLabels = [
-            'super_admin' => ['label' => 'Super Admin', 'class' => 'bg-rose-500/10 text-rose-300 border-rose-500/30'],
-            'admin_spion' => ['label' => 'Admin SIPANDA', 'class' => 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'],
+            'admin_spion' => ['label' => 'Admin', 'class' => 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'],
             'petugas_p2u' => ['label' => 'Petugas P2U', 'class' => 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'],
-            'validator'   => ['label' => 'Validator (Ka.KPLP)', 'class' => 'bg-amber-500/10 text-amber-300 border-amber-500/30'],
-            'pimpinan'    => ['label' => 'Pimpinan (Kalapas)', 'class' => 'bg-purple-500/10 text-purple-300 border-purple-500/30'],
-            'pegawai'     => ['label' => 'Pegawai Lapas', 'class' => 'bg-blue-500/10 text-blue-300 border-blue-500/30'],
+            'validator'   => ['label' => 'Kasubsi Keamanan', 'class' => 'bg-amber-500/10 text-amber-300 border-amber-500/30'],
         ];
         $badge = $roleLabels[$role] ?? ['label' => $role ?? 'Pengguna', 'class' => 'bg-slate-700 text-slate-300 border-slate-600'];
         $badgeMobile = [
-            'super_admin' => 'bg-rose-50 text-rose-700 border-rose-200',
             'admin_spion' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
             'petugas_p2u' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
             'validator'   => 'bg-amber-50 text-amber-700 border-amber-200',
-            'pimpinan'    => 'bg-purple-50 text-purple-700 border-purple-200',
-            'pegawai'     => 'bg-blue-50 text-blue-700 border-blue-200',
         ][$role] ?? 'bg-slate-100 text-slate-700 border-slate-200';
     @endphp
     <body class="h-full font-sans antialiased text-slate-800" x-data="{ sidebarOpen: false, moreOpen: false }">
@@ -167,8 +161,14 @@
                 </header>
 
                 <!-- Page Content Slot (Padding bawah memperhitungkan bilah navigasi mobile + safe area) -->
-                <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
-                    {{ $slot }}
+                <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-6 flex flex-col">
+                    <div class="flex-1">
+                        {{ $slot }}
+                    </div>
+                    <footer class="mt-8 pt-4 border-t border-slate-200/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+                        <span>&copy; {{ date('Y') }} {{ \App\Models\Setting::institutionShortName() }} &bull; SIPANDA v1.4.2</span>
+                        <x-developer-credit />
+                    </footer>
                 </main>
             </div>
         </div>

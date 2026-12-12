@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('imei', 50)->nullable();
             $table->string('phone_number', 25)->nullable();
             $table->string('qr_token', 100)->unique();
-            $table->string('status', 20)->default(PhoneStatus::PENDING->value)->index();
+            $table->string('status', 20)->default(PhoneStatus::APPROVED->value)->index();
             $table->string('current_location', 20)->default('outside')->index();
             $table->timestamp('registered_at')->nullable();
             $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();

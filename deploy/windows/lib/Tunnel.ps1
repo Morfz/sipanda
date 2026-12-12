@@ -4,7 +4,7 @@
     Lapas Kelas II Banjarmasin
 .DESCRIPTION
     Menghubungkan aplikasi lokal SIPANDA ke jaringan Cloudflare Tunnel
-    sehingga Pos P2U dan Ka. KPLP dapat mengakses aplikasi lewat peramban
+    sehingga Pos P2U dan Kasubsi Keamanan dapat mengakses aplikasi lewat peramban
     tanpa perlu konfigurasi jaringan, router, maupun kabel LAN.
 #>
 
@@ -14,7 +14,13 @@ param (
 )
 
 $ErrorActionPreference = "Stop"
-$root = Resolve-Path (Join-Path $PSScriptRoot "..\..\")
+if (Test-Path (Join-Path $PSScriptRoot "..\..\artisan")) {
+    $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+} elseif (Test-Path (Join-Path $PSScriptRoot "..\..\..\artisan")) {
+    $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
+} else {
+    $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+}
 
 Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Cyan
@@ -23,21 +29,38 @@ Write-Host "                     Lapas Kelas II Banjarmasin                     
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""
 
-# 1. Tentukan Port Target (Prioritas: parameter, lalu port 8000, lalu port 80)
-if ($Port -eq 0) {
-    $conn8000 = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue
-    $conn80 = Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue
+# 1. Tentukan Port Target (Prioritas: parameter -> port.txt -> port aktif 80/8080/8000)
+$configuredPort = 0
+$portTxtPath = Join-Path $root "port.txt"
+if (Test-Path $portTxtPath) {
+    $rawPort = (Get-Content $portTxtPath -Raw -ErrorAction SilentlyContinue).Trim()
+    [void][int]::TryParse($rawPort, [ref]$configuredPort)
+}
 
-    if ($conn8000) {
-        $Port = 8000
-        Write-Host "[INFO] Terdeteksi Laravel Dev Server aktif di port 8000." -ForegroundColor Green
-    } elseif ($conn80) {
-        $Port = 80
-        Write-Host "[INFO] Terdeteksi Web Server Produksi aktif di port 80." -ForegroundColor Green
+if ($Port -eq 0) {
+    $candidates = @()
+    foreach ($p in @($configuredPort, 80, 8080, 8000)) {
+        if ($p -gt 0 -and ($candidates -notcontains $p)) {
+            $candidates += $p
+        }
+    }
+
+    $listeningPort = 0
+    foreach ($candPort in $candidates) {
+        $conn = Get-NetTCPConnection -LocalPort $candPort -State Listen -ErrorAction SilentlyContinue
+        if ($conn) {
+            $listeningPort = $candPort
+            break
+        }
+    }
+
+    if ($listeningPort -gt 0) {
+        $Port = $listeningPort
+        Write-Host "[INFO] Terdeteksi Web Server SIPANDA aktif di port $Port." -ForegroundColor Green
     } else {
-        $Port = 8000
-        Write-Host "[PERINGATAN] Server web lokal belum terdeteksi aktif di port 8000 maupun 80." -ForegroundColor Yellow
-        Write-Host "Pastikan 'mulai-dev.bat' sudah dijalankan di Komputer Pusat." -ForegroundColor Yellow
+        $Port = if ($configuredPort -gt 0) { $configuredPort } else { 8000 }
+        Write-Host "[PERINGATAN] Server web lokal belum terdeteksi aktif di port $Port." -ForegroundColor Yellow
+        Write-Host "Pastikan layanan SIPANDA-Web atau 'mulai-dev.bat' sudah berjalan di Komputer Pusat." -ForegroundColor Yellow
     }
 }
 
@@ -118,66 +141,40 @@ if (-not $publicUrl) {
 }
 
 $scanUrl = "$publicUrl/scan"
-$desktopDir = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::Desktop)
-if (-not $desktopDir -or -not (Test-Path $desktopDir)) {
-    $desktopDir = Join-Path $env:USERPROFILE "Desktop"
-}
-$linkFile = Join-Path $desktopDir "LINK-ONLINE-SIPANDA.txt"
 
-# 4. Salin ke Clipboard & Buat Berkas di Desktop serta Status Aplikasi
+# 4. Salin ke Clipboard & Simpan Status Aplikasi
 try {
     Set-Clipboard -Value $publicUrl -ErrorAction SilentlyContinue
 } catch {}
 
-$fileContent = @"
-===============================================================================
-                     LINK AKSES ONLINE APLIKASI SIPANDA
-                         Lapas Kelas II Banjarmasin
-===============================================================================
-Waktu Dibuat : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
-Status Link  : AKTIF (via Cloudflare Tunnel Resmi)
-
-1. ALAMAT UNTUK KOMPUTER POS JAGA (P2U) - PEMINDAI BARCODE:
-   $scanUrl
-   * Buka link ini di Google Chrome PC Pos Jaga P2U.
-   * Petugas P2U login dengan akun regu jaga, layar siap scan barcode.
-
-2. ALAMAT UNTUK KOMPUTER KA. KPLP & ADMIN (DASHBOARD & VALIDASI):
-   $publicUrl
-   * Buka link ini di Google Chrome PC Ka. KPLP atau Admin.
-   * Login sebagai Ka. KPLP (validator) untuk memantau grafik dan berita acara.
-
-3. QR CODE AKSES CEPAT (SMARTPHONE):
-   https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=$([System.Uri]::EscapeDataString($publicUrl))
-
-===============================================================================
-CATATAN PENTING:
-- Link di atas otomatis aktif selama jendela 'SIPANDA - Cloudflare Tunnel'
-  di Komputer Pusat TETAP TERBUKA.
-- Tidak perlu instal apapun di PC Pos Jaga maupun PC Ka. KPLP!
-===============================================================================
-"@
-
-try {
-    $fileContent | Out-File -FilePath $linkFile -Encoding UTF8 -Force
-} catch {}
-
 # Simpan metadata tunnel ke storage/app/tunnel.json agar terbaca oleh antarmuka SIPANDA
-$storageAppDir = Join-Path $root "storage\app"
-$tunnelJsonPath = Join-Path $storageAppDir "tunnel.json"
-try {
-    if (-not (Test-Path $storageAppDir)) {
-        New-Item -ItemType Directory -Path $storageAppDir -Force | Out-Null
+$tunnelJsonPaths = @((Join-Path $root "storage\app\tunnel.json"))
+$dataDirTxt = Join-Path $root "datadir.txt"
+if (Test-Path $dataDirTxt) {
+    $customDataDir = (Get-Content $dataDirTxt -Raw -ErrorAction SilentlyContinue).Trim()
+    if ($customDataDir) {
+        $tunnelJsonPaths += (Join-Path $customDataDir "storage\app\tunnel.json")
     }
-    $tunnelData = @{
-        active = $true
-        public_url = $publicUrl
-        scan_url = $scanUrl
-        qr_url = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=$([System.Uri]::EscapeDataString($publicUrl))"
-        created_at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
-    } | ConvertTo-Json
-    $tunnelData | Out-File -FilePath $tunnelJsonPath -Encoding UTF8 -Force
-} catch {}
+}
+$tunnelJsonPaths = $tunnelJsonPaths | Select-Object -Unique
+
+$tunnelData = @{
+    active = $true
+    public_url = $publicUrl
+    scan_url = $scanUrl
+    qr_url = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=$([System.Uri]::EscapeDataString($publicUrl))"
+    created_at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+} | ConvertTo-Json
+
+foreach ($tPath in $tunnelJsonPaths) {
+    try {
+        $tDir = Split-Path -Parent $tPath
+        if (-not (Test-Path $tDir)) {
+            New-Item -ItemType Directory -Path $tDir -Force | Out-Null
+        }
+        $tunnelData | Out-File -FilePath $tPath -Encoding UTF8 -Force
+    } catch {}
+}
 
 # 5. Tampilkan Banner Sukses & QR Code di Terminal
 Write-Host ""
@@ -188,29 +185,31 @@ Write-Host ""
 Write-Host "  1. UNTUK KOMPUTER POS JAGA P2U (Layar Scan Barcode):" -ForegroundColor White
 Write-Host "     $scanUrl" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "  2. UNTUK KOMPUTER KA. KPLP & ADMIN (Validasi & Dashboard):" -ForegroundColor White
+Write-Host "  2. UNTUK KOMPUTER KASUBSI KEAMANAN & ADMIN (Validasi & Dashboard):" -ForegroundColor White
 Write-Host "     $publicUrl" -ForegroundColor Cyan
 Write-Host ""
 
 # Tampilkan QR Code ASCII di terminal jika Node.js dan qrcode-terminal tersedia
 $qrModule = Join-Path $root "services\whatsapp\node_modules\qrcode-terminal"
-if (Test-Path $qrModule) {
+$nodePortable = Join-Path $root "services\whatsapp\bin\node.exe"
+$nodeBin = if (Test-Path $nodePortable) { $nodePortable } else { (Get-Command "node" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source) }
+if ((Test-Path $qrModule) -and $nodeBin) {
     Write-Host "  📱 PINDAI QR CODE INI MENGGUNAKAN KAMERA HP / TABLET:" -ForegroundColor Yellow
     Write-Host ""
     try {
-        & node -e "require('./services/whatsapp/node_modules/qrcode-terminal').generate('$publicUrl', {small: true})"
+        $qrModuleJs = $qrModule.Replace('\', '/')
+        & $nodeBin -e "require('$qrModuleJs').generate('$publicUrl', {small: true})"
     } catch {}
     Write-Host ""
 }
 
 Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
 Write-Host "  [v] Link telah OTOMATIS DISALIN ke Clipboard (Bisa langsung Ctrl+V di WA)!" -ForegroundColor Green
-Write-Host "  [v] Petunjuk juga tersimpan di Desktop: LINK-ONLINE-SIPANDA.txt" -ForegroundColor Green
 Write-Host "--------------------------------------------------------------------------------" -ForegroundColor DarkGray
 
 # 6. Opsi Pengiriman Tautan & QR Code ke WhatsApp
 $qrImageUrl = "https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=$([System.Uri]::EscapeDataString($publicUrl))"
-$waMessage = "🌐 *LINK AKSES ONLINE SIPANDA*`n🏛️ *Lapas Kelas II Banjarmasin*`n`nBerikut tautan resmi akses online SIPANDA (via Cloudflare Tunnel):`n`n📍 *Layar Scan Barcode Pos P2U:*`n$scanUrl`n`n📊 *Dashboard & Validasi Ka. KPLP / Admin:*`n$publicUrl`n`n📱 *QR Code Akses Cepat:*`n$qrImageUrl`n`n🕒 Diterbitkan: $(Get-Date -Format 'dd/MM/yyyy HH:mm:ss') WITA`n_Jaga kerahasiaan tautan ini hanya untuk petugas kedinasan._"
+$waMessage = "🌐 *LINK AKSES ONLINE SIPANDA*`n🏛️ *Lapas Kelas II Banjarmasin*`n`nBerikut tautan resmi akses online SIPANDA (via Cloudflare Tunnel):`n`n📍 *Layar Scan Barcode Pos P2U:*`n$scanUrl`n`n📊 *Dashboard & Validasi Kasubsi Keamanan / Admin:*`n$publicUrl`n`n📱 *QR Code Akses Cepat:*`n$qrImageUrl`n`n🕒 Diterbitkan: $(Get-Date -Format 'dd/MM/yyyy HH:mm:ss') WITA`n_Jaga kerahasiaan tautan ini hanya untuk petugas kedinasan._"
 $encodedWa = [System.Uri]::EscapeDataString($waMessage)
 $waWebShareUrl = "https://api.whatsapp.com/send?text=$encodedWa"
 
@@ -293,13 +292,15 @@ try {
         $proc.Kill()
     }
     # Hapus penanda aktif di storage/app/tunnel.json
-    try {
-        if (Test-Path $tunnelJsonPath) {
-            $inactiveData = @{
-                active = $false
-                closed_at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
-            } | ConvertTo-Json
-            $inactiveData | Out-File -FilePath $tunnelJsonPath -Encoding UTF8 -Force
-        }
-    } catch {}
+    $inactiveData = @{
+        active = $false
+        closed_at = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+    } | ConvertTo-Json
+    foreach ($tPath in $tunnelJsonPaths) {
+        try {
+            if (Test-Path $tPath) {
+                $inactiveData | Out-File -FilePath $tPath -Encoding UTF8 -Force
+            }
+        } catch {}
+    }
 }

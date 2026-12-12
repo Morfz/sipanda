@@ -1,4 +1,3 @@
-import './bootstrap';
 import Chart from 'chart.js/auto';
 
 window.Chart = Chart;
@@ -287,7 +286,6 @@ const registerSipandaComponents = () => {
         };
 
         window.Alpine.data('sipandaDashboardCharts', chartsData);
-        window.Alpine.data('spionDashboardCharts', chartsData); // Kompatibilitas alias
     }
 };
 

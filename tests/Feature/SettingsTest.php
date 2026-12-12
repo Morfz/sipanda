@@ -10,25 +10,30 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
-    $this->superAdmin = User::where('username', 'superadmin')->first();
-    $this->adminSpion = User::where('username', 'operator')->first();
+    $this->admin = User::where('username', 'admin')->first();
+    $this->petugasP2u = User::where('username', 'p2u')->first();
+    $this->validator = User::where('username', 'validator')->first();
 });
 
-test('halaman pengaturan instansi hanya dapat diakses oleh super_admin', function () {
+test('halaman pengaturan instansi hanya dapat diakses oleh admin', function () {
     $this->get(route('system.settings'))
         ->assertRedirect(route('login'));
 
-    $this->actingAs($this->adminSpion)
+    $this->actingAs($this->petugasP2u)
         ->get(route('system.settings'))
         ->assertStatus(403);
 
-    $this->actingAs($this->superAdmin)
+    $this->actingAs($this->validator)
+        ->get(route('system.settings'))
+        ->assertStatus(403);
+
+    $this->actingAs($this->admin)
         ->get(route('system.settings'))
         ->assertStatus(200);
 });
 
 test('pengaturan instansi lengkap (kementerian, kanwil, satker, kontak, pejabat, batasan) berhasil diperbarui dan divalidasi', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     Livewire::test(\App\Livewire\System\Settings::class)
         ->set('institution_ministry', 'KEMENTERIAN HUKUM DAN HAM RI')
@@ -76,7 +81,7 @@ test('pengaturan instansi lengkap (kementerian, kanwil, satker, kontak, pejabat,
 });
 
 test('validasi batas maksimal HP per pegawai ditegakkan antara 1 dan 5', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     Livewire::test(\App\Livewire\System\Settings::class)
         ->set('max_phones_per_employee', 0)
@@ -88,7 +93,7 @@ test('validasi batas maksimal HP per pegawai ditegakkan antara 1 dan 5', functio
 });
 
 test('validasi kolom wajib instansi ditegakkan', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     Livewire::test(\App\Livewire\System\Settings::class)
         ->set('institution_ministry', '')
@@ -106,7 +111,7 @@ test('validasi kolom wajib instansi ditegakkan', function () {
 
 test('unggah logo kustom dan kembalikan ke logo default berfungsi', function () {
     Storage::fake('public');
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     $file = UploadedFile::fake()->image('custom-logo.png', 200, 200);
 

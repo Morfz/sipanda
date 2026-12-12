@@ -90,31 +90,7 @@
     </div>
 
     {{-- Pesan Kilas (Flash Notification) --}}
-    @if ($flashMessage)
-        <div class="mb-6 p-4 rounded-xl border flex items-center justify-between transition-all {{ $flashType === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : ($flashType === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-indigo-50 border-indigo-200 text-indigo-800') }}">
-            <div class="flex items-center space-x-3">
-                @if ($flashType === 'success')
-                    <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                @elseif ($flashType === 'error')
-                    <svg class="w-5 h-5 text-rose-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                @else
-                    <svg class="w-5 h-5 text-indigo-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                @endif
-                <span class="text-sm font-semibold">{{ $flashMessage }}</span>
-            </div>
-            <button type="button" wire:click="dismissFlash" class="text-slate-400 hover:text-slate-600 p-1">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
-    @endif
+    <x-flash-alert class="mb-6" :message="$flashMessage" :type="$flashType" dismissAction="dismissFlash" />
 
     {{-- Filter & Kontrol Pencarian --}}
     <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm mb-6">
@@ -290,14 +266,7 @@
     {{-- MODAL TAMBAH / UBAH PEGAWAI --}}
     {{-- ========================================================================= --}}
     @if ($showFormModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-                     wire:click="$set('showFormModal', false)"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-200">
+        <x-dialog-modal maxWidth="lg" titleId="modal-title" closeAction="$set('showFormModal', false)">
                     <form wire:submit.prevent="saveEmployee">
                         <div class="bg-white px-6 pt-6 pb-4">
                             <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
@@ -402,8 +371,8 @@
                                         <div class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-200 border border-slate-300 flex-shrink-0 flex items-center justify-center">
                                             @if ($photo)
                                                 <img src="{{ $photo->temporaryUrl() }}" alt="Pratinjau" class="w-full h-full object-cover">
-                                            @elseif ($existingPhoto && Storage::disk('public')->exists($existingPhoto))
-                                                <img src="{{ Storage::disk('public')->url($existingPhoto) }}" alt="Foto Pegawai" class="w-full h-full object-cover">
+                                            @elseif ($existingPhoto && $employeeId)
+                                                <img src="{{ route('employees.photo', $employeeId) }}" alt="Foto Pegawai" class="w-full h-full object-cover">
                                             @else
                                                 <svg class="w-8 h-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -455,23 +424,14 @@
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 
     {{-- ========================================================================= --}}
     {{-- MODAL IMPOR EXCEL / CSV --}}
     {{-- ========================================================================= --}}
     @if ($showImportModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-                     wire:click="$set('showImportModal', false)"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-200">
+        <x-dialog-modal maxWidth="lg" closeAction="$set('showImportModal', false)">
                     <form wire:submit.prevent="processImport">
                         <div class="bg-white px-6 pt-6 pb-4">
                             <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
@@ -551,23 +511,14 @@
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 
     {{-- ========================================================================= --}}
     {{-- MODAL HASIL & LAPORAN IMPOR --}}
     {{-- ========================================================================= --}}
     @if ($showResultModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-                     wire:click="closeResultModal"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-slate-200">
+        <x-dialog-modal maxWidth="2xl" closeAction="closeResultModal">
                     <div class="bg-white px-6 pt-6 pb-4">
                         <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
                             <div>
@@ -646,23 +597,14 @@
                             Tutup Laporan & Lihat Data
                         </button>
                     </div>
-                </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 
     {{-- ========================================================================= --}}
     {{-- MODAL KONFIRMASI HAPUS PEGAWAI --}}
     {{-- ========================================================================= --}}
     @if ($showDeleteModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-                     wire:click="$set('showDeleteModal', false)"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-slate-200">
+        <x-dialog-modal maxWidth="md" closeAction="$set('showDeleteModal', false)">
                     <div class="bg-white p-6">
                         <div class="flex items-start space-x-3.5">
                             <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
@@ -694,8 +636,6 @@
                             Ya, Hapus Pegawai
                         </button>
                     </div>
-                </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 </div>

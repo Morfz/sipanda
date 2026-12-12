@@ -13,11 +13,11 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
-    $this->superAdmin = User::where('username', 'superadmin')->first();
-    $this->adminSpion = User::where('username', 'operator')->first();
+    $this->admin      = User::where('username', 'admin')->first();
     $this->validator  = User::where('username', 'validator')->first();
-    $this->pimpinan   = User::where('username', 'kalapas')->first();
     $this->petugasP2u = User::where('username', 'p2u')->first();
+
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'pegawai', 'guard_name' => 'web']);
     $this->pegawai    = User::factory()->create();
     $this->pegawai->assignRole('pegawai');
 
@@ -38,7 +38,7 @@ beforeEach(function () {
         'imei' => '351234567890123',
         'qr_token' => 'SPION-TEST-001',
         'status' => PhoneStatus::APPROVED,
-        'approved_by' => $this->superAdmin->id,
+        'approved_by' => $this->admin->id,
         'approved_at' => now(),
     ]);
 
@@ -63,7 +63,7 @@ beforeEach(function () {
     ]);
 });
 
-test('halaman laporan M8 hanya dapat diakses oleh super_admin, admin_spion, validator, dan pimpinan', function () {
+test('halaman laporan M8 hanya dapat diakses oleh admin dan validator (Kasubsi Keamanan)', function () {
     // Tamu ditolak
     $this->get(route('reports'))
         ->assertRedirect(route('login'));
@@ -77,15 +77,13 @@ test('halaman laporan M8 hanya dapat diakses oleh super_admin, admin_spion, vali
         ->get(route('reports'))
         ->assertStatus(403);
 
-    // Super Admin, Admin SPION, Validator, Pimpinan diizinkan
-    $this->actingAs($this->superAdmin)->get(route('reports'))->assertStatus(200);
-    $this->actingAs($this->adminSpion)->get(route('reports'))->assertStatus(200);
+    // Admin dan Validator diizinkan
+    $this->actingAs($this->admin)->get(route('reports'))->assertStatus(200);
     $this->actingAs($this->validator)->get(route('reports'))->assertStatus(200);
-    $this->actingAs($this->pimpinan)->get(route('reports'))->assertStatus(200);
 });
 
 test('antarmuka laporan M8 menampilkan ringkasan metrik dan pratinjau tabel', function () {
-    $this->actingAs($this->pimpinan);
+    $this->actingAs($this->validator);
 
     Livewire::test(\App\Livewire\Reports\Index::class)
         ->assertSee('Konfigurasi Parameter Laporan')
@@ -126,7 +124,7 @@ test('data laporan memuat logo resmi kemenimipas dalam format base64 dan kop ber
 });
 
 test('ekspor Excel menghasilkan file spreadsheet terformat dengan benar', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     $response = $this->get(route('reports.export.excel', [
         'type' => 'daily',
@@ -153,4 +151,23 @@ test('perintah scheduler harian spion:generate-daily-report membuat berkas PDF d
 
     // Bersihkan file tes
     File::delete($expectedPath);
+});
+
+test('parameter URL laporan tidak valid tidak memicu galat 500 dan kembali ke filter aman', function () {
+    $this->actingAs($this->admin);
+
+    $this->get(route('reports', [
+        'reportType' => '../etc',
+        'dateFrom' => 'bukan-tanggal',
+        'dateTo' => '2026/01/01',
+    ]))->assertStatus(200);
+
+    $pdfResponse = $this->get(route('reports.export.pdf', [
+        'type' => '../bad',
+        'date_from' => 'not-a-date',
+        'date_to' => 'invalid',
+    ]));
+
+    $pdfResponse->assertStatus(200);
+    expect($pdfResponse->headers->get('content-disposition'))->toContain('laporan-sipanda-daily-');
 });

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\System;
 
+use App\Enums\UserRole;
 use App\Models\Setting;
 use App\Services\BackupService;
 use App\Services\SystemHealthService;
@@ -20,7 +21,6 @@ class Status extends Component
     public array $serverEnv = [];
     public array $backups = [];
     public ?array $tunnelInfo = null;
-    public bool $isCreatingBackup = false;
 
     /**
      * Inisialisasi komponen dan muat data diagnostik kesehatan sistem.
@@ -86,7 +86,7 @@ class Status extends Component
         $msg .= "🏛️ *" . Setting::institutionName() . "*\n\n";
         $msg .= "Berikut tautan resmi akses online SIPANDA (via Cloudflare Tunnel):\n\n";
         $msg .= "📍 *Layar Scan Barcode Pos P2U:*\n{$scan}\n\n";
-        $msg .= "📊 *Dashboard & Validasi Ka. KPLP / Admin:*\n{$pub}\n\n";
+        $msg .= "📊 *Dashboard & Validasi Kasubsi Keamanan / Admin:*\n{$pub}\n\n";
         $msg .= "📱 *QR Code Akses Cepat:*\n{$qrUrl}\n\n";
         $msg .= "🕒 Diterbitkan: " . now()->translatedFormat('d/m/Y H:i:s') . " " . Setting::timezoneAbbr() . "\n";
         $msg .= "_Akses aman tanpa kabel LAN / IP publik._";
@@ -102,13 +102,13 @@ class Status extends Component
     }
 
     /**
-     * Buat cadangan data secara manual (Role: super_admin).
+     * Buat cadangan data secara manual (Role: Admin).
      */
     public function triggerBackup(BackupService $backupService, SystemHealthService $healthService): void
     {
         Gate::authorize('manage-system');
-        if (! auth()->user()->hasRole('super_admin')) {
-            session()->flash('error', 'Hanya Super Admin yang berwenang memicu pencadangan data manual.');
+        if (! auth()->user()->hasAnyRole(UserRole::adminRoles())) {
+            session()->flash('error', 'Hanya Admin yang berwenang memicu pencadangan data manual.');
             return;
         }
 
@@ -125,45 +125,34 @@ class Status extends Component
     /**
      * Unduh berkas cadangan data ZIP yang dipilih.
      */
-    public function downloadBackup(string $filename, BackupService $backupService): BinaryFileResponse
+    public function downloadBackup(string $filename, BackupService $backupService): ?BinaryFileResponse
     {
         Gate::authorize('manage-system');
-        $backups = $backupService->getBackups();
-        $target = null;
-
-        foreach ($backups as $b) {
-            if ($b['filename'] === $filename) {
-                $target = $b['path'];
-                break;
-            }
-        }
+        $target = collect($backupService->getBackups())->firstWhere('filename', $filename)['path'] ?? null;
 
         if (! $target || ! File::exists($target)) {
             session()->flash('error', 'Berkas cadangan tidak ditemukan di server.');
-            return response()->download('');
+            return null;
         }
 
-        return response()->download($target, $filename, [
-            'Content-Type' => 'application/zip',
-        ]);
+        return response()->download($target, $filename, ['Content-Type' => 'application/zip']);
     }
 
     /**
      * Buat dan langsung unduh berkas arsip diagnosa mandiri yang aman/teranonimkan (M10).
      */
-    public function downloadDiagnostic(BackupService $backupService): BinaryFileResponse
+    public function downloadDiagnostic(BackupService $backupService): ?BinaryFileResponse
     {
         Gate::authorize('manage-system');
         try {
             $zipPath = $backupService->createDiagnosticZip();
-            $filename = basename($zipPath);
 
-            return response()->download($zipPath, $filename, [
+            return response()->download($zipPath, basename($zipPath), [
                 'Content-Type' => 'application/zip',
-            ])->deleteFileAfterSend(false);
+            ])->deleteFileAfterSend(true);
         } catch (Exception $e) {
             session()->flash('error', 'Gagal menghasilkan berkas diagnosa: ' . $e->getMessage());
-            return response()->download('');
+            return null;
         }
     }
 

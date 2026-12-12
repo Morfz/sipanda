@@ -25,7 +25,7 @@ test('[B1-01] app.js tidak lagi mengimpor atau memulai Alpine manual', function 
         ->and($appJsContent)->not->toContain('window.Alpine = Alpine')
         ->and($appJsContent)->not->toContain('Alpine.start()')
         ->and($appJsContent)->toContain("document.addEventListener('alpine:init'")
-        ->and($appJsContent)->toContain('spionDashboardCharts');
+        ->and($appJsContent)->toContain('sipandaDashboardCharts');
 });
 
 test('[B1-02] token valid + Enter memunculkan detail pegawai dan HP di layar scan', function () {
@@ -174,7 +174,7 @@ test('[B1-05] tabel 10 pemindaian terakhir hanya memuat scan nyata dan memfilter
         ->and($recentScans->pluck('id'))->not->toContain($systemLog->id);
 });
 
-test('[B1-06] pemindaian ditolak jika tanggal hari ini telah divalidasi dan dikunci oleh Ka.KPLP', function () {
+test('[B1-06] pemindaian ditolak jika tanggal hari ini telah divalidasi dan dikunci oleh Kasubsi Keamanan', function () {
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
 
@@ -209,7 +209,7 @@ test('[B1-06] pemindaian ditolak jika tanggal hari ini telah divalidasi dan diku
         ->test(\App\Livewire\Scan\Index::class)
         ->call('submitScan', rawToken: $token)
         ->assertSet('screenState', 'FAILED')
-        ->assertSee('Log pemindaian hari ini telah divalidasi dan dikunci oleh Ka.KPLP.')
+        ->assertSee('Log pemindaian hari ini telah divalidasi dan dikunci oleh Kasubsi Keamanan.')
         ->assertSee('bg-rose-600');
 });
 

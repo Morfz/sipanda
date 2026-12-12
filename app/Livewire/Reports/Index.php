@@ -2,27 +2,22 @@
 
 namespace App\Livewire\Reports;
 
+use App\Livewire\Concerns\HandlesWhatsappFlash;
 use App\Models\Employee;
 use App\Services\ReportService;
 use App\Services\WhatsappService;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination;
+    use HandlesWhatsappFlash;
 
     public string $reportType = 'daily';
     public string $dateFrom = '';
     public string $dateTo = '';
     public ?int $employeeId = null;
     public string $unit = '';
-
-    // Notifikasi & Link Berbagi WhatsApp
-    public ?string $waFlashMessage = null;
-    public ?string $waFlashType = null;
-    public ?string $waShareUrl = null;
 
     protected $queryString = [
         'reportType' => ['except' => 'daily'],
@@ -36,18 +31,13 @@ class Index extends Component
     {
         Gate::authorize('view-reports');
         $today = now()->format('Y-m-d');
-        if (empty($this->dateFrom)) {
-            $this->dateFrom = $today;
-        }
-        if (empty($this->dateTo)) {
-            $this->dateTo = $today;
-        }
+        $this->dateFrom = $this->dateFrom ?: $today;
+        $this->dateTo = $this->dateTo ?: $today;
     }
 
     public function updatedReportType(string $value): void
     {
         $today = now()->format('Y-m-d');
-
         if ($value === 'daily') {
             $this->dateFrom = $today;
             $this->dateTo = $today;
@@ -58,33 +48,8 @@ class Index extends Component
             $this->dateFrom = now()->startOfMonth()->format('Y-m-d');
             $this->dateTo = now()->endOfMonth()->format('Y-m-d');
         }
-
-        $this->resetPage();
     }
 
-    public function updatedDateFrom(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedDateTo(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedEmployeeId(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedUnit(): void
-    {
-        $this->resetPage();
-    }
-
-    /**
-     * Kirim rekapitulasi data laporan saat ini ke WhatsApp.
-     */
     public function sendWhatsAppRecap(ReportService $reportService, WhatsappService $whatsappService): void
     {
         Gate::authorize('view-reports');
@@ -97,30 +62,12 @@ class Index extends Component
             'unit' => $this->unit,
         ]);
 
-        $message = $whatsappService->formatRecapMessage($reportData);
-        $this->waShareUrl = $whatsappService->getShareUrl($message);
-
-        if (WhatsappService::isEnabled()) {
-            $result = $whatsappService->sendRecap($reportData);
-            if ($result['success'] ?? false) {
-                $this->waFlashMessage = 'Rekapitulasi berhasil dikirim otomatis ke grup WhatsApp!';
-                $this->waFlashType = 'success';
-            } else {
-                $err = $result['error'] ?? 'Layanan tidak merespons';
-                $this->waFlashMessage = "Gagal kirim otomatis ({$err}). Anda tetap dapat menggunakan tombol 'Buka WhatsApp Web' di bawah.";
-                $this->waFlashType = 'warning';
-            }
-        } else {
-            $this->waFlashMessage = 'Layanan bot WhatsApp belum aktif. Gunakan tombol "Buka WhatsApp Web" di bawah untuk membagikan rekapitulasi secara instan.';
-            $this->waFlashType = 'info';
-        }
-    }
-
-    public function dismissWaFlash(): void
-    {
-        $this->waFlashMessage = null;
-        $this->waFlashType = null;
-        $this->waShareUrl = null;
+        $this->sendWhatsappAndFlash(
+            $whatsappService->formatRecapMessage($reportData),
+            fn () => $whatsappService->sendRecap($reportData),
+            'Rekapitulasi berhasil dikirim otomatis ke grup WhatsApp!',
+            'Layanan bot WhatsApp belum aktif. Gunakan tombol "Buka WhatsApp Web" di bawah untuk membagikan rekapitulasi secara instan.'
+        );
     }
 
     public function render(ReportService $reportService)
@@ -131,15 +78,12 @@ class Index extends Component
             'date_to' => $this->dateTo,
             'employee_id' => $this->employeeId,
             'unit' => $this->unit,
-        ]);
-
-        $employees = Employee::orderBy('name', 'asc')->get(['id', 'name', 'nip', 'unit']);
-        $units = ['KPLP', 'Kamtib', 'Binadik', 'Giatja', 'Tata Usaha'];
+        ], 50);
 
         return view('livewire.reports.index', [
             'reportData' => $reportData,
-            'employees' => $employees,
-            'units' => $units,
+            'employees' => Employee::orderBy('full_name', 'asc')->get(['id', 'full_name', 'nip', 'unit']),
+            'units' => Employee::DEFAULT_UNITS,
         ])->layout('layouts.app', [
             'title' => 'Laporan Rekapitulasi Otomatis (M8)',
             'subtitle' => 'Pusat Ekspor Laporan Pengawasan Handphone Resmi Format PDF & Excel dengan Kop Surat Lapas',

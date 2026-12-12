@@ -25,59 +25,121 @@ class ReportService
         }
     }
 
+    public function normalizeFilters(array $filters): array
+    {
+        $allowedTypes = ['daily', 'weekly', 'monthly', 'employee', 'unit', 'anomaly'];
+        $rawType = (string) ($filters['type'] ?? 'daily');
+        $type = in_array($rawType, $allowedTypes, true) ? $rawType : 'daily';
+
+        $today = now()->format('Y-m-d');
+        $parseYmd = static function (mixed $val): ?string {
+            if (! is_string($val) || trim($val) === '') {
+                return null;
+            }
+            $trimmed = trim($val);
+            try {
+                $dt = Carbon::createFromFormat('Y-m-d', $trimmed);
+                return ($dt && $dt->format('Y-m-d') === $trimmed) ? $trimmed : null;
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+
+        $dateFrom = $parseYmd($filters['date_from'] ?? null);
+        $dateTo = $parseYmd($filters['date_to'] ?? null);
+
+        if ($dateFrom === null) {
+            if ($type === 'weekly') {
+                $dateFrom = now()->subDays(6)->format('Y-m-d');
+                $dateTo = $dateTo ?? $today;
+            } elseif ($type === 'monthly') {
+                $dateFrom = now()->startOfMonth()->format('Y-m-d');
+                $dateTo = $dateTo ?? now()->endOfMonth()->format('Y-m-d');
+            } else {
+                $dateFrom = $today;
+            }
+        }
+
+        if ($dateTo === null) {
+            $dateTo = $dateFrom;
+        } elseif ($dateTo < $dateFrom) {
+            $dateTo = $dateFrom;
+        }
+
+        $empId = isset($filters['employee_id']) && is_numeric($filters['employee_id']) && (int) $filters['employee_id'] > 0
+            ? (int) $filters['employee_id']
+            : null;
+        $unit = isset($filters['unit']) && is_string($filters['unit']) && trim($filters['unit']) !== ''
+            ? trim($filters['unit'])
+            : null;
+
+        return [
+            'type' => $type,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'employee_id' => $empId,
+            'unit' => $unit,
+        ];
+    }
+
     /**
      * Dapatkan data rekapitulasi laporan berdasarkan filter.
      */
-    public function getReportData(array $filters): array
+    public function getReportData(array $filters, int $limit = 0): array
     {
-        $type = $filters['type'] ?? 'daily';
-        $today = now()->format('Y-m-d');
-        $dateFrom = $filters['date_from'] ?? $today;
-        $dateTo = $filters['date_to'] ?? $dateFrom;
-        $employeeId = $filters['employee_id'] ?? null;
-        $unit = $filters['unit'] ?? null;
+        $normalized = $this->normalizeFilters($filters);
+        $type = $normalized['type'];
+        $dateFrom = $normalized['date_from'];
+        $dateTo = $normalized['date_to'];
+        $employeeId = $normalized['employee_id'];
+        $unit = $normalized['unit'];
 
-        // Sesuaikan tanggal otomatis berdasarkan jenis laporan jika tidak dispesifikasi khusus
-        if ($type === 'weekly' && empty($filters['date_from'])) {
-            $dateFrom = now()->subDays(6)->format('Y-m-d');
-            $dateTo = $today;
-        } elseif ($type === 'monthly' && empty($filters['date_from'])) {
-            $dateFrom = now()->startOfMonth()->format('Y-m-d');
-            $dateTo = now()->endOfMonth()->format('Y-m-d');
-        }
-
-        $query = PhoneLog::with(['phone.employee', 'scanner', 'employee'])
-            ->whereDate('scanned_at', '>=', $dateFrom)
-            ->whereDate('scanned_at', '<=', $dateTo);
+        $baseQuery = PhoneLog::query()
+            ->where('scanned_date', '>=', $dateFrom)
+            ->where('scanned_date', '<=', $dateTo);
 
         // Filter berdasarkan jenis laporan
         if ($type === 'anomaly') {
-            $query->where(function (Builder $q) {
+            $baseQuery->where(function (Builder $q) {
                 $q->where('inspection_result', 'FLAGGED')
                   ->orWhereNotNull('anomaly_type');
             });
         }
 
         if ($type === 'employee' && ! empty($employeeId)) {
-            $query->whereHas('phone', function (Builder $q) use ($employeeId) {
+            $baseQuery->whereHas('phone', function (Builder $q) use ($employeeId) {
                 $q->where('employee_id', $employeeId);
             });
         }
 
         if ($type === 'unit' && ! empty($unit)) {
-            $query->whereHas('phone.employee', function (Builder $q) use ($unit) {
+            $baseQuery->whereHas('phone.employee', function (Builder $q) use ($unit) {
                 $q->where('unit', $unit);
             });
         }
 
-        $logs = $query->orderBy('scanned_at', 'asc')->get();
+        // Hitung statistik melalui agregat SQL agar hemat memori
+        $agg = (clone $baseQuery)
+            ->selectRaw('COUNT(*) as total_scans')
+            ->selectRaw("SUM(CASE WHEN direction = 'IN' THEN 1 ELSE 0 END) as total_in")
+            ->selectRaw("SUM(CASE WHEN direction = 'OUT' THEN 1 ELSE 0 END) as total_out")
+            ->selectRaw("SUM(CASE WHEN inspection_result = 'FLAGGED' OR anomaly_type IS NOT NULL THEN 1 ELSE 0 END) as total_anomalies")
+            ->selectRaw('COUNT(DISTINCT phone_id) as unique_phones')
+            ->first();
 
-        // Hitung statistik
-        $totalScans = $logs->count();
-        $totalIn = $logs->where('direction.value', 'IN')->count();
-        $totalOut = $logs->where('direction.value', 'OUT')->count();
-        $totalAnomalies = $logs->filter(fn ($l) => $l->inspection_result?->value === 'FLAGGED' || ! empty($l->anomaly_type))->count();
-        $uniquePhones = $logs->pluck('phone_id')->unique()->filter()->count();
+        $totalScans = (int) ($agg->total_scans ?? 0);
+        $totalIn = (int) ($agg->total_in ?? 0);
+        $totalOut = (int) ($agg->total_out ?? 0);
+        $totalAnomalies = (int) ($agg->total_anomalies ?? 0);
+        $uniquePhones = (int) ($agg->unique_phones ?? 0);
+
+        $logsQuery = (clone $baseQuery)
+            ->with(['phone.employee', 'scanner', 'employee'])
+            ->orderBy('scanned_at', 'asc');
+        if ($limit > 0) {
+            $logsQuery->limit($limit);
+        }
+        $logs = $logsQuery->get();
 
         // Cari status validasi harian jika laporan harian
         $validationStatus = null;
@@ -111,6 +173,7 @@ class ReportService
             'date_to' => $dateTo,
             'period_label' => $periodLabel,
             'logs' => $logs,
+            'is_truncated' => ($limit > 0 && $totalScans > $limit),
             'stats' => [
                 'total_scans' => $totalScans,
                 'total_in' => $totalIn,
@@ -150,7 +213,7 @@ class ReportService
      */
     public function generatePdf(array $filters): DomPdfInstance
     {
-        $data = $this->getReportData($filters);
+        $data = $this->getReportData($filters, 2000);
 
         return Pdf::loadView('pdf.report', $data)
             ->setPaper('a4', 'landscape')

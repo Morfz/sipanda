@@ -13,7 +13,7 @@ enum PhoneStatus: string
     {
         return match ($this) {
             self::PENDING => 'Menunggu Persetujuan',
-            self::APPROVED => 'Disetujui',
+            self::APPROVED => 'Aktif',
             self::REJECTED => 'Ditolak',
             self::REVOKED => 'Izin Dicabut',
         };

@@ -220,8 +220,9 @@
                             </td>
 
                             <!-- Petugas -->
-                            <td class="py-3 px-3 hidden lg:table-cell whitespace-nowrap text-slate-600 truncate max-w-[130px]" title="{{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Sistem Otomatis' }}">
-                                {{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Sistem Otomatis' }}
+                            @php($scannerLabel = $log->scanner?->display_name ?? 'Sistem Otomatis')
+                            <td class="py-3 px-3 hidden lg:table-cell whitespace-nowrap text-slate-600 truncate max-w-[130px]" title="{{ $scannerLabel }}">
+                                {{ $scannerLabel }}
                             </td>
 
                             <!-- Aksi Rincian -->
@@ -280,8 +281,7 @@
 
     <!-- Modal Detail Log -->
     @if($showDetailModal && $selectedLog)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-            <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all my-8">
+        <x-dialog-modal maxWidth="xl" closeAction="closeDetailModal">
                 
                 <!-- Modal Header -->
                 <div class="flex items-center justify-between px-6 py-4 bg-slate-50 border-b border-slate-100">
@@ -356,7 +356,7 @@
                         </div>
                         <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
                             <span class="text-slate-400 block mb-0.5">Petugas Pemeriksa:</span>
-                            <span class="font-semibold text-slate-800">{{ $selectedLog->scanner ? ($selectedLog->scanner->trashed() ? $selectedLog->scanner->name . ' (diarsipkan)' : $selectedLog->scanner->name) : 'Sistem Otomatis' }}</span>
+                            <span class="font-semibold text-slate-800">{{ $selectedLog->scanner?->display_name ?? 'Sistem Otomatis' }}</span>
                         </div>
                         <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
                             <span class="text-slate-400 block mb-0.5">Pos Penjagaan:</span>
@@ -434,8 +434,7 @@
                         Tutup
                     </button>
                 </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 
     {{-- Modals Tindak Lanjut & Buka Kembali Anomali --}}

@@ -8,6 +8,7 @@ use App\Models\Phone;
 use App\Models\PhoneLog;
 use App\Models\Violation;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class DetectStillInsideCommand extends Command
 {
@@ -45,19 +46,23 @@ class DetectStillInsideCommand extends Command
         }
 
         $count = 0;
+        $todayDate = now()->toDateString();
+        $alreadyLoggedIds = PhoneLog::where('anomaly_type', AnomalyType::STILL_INSIDE->value)
+            ->where('scanned_date', $todayDate)
+            ->whereNotNull('phone_id')
+            ->pluck('phone_id')
+            ->flip();
 
         foreach ($phonesInside as $phone) {
+            if ($alreadyLoggedIds->has($phone->id)) {
+                continue;
+            }
+
             $employee = $phone->employee;
             $employeeName = $employee ? $employee->full_name : 'Pegawai #' . $phone->employee_id;
             $nip = $employee ? $employee->nip : '-';
 
-            // Cek apakah sudah pernah dicatat anomali STILL_INSIDE hari ini untuk phone ini
-            $alreadyLoggedToday = PhoneLog::where('phone_id', $phone->id)
-                ->where('anomaly_type', AnomalyType::STILL_INSIDE->value)
-                ->whereDate('scanned_at', now()->toDateString())
-                ->exists();
-
-            if (!$alreadyLoggedToday) {
+            DB::transaction(function () use ($phone, $employeeName, $nip) {
                 $log = PhoneLog::create([
                     'phone_id' => $phone->id,
                     'employee_id' => $phone->employee_id,
@@ -79,12 +84,12 @@ class DetectStillInsideCommand extends Command
                     'description' => "Perangkat {$phone->device_name} milik {$employeeName} ({$nip}) tidak tercatat keluar dan tertinggal di dalam area Lapas sampai akhir hari operasional.",
                     'status' => 'open',
                 ]);
+            });
 
-                $count++;
-            }
+            $count++;
         }
 
-        $this->warn("Ditemukan {$count} handphone tertinggal di dalam. Anomali STILL_INSIDE telah dicatat untuk ditinjau oleh Ka.KPLP.");
+        $this->warn("Ditemukan {$count} handphone tertinggal di dalam. Anomali STILL_INSIDE telah dicatat untuk ditinjau oleh Kasubsi Keamanan.");
 
         return Command::SUCCESS;
     }

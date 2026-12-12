@@ -1,33 +1,11 @@
+@php
+    $previewLogoUrl = $new_logo ? $new_logo->temporaryUrl() : ($current_logo_url ?: asset('images/logo-kemenimipas.png'));
+@endphp
 <div class="space-y-6">
 
     <!-- Notifikasi Flash -->
-    @if (session()->has('success'))
-        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 shadow-sm flex items-start space-x-3">
-            <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-            </div>
-            <div class="flex-1 min-w-0">
-                <h4 class="text-sm font-bold text-emerald-900">Pengaturan Diperbarui</h4>
-                <p class="text-xs text-emerald-700 mt-0.5">{{ session('success') }}</p>
-            </div>
-        </div>
-    @endif
-
-    @if (session()->has('error'))
-        <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 shadow-sm flex items-start space-x-3">
-            <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </div>
-            <div class="flex-1 min-w-0">
-                <h4 class="text-sm font-bold text-rose-900">Perhatian</h4>
-                <p class="text-xs text-rose-700 mt-0.5">{{ session('error') }}</p>
-            </div>
-        </div>
-    @endif
+    <x-flash-alert :message="session('success')" type="success" />
+    <x-flash-alert :message="session('error')" type="error" />
 
     <!-- KARTU PRATINJAU LANGSUNG KOP SURAT (LIVE PREVIEW) -->
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
@@ -52,13 +30,7 @@
                     <table class="w-full">
                         <tr>
                             <td class="w-20 align-middle text-left pe-3">
-                                @if ($new_logo)
-                                    <img src="{{ $new_logo->temporaryUrl() }}" alt="Pratinjau Logo" class="w-16 h-16 object-contain">
-                                @elseif ($current_logo_url)
-                                    <img src="{{ $current_logo_url }}" alt="Logo Instansi" class="w-16 h-16 object-contain">
-                                @else
-                                    <img src="{{ asset('images/logo-kemenimipas.png') }}" alt="Logo Instansi" class="w-16 h-16 object-contain">
-                                @endif
+                                <img src="{{ $previewLogoUrl }}" alt="Logo Instansi" class="w-16 h-16 object-contain">
                             </td>
                             <td class="align-middle text-center">
                                 <h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">
@@ -94,9 +66,9 @@
                 <div class="grid grid-cols-2 gap-8 text-center text-xs mt-6 pt-3 border-t border-dashed border-slate-200">
                     <div>
                         <p class="text-slate-600">Mengetahui / Memeriksa,</p>
-                        <p class="font-bold text-slate-800 mt-0.5">{{ !empty($kakplp_title) ? $kakplp_title : 'Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)' }}</p>
+                        <p class="font-bold text-slate-800 mt-0.5">{{ !empty($kakplp_title) ? $kakplp_title : 'Kasubsi Keamanan' }}</p>
                         <div class="h-12 flex items-center justify-center text-[10px] text-slate-300 italic">(Tanda Tangan)</div>
-                        <p class="font-bold text-slate-900 underline">{{ !empty($kakplp_name) ? $kakplp_name : 'Nama Pejabat Ka.KPLP' }}</p>
+                        <p class="font-bold text-slate-900 underline">{{ !empty($kakplp_name) ? $kakplp_name : 'Nama Pejabat Kasubsi Keamanan' }}</p>
                         <p class="text-[11px] text-slate-600 font-mono">NIP. {{ !empty($kakplp_nip) ? $kakplp_nip : '19xxxxxxxxxxxxxxx' }}</p>
                     </div>
                     <div>
@@ -276,13 +248,7 @@
             <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6">
                 <!-- Pratinjau Logo Saat Ini -->
                 <div class="w-24 h-24 rounded-2xl border border-slate-200 bg-slate-50 p-2 flex items-center justify-center shrink-0 shadow-xs">
-                    @if ($new_logo)
-                        <img src="{{ $new_logo->temporaryUrl() }}" alt="Logo Baru" class="max-w-full max-h-full object-contain">
-                    @elseif ($current_logo_url)
-                        <img src="{{ $current_logo_url }}" alt="Logo Instansi" class="max-w-full max-h-full object-contain">
-                    @else
-                        <img src="{{ asset('images/logo-kemenimipas.png') }}" alt="Logo Instansi" class="max-w-full max-h-full object-contain">
-                    @endif
+                    <img src="{{ $previewLogoUrl }}" alt="Logo Instansi" class="max-w-full max-h-full object-contain">
                 </div>
 
                 <!-- Input Unggah & Tombol Reset -->
@@ -331,7 +297,7 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Pemeriksa: Ka.KPLP / Ka.KPR -->
+                <!-- Pemeriksa: Kasubsi Keamanan -->
                 <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
                     <h4 class="text-xs font-bold text-indigo-900 uppercase tracking-wider flex items-center space-x-1.5">
                         <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
@@ -342,10 +308,10 @@
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Sebutan Jabatan <span class="text-rose-500">*</span></label>
                         <input type="text" 
                                wire:model.live.debounce.300ms="kakplp_title" 
-                               placeholder="Contoh: Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)"
+                               placeholder="Contoh: Kasubsi Keamanan"
                                class="w-full text-xs rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm font-semibold">
                         @error('kakplp_title') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
-                        <p class="text-[10px] text-slate-400 mt-0.5">Dapat diganti misal menjadi "Kepala Kesatuan Pengamanan Rutan (Ka.KPR)".</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Dapat disesuaikan dengan nama jabatan pemeriksa pada satuan kerja Anda.</p>
                     </div>
 
                     <div>
@@ -643,7 +609,8 @@
                                                 <p class="text-[10px] font-mono text-slate-500">{{ $grp['id'] }} • {{ $grp['participants_count'] }} anggota</p>
                                             </div>
                                             <button type="button"
-                                                    wire:click="selectWhatsappGroup('{{ $grp['id'] }}')"
+                                                    data-group-id="{{ $grp['id'] }}"
+                                                    @click="$wire.selectWhatsappGroup($el.dataset.groupId)"
                                                     class="px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:text-white bg-indigo-50 hover:bg-indigo-600 rounded-md border border-indigo-200 transition">
                                                 Gunakan Grup Ini
                                             </button>
@@ -702,158 +669,139 @@
                         <span class="w-2 h-4 rounded-full bg-amber-500 inline-block"></span>
                         <span>Jadwal Pengiriman Otomatis (Task Scheduler)</span>
                     </h4>
-                    <p class="text-xs text-slate-500 mt-0.5">Atur jam pengiriman pesan pengingat validasi untuk Ka.KPLP dan jam pengiriman berkas laporan harian PDF ke grup WhatsApp.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Atur jam pengiriman pesan pengingat validasi untuk Kasubsi Keamanan dan jam pengiriman berkas laporan harian PDF ke grup WhatsApp.</p>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                    <!-- Kartu 1: Pengingat Validasi Ka.KPLP -->
-                    <div class="bg-amber-50/50 rounded-xl p-5 border border-amber-200/80 space-y-4">
-                        <div class="flex items-center justify-between pb-3 border-b border-amber-100">
-                            <div>
-                                <h5 class="text-xs font-bold text-amber-950 uppercase tracking-wider flex items-center space-x-1.5">
-                                    <span>🔔 Pengingat Validasi Ka.KPLP</span>
-                                </h5>
-                                <p class="text-[11px] text-amber-800 mt-0.5">Mengingatkan Ka.KPLP jika ada rekapitulasi harian yang belum disahkan.</p>
-                            </div>
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" wire:model.live="whatsapp_reminder_enabled" class="sr-only peer">
-                                <div class="w-10 h-5.5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 transition-colors"></div>
-                                <div class="absolute left-0.5 top-0.5 bg-white w-4.5 h-4.5 rounded-full shadow transition-all peer-checked:translate-x-4.5"></div>
-                            </label>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <!-- Pilihan Jam Pengiriman Reminder -->
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                    Jam Pengiriman Pengingat <span class="text-rose-500">*</span>
-                                </label>
-                                <div class="flex items-center space-x-2">
-                                    <input type="time" 
-                                           wire:model="whatsapp_reminder_time"
-                                           class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 focus:border-amber-500 focus:ring-amber-500 shadow-sm bg-white">
-                                    <span class="text-xs font-bold text-slate-500">{{ \App\Models\Setting::timezoneAbbr() }}</span>
+                    @php
+                        $tzAbbr = \App\Models\Setting::timezoneAbbr();
+                        $waSchedules = [
+                            [
+                                'box' => 'bg-amber-50/50 border-amber-200/80',
+                                'headerBorder' => 'border-amber-100',
+                                'titleClass' => 'text-amber-950',
+                                'subClass' => 'text-amber-800',
+                                'toggleBg' => 'peer-checked:bg-amber-500',
+                                'inputRing' => 'focus:border-amber-500 focus:ring-amber-500',
+                                'btnBg' => 'bg-amber-600 hover:bg-amber-700',
+                                'noteClass' => 'text-amber-900',
+                                'title' => '🔔 Pengingat Validasi Kasubsi Keamanan',
+                                'desc' => 'Mengingatkan Kasubsi Keamanan jika ada rekapitulasi harian yang belum disahkan.',
+                                'enabledModel' => 'whatsapp_reminder_enabled',
+                                'timeLabel' => 'Jam Pengiriman Pengingat',
+                                'timeModel' => 'whatsapp_reminder_time',
+                                'timeHint' => 'Standar pergantian regu: <strong>17:00</strong> ' . e($tzAbbr) . '.',
+                                'targetModel' => 'whatsapp_reminder_target',
+                                'targetHint' => 'Bisa diisi nomor pribadi Kasubsi Keamanan (mis. 62812xxx).',
+                                'testLabel' => 'Uji coba format pesan pengingat ke validator:',
+                                'testAction' => 'sendValidatorReminderTest',
+                                'testBtnText' => 'Kirim Uji Pengingat',
+                                'testBtnLoading' => 'Mengirim...',
+                                'testResult' => $waReminderTestResult,
+                                'okTitle' => '✅ Pesan pengingat berhasil dikirim!',
+                                'okDesc' => 'Pesan pengingat simulasi validasi telah diteruskan ke WhatsApp.',
+                                'failTitle' => '❌ Gagal kirim pengingat',
+                            ],
+                            [
+                                'box' => 'bg-indigo-50/50 border-indigo-200/80',
+                                'headerBorder' => 'border-indigo-100',
+                                'titleClass' => 'text-indigo-950',
+                                'subClass' => 'text-indigo-800',
+                                'toggleBg' => 'peer-checked:bg-indigo-600',
+                                'inputRing' => 'focus:border-indigo-500 focus:ring-indigo-500',
+                                'btnBg' => 'bg-indigo-600 hover:bg-indigo-700',
+                                'noteClass' => 'text-indigo-900',
+                                'title' => '📄 Pengiriman Laporan Harian (PDF)',
+                                'desc' => 'Kirim berkas PDF resmi rekapitulasi harian secara otomatis ke grup.',
+                                'enabledModel' => 'whatsapp_report_enabled',
+                                'timeLabel' => 'Jam Pengiriman Laporan',
+                                'timeModel' => 'whatsapp_report_time',
+                                'timeHint' => 'Standar tutup buku harian: <strong>23:55</strong> ' . e($tzAbbr) . '.',
+                                'targetModel' => 'whatsapp_report_target',
+                                'targetHint' => 'Bisa diisi ID grup pimpinan/laporan khusus.',
+                                'testLabel' => 'Uji coba pengiriman laporan harian hari ini beserta PDF:',
+                                'testAction' => 'sendDailyReportTest',
+                                'testBtnText' => 'Kirim Uji Laporan (PDF)',
+                                'testBtnLoading' => 'Membuat PDF & Mengirim...',
+                                'testResult' => $waReportTestResult,
+                                'okTitle' => '✅ Berkas PDF laporan & pesan rekap berhasil dikirim!',
+                                'okDesc' => 'Dokumen PDF resmi laporan pengawasan hari ini telah terkirim ke WhatsApp.',
+                                'failTitle' => '❌ Gagal kirim laporan',
+                            ],
+                        ];
+                    @endphp
+                    @foreach ($waSchedules as $sched)
+                        <div class="{{ $sched['box'] }} rounded-xl p-5 border space-y-4">
+                            <div class="flex items-center justify-between pb-3 border-b {{ $sched['headerBorder'] }}">
+                                <div>
+                                    <h5 class="text-xs font-bold {{ $sched['titleClass'] }} uppercase tracking-wider flex items-center space-x-1.5">
+                                        <span>{{ $sched['title'] }}</span>
+                                    </h5>
+                                    <p class="text-[11px] {{ $sched['subClass'] }} mt-0.5">{{ $sched['desc'] }}</p>
                                 </div>
-                                @error('whatsapp_reminder_time') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
-                                <p class="text-[10px] text-slate-500 mt-1">Standar pergantian regu: <strong>17:00</strong> {{ \App\Models\Setting::timezoneAbbr() }}.</p>
-                            </div>
-
-                            <!-- Nomor / Grup Override Pengingat -->
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                    Nomor/ID Tujuan Khusus
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" wire:model.live="{{ $sched['enabledModel'] }}" class="sr-only peer">
+                                    <div class="w-10 h-5.5 bg-slate-300 peer-focus:outline-none rounded-full peer {{ $sched['toggleBg'] }} transition-colors"></div>
+                                    <div class="absolute left-0.5 top-0.5 bg-white w-4.5 h-4.5 rounded-full shadow transition-all peer-checked:translate-x-4.5"></div>
                                 </label>
-                                <input type="text" 
-                                       wire:model="whatsapp_reminder_target"
-                                       placeholder="Kosong = Kirim ke grup utama"
-                                       class="w-full text-xs font-mono rounded-xl border-slate-300 focus:border-amber-500 focus:ring-amber-500 shadow-sm bg-white">
-                                @error('whatsapp_reminder_target') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
-                                <p class="text-[10px] text-slate-500 mt-1">Bisa diisi nomor pribadi Ka.KPLP (mis. 62812xxx).</p>
                             </div>
-                        </div>
 
-                        <!-- Tombol Uji Pengingat -->
-                        <div class="pt-2 border-t border-amber-100 flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-[11px] text-amber-900 font-medium">Uji coba format pesan pengingat ke validator:</span>
-                            <button type="button"
-                                    wire:click="sendValidatorReminderTest"
-                                    wire:loading.attr="disabled"
-                                    class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg text-white bg-amber-600 hover:bg-amber-700 shadow-xs transition">
-                                <svg wire:loading wire:target="sendValidatorReminderTest" class="animate-spin w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                </svg>
-                                <span wire:loading.remove wire:target="sendValidatorReminderTest">Kirim Uji Pengingat</span>
-                                <span wire:loading wire:target="sendValidatorReminderTest">Mengirim...</span>
-                            </button>
-                        </div>
-
-                        @if($waReminderTestResult !== null)
-                            <div class="rounded-lg p-2.5 text-xs border {{ ($waReminderTestResult['success'] ?? false) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800' }}">
-                                @if($waReminderTestResult['success'] ?? false)
-                                    <p class="font-bold">✅ Pesan pengingat berhasil dikirim!</p>
-                                    <p class="text-[10px] mt-0.5">Pesan pengingat simulasi validasi telah diteruskan ke WhatsApp.</p>
-                                @else
-                                    <p class="font-bold">❌ Gagal kirim pengingat</p>
-                                    <p class="font-mono text-[10px]">{{ $waReminderTestResult['error'] ?? 'Galat tidak diketahui' }}</p>
-                                @endif
-                            </div>
-                        @endif
-                    </div>
-
-                    <!-- Kartu 2: Pengiriman Laporan Harian Otomatis Beserta PDF -->
-                    <div class="bg-indigo-50/50 rounded-xl p-5 border border-indigo-200/80 space-y-4">
-                        <div class="flex items-center justify-between pb-3 border-b border-indigo-100">
-                            <div>
-                                <h5 class="text-xs font-bold text-indigo-950 uppercase tracking-wider flex items-center space-x-1.5">
-                                    <span>📄 Pengiriman Laporan Harian (PDF)</span>
-                                </h5>
-                                <p class="text-[11px] text-indigo-800 mt-0.5">Kirim berkas PDF resmi rekapitulasi harian secara otomatis ke grup.</p>
-                            </div>
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" wire:model.live="whatsapp_report_enabled" class="sr-only peer">
-                                <div class="w-10 h-5.5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-600 transition-colors"></div>
-                                <div class="absolute left-0.5 top-0.5 bg-white w-4.5 h-4.5 rounded-full shadow transition-all peer-checked:translate-x-4.5"></div>
-                            </label>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <!-- Pilihan Jam Pengiriman Laporan -->
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                    Jam Pengiriman Laporan <span class="text-rose-500">*</span>
-                                </label>
-                                <div class="flex items-center space-x-2">
-                                    <input type="time" 
-                                           wire:model="whatsapp_report_time"
-                                           class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm bg-white">
-                                    <span class="text-xs font-bold text-slate-500">{{ \App\Models\Setting::timezoneAbbr() }}</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                                        {{ $sched['timeLabel'] }} <span class="text-rose-500">*</span>
+                                    </label>
+                                    <div class="flex items-center space-x-2">
+                                        <input type="time"
+                                               wire:model="{{ $sched['timeModel'] }}"
+                                               class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 {{ $sched['inputRing'] }} shadow-sm bg-white">
+                                        <span class="text-xs font-bold text-slate-500">{{ $tzAbbr }}</span>
+                                    </div>
+                                    @error($sched['timeModel']) <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                                    <p class="text-[10px] text-slate-500 mt-1">{!! $sched['timeHint'] !!}</p>
                                 </div>
-                                @error('whatsapp_report_time') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
-                                <p class="text-[10px] text-slate-500 mt-1">Standar tutup buku harian: <strong>23:55</strong> {{ \App\Models\Setting::timezoneAbbr() }}.</p>
+
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                                        Nomor/ID Tujuan Khusus
+                                    </label>
+                                    <input type="text"
+                                           wire:model="{{ $sched['targetModel'] }}"
+                                           placeholder="Kosong = Kirim ke grup utama"
+                                           class="w-full text-xs font-mono rounded-xl border-slate-300 {{ $sched['inputRing'] }} shadow-sm bg-white">
+                                    @error($sched['targetModel']) <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                                    <p class="text-[10px] text-slate-500 mt-1">{{ $sched['targetHint'] }}</p>
+                                </div>
                             </div>
 
-                            <!-- Nomor / Grup Override Laporan -->
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                    Nomor/ID Tujuan Khusus
-                                </label>
-                                <input type="text" 
-                                       wire:model="whatsapp_report_target"
-                                       placeholder="Kosong = Kirim ke grup utama"
-                                       class="w-full text-xs font-mono rounded-xl border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm bg-white">
-                                @error('whatsapp_report_target') <span class="text-[10px] text-rose-600 mt-1 block">{{ $message }}</span> @enderror
-                                <p class="text-[10px] text-slate-500 mt-1">Bisa diisi ID grup pimpinan/laporan khusus.</p>
+                            <div class="pt-2 border-t {{ $sched['headerBorder'] }} flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-[11px] {{ $sched['noteClass'] }} font-medium">{{ $sched['testLabel'] }}</span>
+                                <button type="button"
+                                        wire:click="{{ $sched['testAction'] }}"
+                                        wire:loading.attr="disabled"
+                                        class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg text-white {{ $sched['btnBg'] }} shadow-xs transition">
+                                    <svg wire:loading wire:target="{{ $sched['testAction'] }}" class="animate-spin w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                    </svg>
+                                    <span wire:loading.remove wire:target="{{ $sched['testAction'] }}">{{ $sched['testBtnText'] }}</span>
+                                    <span wire:loading wire:target="{{ $sched['testAction'] }}">{{ $sched['testBtnLoading'] }}</span>
+                                </button>
                             </div>
+
+                            @if($sched['testResult'] !== null)
+                                <div class="rounded-lg p-2.5 text-xs border {{ ($sched['testResult']['success'] ?? false) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800' }}">
+                                    @if($sched['testResult']['success'] ?? false)
+                                        <p class="font-bold">{{ $sched['okTitle'] }}</p>
+                                        <p class="text-[10px] mt-0.5">{{ $sched['okDesc'] }}</p>
+                                    @else
+                                        <p class="font-bold">{{ $sched['failTitle'] }}</p>
+                                        <p class="font-mono text-[10px]">{{ $sched['testResult']['error'] ?? 'Galat tidak diketahui' }}</p>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
-
-                        <!-- Tombol Uji Laporan Harian -->
-                        <div class="pt-2 border-t border-indigo-100 flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-[11px] text-indigo-900 font-medium">Uji coba pengiriman laporan harian hari ini beserta PDF:</span>
-                            <button type="button"
-                                    wire:click="sendDailyReportTest"
-                                    wire:loading.attr="disabled"
-                                    class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition">
-                                <svg wire:loading wire:target="sendDailyReportTest" class="animate-spin w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                </svg>
-                                <span wire:loading.remove wire:target="sendDailyReportTest">Kirim Uji Laporan (PDF)</span>
-                                <span wire:loading wire:target="sendDailyReportTest">Membuat PDF & Mengirim...</span>
-                            </button>
-                        </div>
-
-                        @if($waReportTestResult !== null)
-                            <div class="rounded-lg p-2.5 text-xs border {{ ($waReportTestResult['success'] ?? false) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800' }}">
-                                @if($waReportTestResult['success'] ?? false)
-                                    <p class="font-bold">✅ Berkas PDF laporan & pesan rekap berhasil dikirim!</p>
-                                    <p class="text-[10px] mt-0.5">Dokumen PDF resmi laporan pengawasan hari ini telah terkirim ke WhatsApp.</p>
-                                @else
-                                    <p class="font-bold">❌ Gagal kirim laporan</p>
-                                    <p class="font-mono text-[10px]">{{ $waReportTestResult['error'] ?? 'Galat tidak diketahui' }}</p>
-                                @endif
-                            </div>
-                        @endif
-                    </div>
+                    @endforeach
 
                 </div>
             </div>
@@ -874,7 +822,7 @@
 
     </form>
 
-    <!-- Bagian 8: Pembersihan Data Demo / Reset Bersih (Super Admin) -->
+    <!-- Bagian 8: Pembersihan Data Demo / Reset Bersih (Admin) -->
     <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-6 shadow-sm space-y-4">
         <div class="flex items-start justify-between flex-wrap gap-4">
             <div>
@@ -886,7 +834,7 @@
                     Fitur ini digunakan saat sistem siap digunakan secara resmi (go-live). Seluruh data simulasi pengujian (pegawai dummy, handphone dummy, riwayat scan, anomali, dan berita acara) akan dihapus secara permanen sehingga website bersih 100% tanpa isi data percobaan.
                 </p>
                 <div class="mt-2 text-[11px] text-rose-600 font-medium">
-                    ⚠️ <strong>Akun Super Admin</strong>, hak akses peran, dan seluruh <strong>Pengaturan Instansi</strong> yang telah Anda simpan akan tetap dipertahankan.
+                    ⚠️ <strong>Akun Admin</strong>, hak akses peran, dan seluruh <strong>Pengaturan Instansi</strong> yang telah Anda simpan akan tetap dipertahankan.
                 </div>
             </div>
 
@@ -940,13 +888,13 @@
                     @endif
 
                     <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed">
-                        <strong>Perhatian:</strong> Seluruh tabel pegawai, ponsel, log scan, dan validasi harian akan dikosongkan. Akun Super Admin Anda tetap aman.
+                        <strong>Perhatian:</strong> Seluruh tabel pegawai, ponsel, log scan, dan validasi harian akan dikosongkan. Akun Admin Anda tetap aman.
                     </div>
 
                     <div class="flex items-center space-x-2 pt-1">
                         <input type="checkbox" id="wipeUsersInClean" wire:model="wipeUsersInClean" class="rounded text-rose-600 focus:ring-rose-500">
                         <label for="wipeUsersInClean" class="text-xs text-slate-700 font-medium cursor-pointer">
-                            Hapus juga akun pengguna demo tambahan (hanya pertahankan akun Super Admin)
+                            Hapus juga akun pengguna demo tambahan (hanya pertahankan akun Admin)
                         </label>
                     </div>
 

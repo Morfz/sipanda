@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Skrip Kompilasi Pemasang Offline Windows SIPANDA
-    Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin
+    Lapas Kelas II Banjarmasin
 .DESCRIPTION
     Menyiapkan bundel aplikasi lengkap, Apache 2.4 (VS16 Win64), runtime PHP 8.3 ZTS,
     berkas konfigurasi produksi, dan mengompilasinya menjadi satu berkas instalasi offline (.exe).
@@ -23,7 +23,7 @@ $vendorDir = "$scriptDir\vendor"
 
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "            MEMULAI PROSES BUILD PEMASANG WINDOWS OFFLINE SIPANDA               " -ForegroundColor Yellow
-Write-Host "         Lembaga Pemasyarakatan Narkotika Kelas IIA Banjarmasin                    " -ForegroundColor Cyan
+Write-Host "         Lapas Kelas II Banjarmasin                    " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "Versi Target : v$Version"
 Write-Host "Project Root : $projectRoot"
@@ -52,11 +52,23 @@ New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 
 # 3. Salin Berkas Aplikasi Inti (Kecualikan .git, cache, node_modules)
 Write-Host "[3/6] Menyalin berkas aplikasi Laravel 13..." -ForegroundColor Cyan
-$excludeItems = @('.git', 'node_modules', 'tests', 'temp_laravel', 'deploy', '.phpunit.cache')
+$excludeItems = @('.git', '.env', 'node_modules', 'tests', 'temp_laravel', 'deploy', '.phpunit.cache')
 $sourceItems = Get-ChildItem -Path $projectRoot -Force | Where-Object { $excludeItems -notcontains $_.Name }
 
 foreach ($item in $sourceItems) {
     Copy-Item -Path $item.FullName -Destination $bundleDir -Recurse -Force
+}
+
+# 3a. Bersihkan data runtime / sesi dev & rahasia lokal agar bundel installer bersih
+Remove-Item -Path "$bundleDir\.env" -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "$bundleDir\services\whatsapp\.env" -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "$bundleDir\services\whatsapp\auth_state" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "$bundleDir\services\whatsapp\wa-service.log" -Force -ErrorAction SilentlyContinue
+Get-ChildItem -Path "$bundleDir\database" -Filter "*.sqlite*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+foreach ($cleanDir in @('storage\logs', 'storage\app\backups', 'storage\framework\sessions', 'storage\framework\cache\data', 'storage\framework\views')) {
+    Get-ChildItem -Path "$bundleDir\$cleanDir" -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ne '.gitignore' } |
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # 3b. Pastikan build produksi memakai composer install --no-dev --optimize-autoloader
@@ -75,17 +87,28 @@ $installedJsonPath = "$bundleDir\vendor\composer\installed.json"
 if (!(Test-Path $installedJsonPath)) {
     throw "Berkas verifikasi '$installedJsonPath' tidak ditemukan setelah composer install."
 }
-$installedJsonContent = Get-Content $installedJsonPath -Raw
+$phpCli = if (Get-Command php -ErrorAction SilentlyContinue) { (Get-Command php).Source } else { "php" }
+$checkInstalledFile = "$bundleDir\check_installed.php"
+[System.IO.File]::WriteAllLines($checkInstalledFile, @(
+    '<?php',
+    '$d = json_decode(file_get_contents($argv[1]), true);',
+    'foreach (($d["packages"] ?? []) as $p) { echo ($p["name"] ?? "") . "\n"; }'
+))
+$installedPackageNames = & $phpCli $checkInstalledFile "$installedJsonPath"
+$checkExit = $LASTEXITCODE
+Remove-Item $checkInstalledFile -Force -ErrorAction SilentlyContinue
+if ($checkExit -ne 0) {
+    throw "Gagal membaca berkas verifikasi '$installedJsonPath'."
+}
 $devPackagesToCheck = @('phpunit/phpunit', 'pestphp/pest', 'mockery/mockery', 'fakerphp/faker')
 foreach ($devPkg in $devPackagesToCheck) {
-    if ($installedJsonContent -match [regex]::Escape($devPkg)) {
-        throw "Verifikasi bundel produksi gagal: paket pengujian dev '$devPkg' masih terdaftar di '$installedJsonPath'."
+    if ($installedPackageNames -contains $devPkg) {
+        throw "Verifikasi bundel produksi gagal: paket pengujian dev '$devPkg' masih terpasang di '$installedJsonPath'."
     }
 }
 Write-Host "[OK] Terverifikasi: installed.json bersih dari seluruh paket dev/pengujian." -ForegroundColor Green
 
 # Verifikasi 2: php artisan --version dan /up berhasil di folder bundel
-$phpCli = if (Get-Command php -ErrorAction SilentlyContinue) { (Get-Command php).Source } else { "php" }
 $artisanVersion = & $phpCli "$bundleDir\artisan" --version
 if ($LASTEXITCODE -ne 0 -or !($artisanVersion -match "Laravel Framework")) {
     throw "Verifikasi bundel produksi gagal: 'php artisan --version' gagal dieksekusi di '$bundleDir'. Output: $artisanVersion"
@@ -186,25 +209,26 @@ if (!(Test-Path "$phpDestDir\php8apache2_4.dll")) {
     Write-Warning "Modul php8apache2_4.dll tidak ditemukan di '$phpDestDir'. Pastikan build PHP adalah ZTS."
 }
 
-# Terapkan berkas php.ini produksi
+# Terapkan berkas php.ini produksi (berkas .env produksi dibuat di target oleh Configure-LaravelEnv)
 Copy-Item -Path "$scriptDir\conf\php.ini-production" -Destination "$phpDestDir\php.ini" -Force
 
-# Konfigurasi .env awal produksi
-if (Test-Path "$bundleDir\.env.example") {
-    Copy-Item -Path "$bundleDir\.env.example" -Destination "$bundleDir\.env" -Force
-    $envContent = Get-Content "$bundleDir\.env" -Raw
-    $envContent = $envContent -replace 'APP_ENV=local', 'APP_ENV=production'
-    $envContent = $envContent -replace 'APP_DEBUG=true', 'APP_DEBUG=false'
-    [IO.File]::WriteAllText("$bundleDir\.env", $envContent)
-}
-
-# Generate APP_KEY awal jika php tersedia
-$bundledPhp = "$phpDestDir\php.exe"
-if (!(Test-Path $bundledPhp) -and (Get-Command php -ErrorAction SilentlyContinue)) {
-    $bundledPhp = (Get-Command php).Source
-}
-if (Test-Path $bundledPhp) {
-    & $bundledPhp "$bundleDir\artisan" key:generate --force | Out-Null
+# 5b. Kompilasi Panel Kontrol SIPANDA native (.NET Framework 4.8 WPF + ikon kustom)
+$panelCs = "$scriptDir\src\SipandaPanel.cs"
+$panelManifest = "$scriptDir\src\panel.manifest"
+$panelIcon = "$projectRoot\public\favicon.ico"
+$panelExe = "$scriptDir\SIPANDA-Panel.exe"
+$cscExe = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if ((Test-Path $panelCs) -and (Test-Path $cscExe)) {
+    Write-Host "[5b/6] Mengompilasi Panel Kontrol SIPANDA (WPF native + ikon kustom)..." -ForegroundColor Cyan
+    $fx = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
+    & $cscExe /nologo /target:winexe /optimize+ /platform:anycpu "/win32icon:$panelIcon" "/win32manifest:$panelManifest" "/out:$panelExe" `
+        "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" `
+        "/r:$fx\System.Windows.Forms.dll" "/r:$fx\System.Drawing.dll" "/r:$fx\System.ServiceProcess.dll" "/r:$fx\System.Management.dll" "/r:$fx\System.Web.Extensions.dll" `
+        $panelCs
+    if ($LASTEXITCODE -ne 0) {
+        throw "Kompilasi SIPANDA-Panel.exe gagal dengan exit code $LASTEXITCODE."
+    }
+    Write-Host "[OK] Panel Kontrol terkompilasi: $panelExe" -ForegroundColor Green
 }
 
 # 6. Kompilasi Installer Inno Setup

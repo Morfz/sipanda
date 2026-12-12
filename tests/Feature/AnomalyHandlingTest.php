@@ -23,11 +23,9 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
 
-    $this->superAdmin = User::role(UserRole::SUPER_ADMIN->value)->first();
-    $this->adminSpion = User::role(UserRole::ADMIN_SPION->value)->first();
+    $this->admin = User::role(UserRole::ADMIN_SPION->value)->first();
     $this->validator = User::role(UserRole::VALIDATOR->value)->first();
     $this->petugasP2u = User::role(UserRole::PETUGAS_P2U->value)->first();
-    $this->pimpinan = User::role(UserRole::PIMPINAN->value)->first();
 
     $this->employee = Employee::factory()->create([
         'full_name' => 'Budi Santoso',
@@ -43,7 +41,7 @@ beforeEach(function () {
         'imei' => '356789012345678',
         'qr_token' => 'SPION-TEST-QR01',
         'status' => PhoneStatus::APPROVED,
-        'approved_by' => $this->superAdmin->id,
+        'approved_by' => $this->admin->id,
         'approved_at' => now(),
     ]);
 
@@ -70,42 +68,33 @@ beforeEach(function () {
     ]);
 });
 
-test('[A1] Gate handle-anomaly mengizinkan super_admin, admin_spion, dan validator, serta menolak lainnya', function () {
-    expect(Gate::forUser($this->superAdmin)->allows('handle-anomaly'))->toBeTrue();
-    expect(Gate::forUser($this->adminSpion)->allows('handle-anomaly'))->toBeTrue();
+test('[A1] Gate handle-anomaly mengizinkan admin dan validator, serta menolak petugas_p2u dan akun nonaktif', function () {
+    expect(Gate::forUser($this->admin)->allows('handle-anomaly'))->toBeTrue();
     expect(Gate::forUser($this->validator)->allows('handle-anomaly'))->toBeTrue();
 
     expect(Gate::forUser($this->petugasP2u)->allows('handle-anomaly'))->toBeFalse();
-    expect(Gate::forUser($this->pimpinan)->allows('handle-anomaly'))->toBeFalse();
 
     // User nonaktif ditolak
     $inactiveUser = User::factory()->create(['is_active' => false]);
-    $inactiveUser->assignRole(UserRole::SUPER_ADMIN->value);
+    $inactiveUser->assignRole(UserRole::ADMIN_SPION->value);
     expect(Gate::forUser($inactiveUser)->allows('handle-anomaly'))->toBeFalse();
 });
 
-test('[A1] Gate reopen-anomaly hanya mengizinkan super_admin dan validator, menolak admin_spion dan lainnya', function () {
-    expect(Gate::forUser($this->superAdmin)->allows('reopen-anomaly'))->toBeTrue();
+test('[A1] Gate reopen-anomaly mengizinkan admin dan validator, menolak petugas_p2u dan akun nonaktif', function () {
+    expect(Gate::forUser($this->admin)->allows('reopen-anomaly'))->toBeTrue();
     expect(Gate::forUser($this->validator)->allows('reopen-anomaly'))->toBeTrue();
 
-    expect(Gate::forUser($this->adminSpion)->allows('reopen-anomaly'))->toBeFalse();
     expect(Gate::forUser($this->petugasP2u)->allows('reopen-anomaly'))->toBeFalse();
-    expect(Gate::forUser($this->pimpinan)->allows('reopen-anomaly'))->toBeFalse();
 
     // User nonaktif ditolak
     $inactiveUser = User::factory()->create(['is_active' => false]);
-    $inactiveUser->assignRole(UserRole::SUPER_ADMIN->value);
+    $inactiveUser->assignRole(UserRole::ADMIN_SPION->value);
     expect(Gate::forUser($inactiveUser)->allows('reopen-anomaly'))->toBeFalse();
 });
 
-test('[A1] Dashboard menampilkan tombol Tindak Lanjuti bagi yang berwenang dan menyembunyikannya bagi petugas_p2u dan pimpinan', function () {
-    // super_admin melihat tombol
-    $this->actingAs($this->superAdmin);
-    Livewire::test(DashboardIndex::class)
-        ->assertSee('Tindak Lanjuti');
-
-    // admin_spion melihat tombol
-    $this->actingAs($this->adminSpion);
+test('[A1] Dashboard menampilkan tombol Tindak Lanjuti bagi admin dan validator serta menyembunyikannya bagi petugas_p2u', function () {
+    // admin melihat tombol
+    $this->actingAs($this->admin);
     Livewire::test(DashboardIndex::class)
         ->assertSee('Tindak Lanjuti');
 
@@ -118,14 +107,9 @@ test('[A1] Dashboard menampilkan tombol Tindak Lanjuti bagi yang berwenang dan m
     $this->actingAs($this->petugasP2u);
     Livewire::test(DashboardIndex::class)
         ->assertDontSee('Tindak Lanjuti');
-
-    // pimpinan TIDAK melihat tombol
-    $this->actingAs($this->pimpinan);
-    Livewire::test(DashboardIndex::class)
-        ->assertDontSee('Tindak Lanjuti');
 });
 
-test('[A1] Aksi server penanganan anomali di Dashboard ditolak 403 untuk petugas_p2u dan pimpinan', function () {
+test('[A1] Aksi server penanganan anomali di Dashboard ditolak 403 untuk petugas_p2u', function () {
     // petugas_p2u ditolak di openHandleModal
     $this->actingAs($this->petugasP2u);
     Livewire::test(DashboardIndex::class)
@@ -133,19 +117,6 @@ test('[A1] Aksi server penanganan anomali di Dashboard ditolak 403 untuk petugas
         ->assertForbidden();
 
     // petugas_p2u ditolak di saveHandleViolation
-    Livewire::test(DashboardIndex::class)
-        ->set('selectedViolationId', $this->violation->id)
-        ->set('handleNotes', 'Catatan klarifikasi pengujian yang valid dan panjang')
-        ->call('saveHandleViolation')
-        ->assertForbidden();
-
-    // pimpinan ditolak di openHandleModal
-    $this->actingAs($this->pimpinan);
-    Livewire::test(DashboardIndex::class)
-        ->call('openHandleModal', $this->violation->id)
-        ->assertForbidden();
-
-    // pimpinan ditolak di saveHandleViolation
     Livewire::test(DashboardIndex::class)
         ->set('selectedViolationId', $this->violation->id)
         ->set('handleNotes', 'Catatan klarifikasi pengujian yang valid dan panjang')
@@ -221,8 +192,8 @@ test('[A1] Idempotensi: tindak lanjut ganda tidak menimpa penindak lanjut pertam
 
     $originalHandledAt = $this->violation->fresh()->handled_at;
 
-    // Petugas kedua (super_admin) mencoba menangani kasus yang sama
-    $this->actingAs($this->superAdmin);
+    // Petugas kedua (admin) mencoba menangani kasus yang sama
+    $this->actingAs($this->admin);
     Livewire::test(DashboardIndex::class)
         ->set('selectedViolationId', $this->violation->id)
         ->set('handleNotes', 'Mencoba menimpa dengan catatan baru yang berbeda')
@@ -234,7 +205,7 @@ test('[A1] Idempotensi: tindak lanjut ganda tidak menimpa penindak lanjut pertam
     expect($violation->handled_at->toIso8601String())->toBe($originalHandledAt->toIso8601String());
 });
 
-test('[A1] Kasus yang sudah ditindaklanjuti menampilkan informasi pelaku dan tombol Buka Kembali hanya untuk super_admin dan validator', function () {
+test('[A1] Kasus yang sudah ditindaklanjuti menampilkan informasi pelaku dan tombol Buka Kembali hanya untuk admin dan validator', function () {
     // Tandai ditangani
     $this->violation->update([
         'status' => 'handled',
@@ -244,8 +215,8 @@ test('[A1] Kasus yang sudah ditindaklanjuti menampilkan informasi pelaku dan tom
         'notes' => 'Klarifikasi telah selesai.',
     ]);
 
-    // super_admin melihat keterangan penanganan dan tombol Buka Kembali
-    $this->actingAs($this->superAdmin);
+    // admin melihat keterangan penanganan dan tombol Buka Kembali
+    $this->actingAs($this->admin);
     Livewire::test(DashboardIndex::class)
         ->assertSee('Ditindaklanjuti oleh')
         ->assertSee($this->validator->name)
@@ -258,17 +229,8 @@ test('[A1] Kasus yang sudah ditindaklanjuti menampilkan informasi pelaku dan tom
     Livewire::test(DashboardIndex::class)
         ->assertSee('Buka Kembali');
 
-    // admin_spion TIDAK melihat tombol Buka Kembali
-    $this->actingAs($this->adminSpion);
-    Livewire::test(DashboardIndex::class)
-        ->assertDontSee('Buka Kembali');
-
-    // petugas_p2u dan pimpinan TIDAK melihat tombol Buka Kembali
+    // petugas_p2u TIDAK melihat tombol Buka Kembali
     $this->actingAs($this->petugasP2u);
-    Livewire::test(DashboardIndex::class)
-        ->assertDontSee('Buka Kembali');
-
-    $this->actingAs($this->pimpinan);
     Livewire::test(DashboardIndex::class)
         ->assertDontSee('Buka Kembali');
 });
@@ -276,19 +238,19 @@ test('[A1] Kasus yang sudah ditindaklanjuti menampilkan informasi pelaku dan tom
 test('[A1] Buka kembali kasus anomali membutuhkan catatan minimal 10 karakter dan hanya dapat dilakukan oleh yang berwenang', function () {
     $this->violation->update([
         'status' => 'handled',
-        'handled_by' => $this->adminSpion->id,
+        'handled_by' => $this->validator->id,
         'handled_at' => now(),
         'handled_note' => 'Sudah diselesaikan.',
     ]);
 
-    // admin_spion ditolak 403 saat memanggil aksi buka kembali
-    $this->actingAs($this->adminSpion);
+    // petugas_p2u ditolak 403 saat memanggil aksi buka kembali
+    $this->actingAs($this->petugasP2u);
     Livewire::test(DashboardIndex::class)
         ->call('openReopenModal', $this->violation->id)
         ->assertForbidden();
 
-    // super_admin berhasil membuka kembali dengan catatan valid
-    $this->actingAs($this->superAdmin);
+    // admin berhasil membuka kembali dengan catatan valid
+    $this->actingAs($this->admin);
     Livewire::test(DashboardIndex::class)
         ->call('openReopenModal', $this->violation->id)
         ->set('reopenNotes', '<10 char')
@@ -308,7 +270,7 @@ test('[A1] Buka kembali kasus anomali membutuhkan catatan minimal 10 karakter da
 });
 
 test('[A1] Judul daftar anomali pada Dashboard sinkron dengan KPI Anomali Terbuka', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     // Kasus 1: Ada 1 kasus anomali terbuka
     Livewire::test(DashboardIndex::class)
@@ -335,8 +297,8 @@ test('[A1] Judul daftar anomali pada Dashboard sinkron dengan KPI Anomali Terbuk
 });
 
 test('[A1] Halaman Log & Anomali (Logs\\Index) menerapkan otorisasi dan aksi yang sama persis', function () {
-    // super_admin melihat tombol Tindak Lanjut pada log yang memiliki anomali terbuka
-    $this->actingAs($this->superAdmin);
+    // admin melihat tombol Tindak Lanjut pada log yang memiliki anomali terbuka
+    $this->actingAs($this->admin);
     Livewire::test(LogsIndex::class)
         ->assertSee('Tindak Lanjut');
 
@@ -354,17 +316,17 @@ test('[A1] Halaman Log & Anomali (Logs\\Index) menerapkan otorisasi dan aksi yan
     $this->actingAs($this->validator);
     Livewire::test(LogsIndex::class)
         ->call('openHandleModal', $this->violation->id)
-        ->set('handleNotes', 'Tindak lanjut via halaman Log & Anomali oleh Ka.KPLP')
+        ->set('handleNotes', 'Tindak lanjut via halaman Log & Anomali oleh Kasubsi Keamanan')
         ->call('saveHandleViolation')
         ->assertHasNoErrors();
 
     expect($this->violation->fresh()->status)->toBe('handled');
-    expect($this->violation->fresh()->handled_note)->toBe('Tindak lanjut via halaman Log & Anomali oleh Ka.KPLP');
+    expect($this->violation->fresh()->handled_note)->toBe('Tindak lanjut via halaman Log & Anomali oleh Kasubsi Keamanan');
 });
 
 test('[A1] POST /livewire/update penanganan anomali dengan sesi nyata ditolak 403 untuk petugas_p2u', function () {
-    // Dapatkan snapshot komponen resmi dari super_admin yang berhak
-    $testComponent = Livewire::actingAs($this->superAdmin)->test(DashboardIndex::class);
+    // Dapatkan snapshot komponen resmi dari admin yang berhak
+    $testComponent = Livewire::actingAs($this->admin)->test(DashboardIndex::class);
     $snapshot = $testComponent->snapshot;
     $snapshotString = is_string($snapshot) ? $snapshot : json_encode($snapshot);
 

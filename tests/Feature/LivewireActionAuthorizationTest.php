@@ -19,27 +19,18 @@ use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
 beforeEach(function () {
-    foreach (UserRole::cases() as $role) {
+    foreach (UserRole::allowedCases() as $role) {
         Role::firstOrCreate(['name' => $role->value]);
     }
 
-    $this->superAdmin = User::factory()->create([
-        'name' => 'Super Admin Test',
-        'email' => 'superadmin@spion.test',
-        'username' => 'superadmin_auth',
-        'password' => Hash::make('Password123!'),
-        'is_active' => true,
-    ]);
-    $this->superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
-
-    $this->adminSpion = User::factory()->create([
-        'name' => 'Admin Spion Test',
+    $this->admin = User::factory()->create([
+        'name' => 'Admin Test',
         'email' => 'admin@spion.test',
         'username' => 'admin_auth',
         'password' => Hash::make('Password123!'),
         'is_active' => true,
     ]);
-    $this->adminSpion->assignRole(UserRole::ADMIN_SPION->value);
+    $this->admin->assignRole(UserRole::ADMIN_SPION->value);
 
     $this->petugasP2u = User::factory()->create([
         'name' => 'Petugas P2U Test',
@@ -58,15 +49,6 @@ beforeEach(function () {
         'is_active' => true,
     ]);
     $this->validator->assignRole(UserRole::VALIDATOR->value);
-
-    $this->pimpinan = User::factory()->create([
-        'name' => 'Pimpinan Test',
-        'email' => 'pimpinan@spion.test',
-        'username' => 'pimpinan_auth',
-        'password' => Hash::make('Password123!'),
-        'is_active' => true,
-    ]);
-    $this->pimpinan->assignRole(UserRole::PIMPINAN->value);
 });
 
 test('[T-01] petugas_p2u ditolak 403 saat memanggil aksi pada komponen Employees', function () {
@@ -86,7 +68,7 @@ test('[T-01] petugas_p2u ditolak 403 saat memanggil aksi pada komponen Employees
     })->toThrow(AuthorizationException::class);
 });
 
-test('[T-01] pimpinan ditolak 403 saat memanggil aksi pada komponen Phones', function () {
+test('[T-01] validator ditolak 403 saat memanggil aksi pada komponen Phones', function () {
     $employee = Employee::factory()->create();
     $phone = Phone::create([
         'employee_id' => $employee->id,
@@ -99,25 +81,25 @@ test('[T-01] pimpinan ditolak 403 saat memanggil aksi pada komponen Phones', fun
         'registered_at' => now(),
     ]);
 
-    Livewire::actingAs($this->pimpinan)
+    Livewire::actingAs($this->validator)
         ->test(PhonesIndex::class)
         ->assertForbidden();
 
-    $this->actingAs($this->pimpinan);
+    $this->actingAs($this->validator);
     expect(function () use ($phone) {
         $component = new PhonesIndex();
         $component->actionTargetId = $phone->id;
-        $component->actionType = 'approve';
+        $component->actionType = 'revoke';
         $component->executeAction();
     })->toThrow(AuthorizationException::class);
 });
 
-test('[T-01] pimpinan dan validator ditolak 403 saat memanggil submitScan pada Scan P2U', function () {
-    Livewire::actingAs($this->pimpinan)
+test('[T-01] validator ditolak 403 saat memanggil submitScan pada Scan P2U', function () {
+    Livewire::actingAs($this->validator)
         ->test(ScanIndex::class)
         ->assertForbidden();
 
-    $this->actingAs($this->pimpinan);
+    $this->actingAs($this->validator);
     expect(function () {
         $component = new ScanIndex();
         $component->scanInput = 'SPION-FAKE-TOKEN';
@@ -125,7 +107,7 @@ test('[T-01] pimpinan dan validator ditolak 403 saat memanggil submitScan pada S
     })->toThrow(AuthorizationException::class);
 });
 
-test('[T-01] petugas_p2u dan admin_spion ditolak 403 saat memvalidasi harian', function () {
+test('[T-01] petugas_p2u ditolak 403 saat memvalidasi harian', function () {
     $validation = DailyValidation::create([
         'date' => today(),
         'status' => \App\Enums\ValidationStatus::PENDING,
@@ -143,21 +125,29 @@ test('[T-01] petugas_p2u dan admin_spion ditolak 403 saat memvalidasi harian', f
     })->toThrow(AuthorizationException::class);
 });
 
-test('[T-01] admin_spion ditolak 403 saat mengakses pengaturan sistem dan audit log', function () {
-    Livewire::actingAs($this->adminSpion)
+test('[T-01] validator dan petugas_p2u ditolak 403 saat mengakses pengaturan sistem dan audit log, admin diizinkan', function () {
+    Livewire::actingAs($this->validator)
         ->test(SystemSettings::class)
         ->assertForbidden();
 
-    Livewire::actingAs($this->adminSpion)
+    Livewire::actingAs($this->petugasP2u)
         ->test(SystemAuditLog::class)
         ->assertForbidden();
+
+    Livewire::actingAs($this->admin)
+        ->test(SystemSettings::class)
+        ->assertOk();
+
+    Livewire::actingAs($this->admin)
+        ->test(SystemAuditLog::class)
+        ->assertOk();
 });
 
 test('[T-01] POST /livewire/update dengan sesi nyata ditolak 403 untuk role tidak berhak', function () {
     $employee = Employee::factory()->create();
 
-    // Dapatkan snapshot komponen resmi dari super_admin yang berhak
-    $testComponent = Livewire::actingAs($this->superAdmin)->test(EmployeesIndex::class);
+    // Dapatkan snapshot komponen resmi dari admin yang berhak
+    $testComponent = Livewire::actingAs($this->admin)->test(EmployeesIndex::class);
     $snapshot = $testComponent->snapshot;
     $snapshotString = is_string($snapshot) ? $snapshot : json_encode($snapshot);
 
@@ -201,8 +191,8 @@ test('[T-01] POST /livewire/update dengan sesi nyata ditolak 403 untuk role tida
 });
 
 test('[T-01] Role yang berhak dapat mengakses aksi masing-masing', function () {
-    // Super Admin dapat mengakses Employees
-    Livewire::actingAs($this->superAdmin)
+    // Admin dapat mengakses Employees
+    Livewire::actingAs($this->admin)
         ->test(EmployeesIndex::class)
         ->assertOk();
 

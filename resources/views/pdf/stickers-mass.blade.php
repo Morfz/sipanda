@@ -195,62 +195,23 @@
 </head>
 <body>
     <div class="page-container">
+        @php $institutionName = strtoupper(\App\Models\Setting::institutionName()); @endphp
         @foreach ($stickers as $item)
             <div class="sticker-cell">
                 <div class="card-cut-guide">
-                    <div class="card">
-                        <!-- Header Dinas -->
-                        <div class="card-header">
-                            <table class="header-table">
-                                <tr>
-                                    <td>
-                                        <div class="title-main">SIPANDA &bull; TANDA IZIN BAWA HP</div>
-                                        <div class="title-sub">{{ strtoupper(\App\Models\Setting::institutionName()) }}</div>
-                                    </td>
-                                    <td style="text-align: right; width: 12mm;">
-                                        <span class="badge-resmi">RESMI</span>
-                                    </td>
-                                </tr>
-                            </table>
-                        </div>
-
-                        <!-- Body: QR & Info -->
-                        <div class="card-body">
-                            <table class="body-table">
-                                <tr>
-                                    <td class="qr-col">
-                                        <div class="qr-frame">
-                                            <img src="{{ $item['qrDataUri'] }}" class="qr-img" alt="QR Code">
-                                        </div>
-                                        <div class="token-badge">{{ $item['phone']->qr_token }}</div>
-                                    </td>
-                                    <td class="info-col">
-                                        <div class="info-row">
-                                            <span class="label">Nama Pegawai:</span>
-                                            <span class="val-name">{{ $item['phone']->employee->full_name }}</span>
-                                        </div>
-                                        <div class="info-row">
-                                            <span class="label">NIP:</span>
-                                            <span class="val-nip">{{ $item['phone']->employee->nip }}</span>
-                                        </div>
-                                        <div class="info-row">
-                                            <span class="label">Unit Kerja:</span>
-                                            <span class="val-text">{{ $item['phone']->employee->unit }}</span>
-                                        </div>
-                                        <div class="info-row" style="margin-bottom: 0;">
-                                            <span class="label">Handphone:</span>
-                                            <span class="val-text">{{ $item['phone']->device_name }}</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </table>
-                        </div>
-
-                        <!-- Footer Strip -->
-                        <div class="card-footer">
-                            &bull; WAJIB DIPINDAI DI POS P2U SAAT KELUAR &amp; MASUK &bull;
-                        </div>
-                    </div>
+                    @include('pdf.partials.sticker-card', [
+                        'phone' => $item['phone'],
+                        'qrDataUri' => $item['qrDataUri'],
+                        'institutionName' => $institutionName,
+                        'titleMainClass' => 'title-main',
+                        'titleSubClass' => 'title-sub',
+                        'badgeWidth' => '12mm',
+                        'badgeClass' => 'badge-resmi',
+                        'qrColClass' => 'qr-col',
+                        'infoColClass' => 'info-col',
+                        'nameClass' => 'val-name',
+                        'deviceLabel' => 'Handphone:',
+                    ])
                 </div>
             </div>
 

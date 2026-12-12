@@ -25,30 +25,24 @@ beforeEach(function () {
     // Siapkan seluruh peran resmi lewat ProductionSeeder
     Artisan::call('db:seed', ['--class' => \Database\Seeders\ProductionSeeder::class]);
 
-    // Siapkan akun pengujian
-    $this->superAdmin = User::factory()->create(['is_active' => true]);
-    $this->superAdmin->assignRole(UserRole::SUPER_ADMIN->value);
-
-    $this->adminSpion = User::factory()->create(['is_active' => true]);
-    $this->adminSpion->assignRole(UserRole::ADMIN_SPION->value);
+    // Siapkan akun pengujian (3 peran aktif)
+    $this->admin = User::factory()->create(['is_active' => true]);
+    $this->admin->assignRole(UserRole::ADMIN_SPION->value);
 
     $this->petugasP2u = User::factory()->create(['is_active' => true]);
     $this->petugasP2u->assignRole(UserRole::PETUGAS_P2U->value);
 
     $this->validator = User::factory()->create(['is_active' => true]);
     $this->validator->assignRole(UserRole::VALIDATOR->value);
-
-    $this->pimpinan = User::factory()->create(['is_active' => true]);
-    $this->pimpinan->assignRole(UserRole::PIMPINAN->value);
 });
 
 /*
 |--------------------------------------------------------------------------
 | UAT Skenario 1:
-| Daftar Pegawai Baru -> Daftar HP -> Setujui (Approve) -> Cetak QR Stiker
+| Daftar Pegawai Baru -> Daftar HP (Langsung Aktif) -> Cetak QR Stiker
 |--------------------------------------------------------------------------
 */
-test('UAT-01: alur pendaftaran pegawai, registrasi hp, persetujuan, dan cetak stiker qr', function () {
+test('UAT-01: alur pendaftaran pegawai, registrasi hp langsung aktif, dan cetak stiker qr', function () {
     // 1. Admin membuat pegawai baru
     $employee = Employee::create([
         'nip' => '199201012020011005',
@@ -60,39 +54,30 @@ test('UAT-01: alur pendaftaran pegawai, registrasi hp, persetujuan, dan cetak st
     ]);
     expect($employee->exists)->toBeTrue();
 
-    // 2. Admin mendaftarkan handphone pegawai (status awal: PENDING)
-    $phone = Phone::create([
-        'employee_id' => $employee->id,
-        'brand' => 'Samsung',
-        'model' => 'Galaxy A54',
-        'color' => 'Hitam',
-        'imei' => '358912345678901',
-        'qr_token' => 'SPION-' . strtoupper(bin2hex(random_bytes(6))),
-        'status' => PhoneStatus::PENDING,
-    ]);
-    expect($phone->status)->toBe(PhoneStatus::PENDING);
+    // 2. Admin mendaftarkan handphone pegawai via Livewire -> langsung APPROVED
+    \Livewire\Livewire::actingAs($this->admin)
+        ->test(\App\Livewire\Phones\Index::class)
+        ->call('openCreateModal')
+        ->set('employee_id', (string) $employee->id)
+        ->set('brand', 'Samsung')
+        ->set('model', 'Galaxy A54')
+        ->set('color', 'Hitam')
+        ->set('imei', '358912345678901')
+        ->call('savePhone')
+        ->assertHasNoErrors();
 
-    // 3. Stiker tidak boleh dicetak jika belum APPROVED (dialihkan kembali)
-    $this->actingAs($this->adminSpion)
-        ->get(route('phones.sticker', $phone->id))
-        ->assertRedirect();
+    $phone = Phone::where('employee_id', $employee->id)->first();
+    expect($phone)->not->toBeNull()
+        ->and($phone->status)->toBe(PhoneStatus::APPROVED);
 
-    // 4. Admin menyetujui (APPROVE) handphone
-    $phone->update([
-        'status' => PhoneStatus::APPROVED,
-        'approved_by' => $this->adminSpion->id,
-        'approved_at' => now(),
-    ]);
-    expect($phone->status)->toBe(PhoneStatus::APPROVED);
-
-    // 5. Cetak stiker tunggal (harus 200 dan menghasilkan PDF)
-    $response = $this->actingAs($this->adminSpion)
+    // 3. Cetak stiker tunggal (harus 200 dan menghasilkan PDF)
+    $response = $this->actingAs($this->admin)
         ->get(route('phones.sticker', $phone->id));
     $response->assertStatus(200);
     $response->assertHeader('content-type', 'application/pdf');
 
-    // 6. Cetak massal stiker PDF (harus 200 dan menghasilkan PDF)
-    $massResponse = $this->actingAs($this->adminSpion)
+    // 4. Cetak massal stiker PDF (harus 200 dan menghasilkan PDF)
+    $massResponse = $this->actingAs($this->admin)
         ->get(route('phones.stickers.mass'));
     $massResponse->assertStatus(200);
     $massResponse->assertHeader('content-type', 'application/pdf');
@@ -121,7 +106,7 @@ test('UAT-02: alur pemindaian masuk pos p2u (IN) lalu keluar (OUT) secara beruru
         'color' => 'Biru',
         'qr_token' => 'SPION-AGUS-12345',
         'status' => PhoneStatus::APPROVED,
-        'approved_by' => $this->superAdmin->id,
+        'approved_by' => $this->admin->id,
         'approved_at' => now(),
     ]);
 
@@ -197,7 +182,7 @@ test('UAT-04: pemindaian ganda dalam jeda singkat memicu anomali DOUBLE_SCAN', f
         'color' => 'Hitam',
         'qr_token' => 'SPION-DEDI-8888',
         'status' => PhoneStatus::APPROVED,
-        'approved_by' => $this->superAdmin->id,
+        'approved_by' => $this->admin->id,
         'approved_at' => now(),
     ]);
 
@@ -236,7 +221,7 @@ test('UAT-05: handphone yang belum dipindai keluar saat tutup hari terdeteksi ST
         'color' => 'Emas',
         'qr_token' => 'SPION-HENDRA-777',
         'status' => PhoneStatus::APPROVED,
-        'approved_by' => $this->superAdmin->id,
+        'approved_by' => $this->admin->id,
         'approved_at' => now(),
     ]);
 
@@ -299,7 +284,7 @@ test('UAT-06: alur validasi harian oleh ka.kplp dan penguncian log harian', func
 */
 test('UAT-07: ekspor laporan bulanan pengawasan handphone menghasilkan berkas pdf dan excel', function () {
     // 1. Ekspor Laporan Bulanan Format PDF
-    $pdfResponse = $this->actingAs($this->pimpinan)
+    $pdfResponse = $this->actingAs($this->validator)
         ->get(route('reports.export.pdf', [
             'type' => 'monthly',
             'month' => Carbon::now()->month,
@@ -310,7 +295,7 @@ test('UAT-07: ekspor laporan bulanan pengawasan handphone menghasilkan berkas pd
     $pdfResponse->assertHeader('content-type', 'application/pdf');
 
     // 2. Ekspor Laporan Bulanan Format Excel
-    $excelResponse = $this->actingAs($this->pimpinan)
+    $excelResponse = $this->actingAs($this->validator)
         ->get(route('reports.export.excel', [
             'type' => 'monthly',
             'month' => Carbon::now()->month,
@@ -382,7 +367,7 @@ test('keamanan: mode sqlite wal menangani banyak transaksi berurutan tanpa error
         'color' => 'Hitam',
         'qr_token' => 'SPION-CONCURRENCY-TEST',
         'status' => PhoneStatus::APPROVED,
-        'approved_by' => $this->superAdmin->id,
+        'approved_by' => $this->admin->id,
         'approved_at' => now(),
     ]);
 
@@ -421,4 +406,24 @@ test('keamanan: seluruh rute terlindungi middleware otorisasi dan menolak tamu',
     foreach ($protectedRoutes as $route) {
         $this->get($route)->assertRedirect('/login');
     }
+});
+
+test('keamanan: header X-Forwarded-For palsu dari host non-trusted tidak menembus rate limit login', function () {
+    for ($i = 1; $i <= 5; $i++) {
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
+            ->withHeaders(['X-Forwarded-For' => "198.51.100.{$i}"])
+            ->post('/login', [
+                'login' => 'admin@spion.local',
+                'password' => 'SalahTerus!' . $i,
+            ]);
+    }
+
+    $blocked = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
+        ->withHeaders(['X-Forwarded-For' => '198.51.100.99'])
+        ->post('/login', [
+            'login' => 'admin@spion.local',
+            'password' => 'SalahLagi!',
+        ]);
+
+    $blocked->assertSessionHasErrors('login');
 });

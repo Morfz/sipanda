@@ -44,7 +44,7 @@ class PhoneLogSeeder extends Seeder
 
         $now = Carbon::now();
 
-        // 0. Log 2 Hari Lalu (Telah Divalidasi oleh Ka.KPLP)
+        // 0. Log 2 Hari Lalu (Telah Divalidasi oleh Kasubsi Keamanan)
         $twoDaysAgo = $now->copy()->subDays(2);
         $valTwoDaysAgo = DailyValidation::create([
             'date' => $twoDaysAgo->toDateString(),

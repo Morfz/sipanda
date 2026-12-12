@@ -3,7 +3,6 @@
 namespace App\Livewire\Logs;
 
 use App\Enums\AnomalyType;
-use App\Enums\Direction;
 use App\Exports\PhoneLogsExport;
 use App\Livewire\Concerns\HandlesAnomalies;
 use App\Models\Employee;
@@ -50,39 +49,11 @@ class Index extends Component
         'page' => ['except' => 1],
     ];
 
-    public function updatingSearch(): void
+    public function updating(string $property): void
     {
-        $this->resetPage();
-    }
-
-    public function updatingDirection(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingAnomaly(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingUnit(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingOfficerId(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingStartDate(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingEndDate(): void
-    {
-        $this->resetPage();
+        if (in_array($property, ['search', 'direction', 'anomaly', 'unit', 'officerId', 'startDate', 'endDate'], true)) {
+            $this->resetPage();
+        }
     }
 
     public function resetFilters(): void
@@ -159,7 +130,7 @@ class Index extends Component
             ->orderBy('unit')
             ->pluck('unit');
 
-        $officers = User::role(['super_admin', 'petugas_p2u', 'admin_spion'])
+        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', [...\App\Enums\UserRole::adminRoles(), \App\Enums\UserRole::PETUGAS_P2U->value]))
             ->orderBy('name')
             ->get();
 

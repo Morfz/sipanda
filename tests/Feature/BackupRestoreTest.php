@@ -70,3 +70,29 @@ test('perintah artisan sipanda:restore berhasil memulihkan database secara utuh'
     // Bersihkan file zip uji
     File::delete($backupPath);
 });
+
+test('restoreBackup menolak arsip ZIP berbahaya (Zip Slip atau berkas .php)', function () {
+    $traversalZip = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sipanda_evil_slip_' . uniqid() . '.zip';
+    $phpZip = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sipanda_evil_php_' . uniqid() . '.zip';
+
+    try {
+        $z1 = new \ZipArchive();
+        $z1->open($traversalZip, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $z1->addFromString('../evil.txt', 'owned');
+        $z1->close();
+
+        expect(fn () => $this->backupService->restoreBackup($traversalZip))
+            ->toThrow(Exception::class, 'traversal');
+
+        $z2 = new \ZipArchive();
+        $z2->open($phpZip, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $z2->addFromString('storage/shell.php', '<?php echo 1;');
+        $z2->close();
+
+        expect(fn () => $this->backupService->restoreBackup($phpZip))
+            ->toThrow(Exception::class, 'Ekstensi');
+    } finally {
+        @unlink($traversalZip);
+        @unlink($phpZip);
+    }
+});

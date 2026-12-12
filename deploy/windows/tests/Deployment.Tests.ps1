@@ -114,14 +114,8 @@ Assert-Test "Arsip ZIP diagnosa TIDAK memuat berkas database (UU PDP Compliance)
     -not $hasDb
 }
 
-# 3. Uji sintaks perbaiki-spion.ps1, perbaiki-sipanda.ps1 & pulihkan-backup.ps1
+# 3. Uji sintaks perbaiki-sipanda.ps1 & pulihkan-backup.ps1
 Write-Host "3. Menguji perbaiki skrip & pulihkan-backup.ps1..."
-Assert-Test "Skrip perbaiki-spion.ps1 memiliki sintaks PowerShell valid" {
-    $errors = $null
-    [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\perbaiki-spion.ps1", [ref]$null, [ref]$errors) | Out-Null
-    $errors.Count -eq 0
-}
-
 Assert-Test "Skrip perbaiki-sipanda.ps1 memiliki sintaks PowerShell valid" {
     $errors = $null
     [System.Management.Automation.Language.Parser]::ParseFile("$scriptsDir\perbaiki-sipanda.ps1", [ref]$null, [ref]$errors) | Out-Null
@@ -175,25 +169,19 @@ Assert-Test "Pengerasan PHP: php.ini-production mengonfigurasi opcache.enable_cl
 
 Assert-Test "Inno Setup (.iss) mendelegasikan instalasi, upgrade, dan uninstall ke PowerShell Setup-Helper.ps1" {
     $sipandaIss = Get-Content "$scriptsDir\sipanda-setup.iss" -Raw
-    $spionIss = Get-Content "$scriptsDir\spion-setup.iss" -Raw
     ($sipandaIss -match 'Setup-Helper\.ps1') -and
     ($sipandaIss -match '-Action PreInstall') -and
     ($sipandaIss -match '-Action PostInstall') -and
     ($sipandaIss -match '-Action Uninstall') -and
-    ($spionIss -match 'Setup-Helper\.ps1') -and
-    ($spionIss -match '-Action PostInstall') -and
     ($sipandaIss -match 'powershell\.exe.*-ExecutionPolicy Bypass')
 }
 
 Assert-Test "Refaktor Arsitektur: Tidak ada logika ganda di .iss (Apache, PHP, sc.exe, advfirewall dihilangkan dari Pascal Script)" {
     $sipandaIss = Get-Content "$scriptsDir\sipanda-setup.iss" -Raw
-    $spionIss = Get-Content "$scriptsDir\spion-setup.iss" -Raw
     (-not ($sipandaIss -match 'procedure ConfigureApache')) -and
     (-not ($sipandaIss -match 'procedure ConfigurePhp')) -and
     (-not ($sipandaIss -match 'Exec.*sc\.exe.*create')) -and
-    (-not ($sipandaIss -match 'advfirewall.*add rule')) -and
-    (-not ($spionIss -match 'procedure ConfigureApache')) -and
-    (-not ($spionIss -match 'procedure ConfigurePhp'))
+    (-not ($sipandaIss -match 'advfirewall.*add rule'))
 }
 
 Assert-Test "Pustaka deploy/windows/lib/ mengonfigurasi layanan Web dan Task Scheduler di latar belakang" {
@@ -423,8 +411,8 @@ Assert-Test "Seluruh pustaka di deploy/windows/lib/*.ps1 tersedia dan memiliki s
     $valid
 }
 
-Assert-Test "Skrip Jalur B (pasang, perbarui, hapus, cek, publish-release-branch) memiliki sintaks valid" {
-    $jalurBScripts = @("pasang.ps1", "perbarui.ps1", "hapus.ps1", "cek.ps1", "publish-release-branch.ps1")
+Assert-Test "Skrip hapus.ps1 memiliki sintaks valid" {
+    $jalurBScripts = @("hapus.ps1")
     $allValid = $true
     foreach ($s in $jalurBScripts) {
         $path = "$scriptsDir\$s"
@@ -443,7 +431,7 @@ Assert-Test "Skrip Jalur B (pasang, perbarui, hapus, cek, publish-release-branch
 }
 
 Assert-Test "Skrip batch klik-ganda (.bat) menggunakan CRLF dan logika elevasi hak akses Administrator" {
-    $bats = @("pasang.bat", "perbarui.bat", "hapus.bat", "cek.bat")
+    $bats = @("hapus.bat")
     $allOk = $true
     foreach ($b in $bats) {
         $batPath = "$scriptsDir\$b"
@@ -461,42 +449,12 @@ Assert-Test "Skrip batch klik-ganda (.bat) menggunakan CRLF dan logika elevasi h
     $allOk
 }
 
-Assert-Test "Uji Simulasi Pemasangan: pasang.ps1 -DryRun pada folder sementara berjalan sukses (exit 0)" {
-    $dryAppDir = Join-Path $tempTestDir "DryApp"
-    $dryDataDir = Join-Path $tempTestDir "DryData"
-    New-Item -ItemType Directory -Path $dryAppDir -Force | Out-Null
-    New-Item -ItemType Directory -Path $dryDataDir -Force | Out-Null
-
-    $res = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$scriptsDir\pasang.ps1" `
-        -AppDir $dryAppDir `
-        -DataDir $dryDataDir `
-        -Port 8091 `
-        -DryRun
-    $dryExit = $LASTEXITCODE
-
-    $envExists = Test-Path "$dryAppDir\.env"
-    $httpdExists = Test-Path "$dryAppDir\apache\conf\httpd.conf"
-    $logExists = Test-Path "$dryDataDir\logs\pasang.log"
-    ($dryExit -eq 0) -and $envExists -and $httpdExists -and $logExists
-}
-
-Assert-Test "Uji Simulasi Pembaruan: perbarui.ps1 -DryRun berjalan sukses (exit 0) dan mencatat log" {
-    $dryAppDir = Join-Path $tempTestDir "DryApp"
-    $dryDataDir = Join-Path $tempTestDir "DryData"
-
-    $res = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$scriptsDir\perbarui.ps1" `
-        -AppDir $dryAppDir `
-        -DataDir $dryDataDir `
-        -DryRun
-    $upExit = $LASTEXITCODE
-
-    $upLogExists = Test-Path "$dryDataDir\logs\perbarui.log"
-    ($upExit -eq 0) -and $upLogExists
-}
-
 Assert-Test "Uji Simulasi Pencopotan: hapus.ps1 -DryRun -KeepData mempertahankan folder data (Data-Safe)" {
     $dryAppDir = Join-Path $tempTestDir "DryApp"
     $dryDataDir = Join-Path $tempTestDir "DryData"
+    New-Item -ItemType Directory -Path $dryAppDir -Force | Out-Null
+    New-Item -ItemType Directory -Path "$dryDataDir\database" -Force | Out-Null
+    New-Item -ItemType Directory -Path "$dryDataDir\logs" -Force | Out-Null
 
     $res = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$scriptsDir\hapus.ps1" `
         -AppDir $dryAppDir `

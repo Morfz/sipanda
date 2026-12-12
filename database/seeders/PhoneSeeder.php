@@ -62,7 +62,7 @@ class PhoneSeeder extends Seeder
                 'model' => 'V27 5G',
                 'color' => 'Noble Black',
                 'imei' => '865432109876543',
-                'status' => PhoneStatus::PENDING, // Menunggu persetujuan
+                'status' => PhoneStatus::APPROVED,
             ],
             [
                 'brand' => 'Infinix',
@@ -113,7 +113,7 @@ class PhoneSeeder extends Seeder
                 'model' => 'A78 5G',
                 'color' => 'Glowing Black',
                 'imei' => '863456789012345',
-                'status' => PhoneStatus::PENDING, // Menunggu persetujuan
+                'status' => PhoneStatus::APPROVED,
             ],
 
             // Binadik
@@ -136,7 +136,7 @@ class PhoneSeeder extends Seeder
                 'model' => 'Y36',
                 'color' => 'Meteor Black',
                 'imei' => '868901234567890',
-                'status' => PhoneStatus::REJECTED, // Ditolak
+                'status' => PhoneStatus::APPROVED,
             ],
 
             // Giatja & TU

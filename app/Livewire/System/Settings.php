@@ -2,6 +2,7 @@
 
 namespace App\Livewire\System;
 
+use App\Enums\UserRole;
 use App\Models\Setting;
 use App\Services\ReportService;
 use App\Services\WhatsappService;
@@ -56,7 +57,7 @@ class Settings extends Component
     public bool   $whatsapp_notify_anomaly     = true;
     public bool   $whatsapp_notify_daily_recap = true;
 
-    // Otomasi Pengingat Validasi Ka.KPLP
+    // Otomasi Pengingat Validasi Kasubsi Keamanan
     public bool   $whatsapp_reminder_enabled   = true;
     public string $whatsapp_reminder_time      = '17:00';
     public string $whatsapp_reminder_target    = '';
@@ -68,7 +69,6 @@ class Settings extends Component
 
     // Status cek koneksi & alat uji WA (sementara, tidak disimpan)
     public ?array $waStatus = null;
-    public string $waTestMessage = '';
     public ?array $waTestResult  = null;
     public ?array $waGroupsResult = null;
     public ?array $waReminderTestResult = null;
@@ -217,8 +217,8 @@ class Settings extends Component
     public function saveSettings(): void
     {
         Gate::authorize('manage-system-settings');
-        if (! auth()->user()->hasRole('super_admin')) {
-            session()->flash('error', 'Hanya Super Admin yang berwenang mengubah konfigurasi sistem.');
+        if (! auth()->user()->hasAnyRole(UserRole::adminRoles())) {
+            session()->flash('error', 'Hanya Admin yang berwenang mengubah konfigurasi sistem.');
             return;
         }
 
@@ -237,7 +237,7 @@ class Settings extends Component
         Setting::set('post_name',                   $validated['post_name'],                   'Nama pos pengawasan utama');
 
         // 2. Simpan Pejabat Penandatangan
-        Setting::set('kakplp_title',                $validated['kakplp_title'],                'Sebutan jabatan pemeriksa (Ka.KPLP/Ka.KPR)');
+        Setting::set('kakplp_title',                $validated['kakplp_title'],                'Sebutan jabatan pemeriksa (Kasubsi Keamanan)');
         Setting::set('kakplp_name',                 $validated['kakplp_name'],                 'Nama pejabat pemeriksa');
         Setting::set('kakplp_nip',                  $validated['kakplp_nip'],                  'NIP pejabat pemeriksa');
         Setting::set('kalapas_title',               $validated['kalapas_title'],               'Sebutan jabatan pengesah (Kalapas/Karutan)');
@@ -274,7 +274,7 @@ class Settings extends Component
         Setting::set('whatsapp_notify_anomaly',     $validated['whatsapp_notify_anomaly'] ? '1' : '0',     'Kirim notif setiap anomali');
         Setting::set('whatsapp_notify_daily_recap', $validated['whatsapp_notify_daily_recap'] ? '1' : '0', 'Kirim rekapitulasi harian ke WhatsApp');
 
-        // Pengingat Validasi Ka.KPLP
+        // Pengingat Validasi Kasubsi Keamanan
         Setting::set('whatsapp_reminder_enabled',   $validated['whatsapp_reminder_enabled'] ? '1' : '0', 'Aktifkan pengingat validasi harian');
         Setting::set('whatsapp_reminder_time',      $validated['whatsapp_reminder_time'] ?? '17:00',     'Jam pengiriman pengingat validasi');
         Setting::set('whatsapp_reminder_target',    $validated['whatsapp_reminder_target'] ?? '',        'Tujuan nomor/grup pengingat validator');
@@ -297,8 +297,8 @@ class Settings extends Component
     public function resetLogo(): void
     {
         Gate::authorize('manage-system-settings');
-        if (! auth()->user()->hasRole('super_admin')) {
-            session()->flash('error', 'Hanya Super Admin yang berwenang mengubah konfigurasi sistem.');
+        if (! auth()->user()->hasAnyRole(UserRole::adminRoles())) {
+            session()->flash('error', 'Hanya Admin yang berwenang mengubah konfigurasi sistem.');
             return;
         }
 
@@ -426,8 +426,8 @@ class Settings extends Component
     public function executeCleanDemoData(\App\Services\DatabaseCleanupService $cleanupService): void
     {
         Gate::authorize('manage-system-settings');
-        if (! auth()->user()->hasRole('super_admin')) {
-            session()->flash('error', 'Hanya Super Admin yang berwenang membersihkan data sistem.');
+        if (! auth()->user()->hasAnyRole(UserRole::adminRoles())) {
+            session()->flash('error', 'Hanya Admin yang berwenang membersihkan data sistem.');
             return;
         }
 

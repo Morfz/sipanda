@@ -17,23 +17,21 @@ beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
 });
 
-test('petugas_p2u, admin_spion, dan super_admin dapat mengakses layar scan, peran lain ditolak 403', function () {
-    $superAdmin = User::where('email', 'admin@spion.local')->first();
-    $adminSpion = User::where('email', 'operator@spion.local')->first();
+test('petugas_p2u dan admin dapat mengakses layar scan, peran lain ditolak 403', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
-    $pimpinan = User::where('email', 'kalapas@spion.local')->first();
+
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'pegawai', 'guard_name' => 'web']);
     $pegawai = User::factory()->create();
     $pegawai->assignRole('pegawai');
 
     // Diizinkan: 200 OK
-    $this->actingAs($superAdmin)->get(route('scan'))->assertOk();
-    $this->actingAs($adminSpion)->get(route('scan'))->assertOk();
+    $this->actingAs($admin)->get(route('scan'))->assertOk();
     $this->actingAs($p2u)->get(route('scan'))->assertOk();
 
     // Ditolak: 403 Forbidden
     $this->actingAs($validator)->get(route('scan'))->assertStatus(403);
-    $this->actingAs($pimpinan)->get(route('scan'))->assertStatus(403);
     $this->actingAs($pegawai)->get(route('scan'))->assertStatus(403);
 });
 
@@ -359,18 +357,51 @@ test('keamanan T-01: saveFlag menolak manipulasi IDOR terhadap targetLogId yang 
         'notes' => 'Catatan asli historis',
     ]);
 
-    // Percobaan manipulasi targetLogId saat layar masih STANDBY
-    Livewire::actingAs($p2u)
-        ->test(\App\Livewire\Scan\Index::class)
-        ->set('targetLogId', $historicalLog->id)
-        ->set('flagNotes', 'Injeksi catatan palsu')
-        ->call('saveFlag');
+    // Percobaan manipulasi properti terkunci (#[Locked]) targetLogId ditolak Livewire
+    $lockedRejected = false;
+    try {
+        Livewire::actingAs($p2u)
+            ->test(\App\Livewire\Scan\Index::class)
+            ->set('targetLogId', $historicalLog->id);
+    } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+        $lockedRejected = true;
+    }
+
+    expect($lockedRejected)->toBeTrue();
 
     // Pastikan log historis TIDAK tersentuh sama sekali
     $freshHistorical = $historicalLog->fresh();
     expect($freshHistorical->inspection_result)->toBe(InspectionResult::OK);
     expect($freshHistorical->notes)->toBe('Catatan asli historis');
     expect(Violation::where('phone_log_id', $historicalLog->id)->count())->toBe(0);
+
+    // Pastikan memanggil saveFlag dua kali pada scan aktif tidak membuat duplikat Violation
+    $phone = Phone::create([
+        'employee_id' => $employee->id,
+        'brand' => 'Xiaomi',
+        'model' => 'Redmi Note 13',
+        'color' => 'Biru',
+        'qr_token' => 'SPION-DUP-FLAG-01',
+        'status' => PhoneStatus::APPROVED,
+        'current_location' => 'outside',
+        'registered_at' => now(),
+    ]);
+
+    $scanComp = Livewire::actingAs($p2u)
+        ->test(\App\Livewire\Scan\Index::class)
+        ->call('submitScan', rawToken: $phone->qr_token)
+        ->assertSet('screenState', 'SUCCESS');
+
+    $newLog = PhoneLog::where('phone_id', $phone->id)->latest('id')->firstOrFail();
+
+    $scanComp->call('openFlagModal', $newLog->id)
+        ->set('flagNotes', 'Catatan pertama')
+        ->call('saveFlag')
+        ->call('openFlagModal', $newLog->id)
+        ->set('flagNotes', 'Catatan kedua duplikat')
+        ->call('saveFlag');
+
+    expect(Violation::where('phone_log_id', $newLog->id)->where('type', AnomalyType::MANUAL_FLAG->value)->count())->toBe(1);
 });
 
 test('aturan bagian 5 T-02: deteksi anomali OVER_LIMIT mematuhi batas dinamis max_phones_per_employee', function () {

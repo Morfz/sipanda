@@ -1,33 +1,8 @@
 <div class="space-y-6">
 
     <!-- Notifikasi Flash -->
-    @if (session()->has('success'))
-        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 shadow-sm flex items-start space-x-3">
-            <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-            </div>
-            <div class="flex-1 min-w-0">
-                <h4 class="text-sm font-bold text-emerald-900">Operasi Berhasil</h4>
-                <p class="text-xs text-emerald-700 mt-0.5">{{ session('success') }}</p>
-            </div>
-        </div>
-    @endif
-
-    @if (session()->has('error'))
-        <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 shadow-sm flex items-start space-x-3">
-            <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </div>
-            <div class="flex-1 min-w-0">
-                <h4 class="text-sm font-bold text-rose-900">Terjadi Kesalahan</h4>
-                <p class="text-xs text-rose-700 mt-0.5">{{ session('error') }}</p>
-            </div>
-        </div>
-    @endif
+    <x-flash-alert :message="session('success')" type="success" />
+    <x-flash-alert :message="session('error')" type="error" />
 
     <!-- Banner Tautan Online Cloudflare Tunnel (Jika Aktif) -->
     @if ($tunnelInfo && !empty($tunnelInfo['public_url']))
@@ -118,7 +93,7 @@
                 Kirim Diagnosa (ZIP)
             </button>
 
-            @hasrole('super_admin')
+            @hasrole('admin_spion')
             <button wire:click="triggerBackup" 
                     wire:loading.attr="disabled"
                     class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm shadow-indigo-600/30 transition">
@@ -137,108 +112,70 @@
 
         <!-- 1. Indikator Basis Data -->
         @php
-            $dbStatus = $databaseHealth['status'] ?? 'healthy';
-            $dbTheme = match($dbStatus) {
+            $healthThemes = [
                 'healthy'  => ['card' => 'border-emerald-200 bg-white', 'dot' => 'bg-emerald-500', 'badge' => 'bg-emerald-100 text-emerald-800 border-emerald-200', 'icon' => 'text-emerald-600 bg-emerald-50'],
                 'warning'  => ['card' => 'border-amber-200 bg-amber-50/20', 'dot' => 'bg-amber-500', 'badge' => 'bg-amber-100 text-amber-800 border-amber-200', 'icon' => 'text-amber-600 bg-amber-50'],
                 'critical' => ['card' => 'border-rose-200 bg-rose-50/20', 'dot' => 'bg-rose-500', 'badge' => 'bg-rose-100 text-rose-800 border-rose-200', 'icon' => 'text-rose-600 bg-rose-50'],
-            };
+            ];
+            $healthCards = [
+                [
+                    'data' => $databaseHealth,
+                    'label' => 'Kesehatan Basis Data',
+                    'iconPath' => 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4',
+                ],
+                [
+                    'data' => $backupHealth,
+                    'label' => 'Cadangan Data Otomatis',
+                    'iconPath' => 'M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2',
+                    'metaLabel' => 'Ukuran',
+                    'metaValue' => $backupHealth['size_formatted'] ?? '0 B',
+                    'metaClass' => 'text-indigo-600',
+                ],
+                [
+                    'data' => $diskHealth,
+                    'label' => 'Ruang Bebas Penyimpanan',
+                    'iconPath' => 'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4',
+                    'metaLabel' => 'Bebas',
+                    'metaValue' => $diskHealth['free_formatted'] ?? '-',
+                    'metaClass' => 'text-emerald-600',
+                ],
+            ];
         @endphp
-        <div class="rounded-2xl border p-5 shadow-sm transition-all flex flex-col justify-between {{ $dbTheme['card'] }}">
-            <div>
-                <div class="flex items-center justify-between mb-3">
-                    <div class="w-10 h-10 rounded-xl flex items-center justify-center {{ $dbTheme['icon'] }}">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
-                        </svg>
+
+        @foreach ($healthCards as $card)
+            @php
+                $cardData = $card['data'];
+                $theme = $healthThemes[$cardData['status'] ?? 'healthy'] ?? $healthThemes['healthy'];
+            @endphp
+            <div class="rounded-2xl border p-5 shadow-sm transition-all flex flex-col justify-between {{ $theme['card'] }}">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center {{ $theme['icon'] }}">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $card['iconPath'] }}" />
+                            </svg>
+                        </div>
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border {{ $theme['badge'] }}">
+                            <span class="w-2 h-2 rounded-full me-1.5 {{ $theme['dot'] }}"></span>
+                            {{ $cardData['badge'] ?? 'Normal' }}
+                        </span>
                     </div>
-                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border {{ $dbTheme['badge'] }}">
-                        <span class="w-2 h-2 rounded-full me-1.5 {{ $dbTheme['dot'] }}"></span>
-                        {{ $databaseHealth['badge'] ?? 'Normal' }}
-                    </span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">{{ $card['label'] }}</span>
+                    <h4 class="text-sm font-bold text-slate-900 leading-snug">{{ $cardData['title'] ?? $card['label'] }}</h4>
+                    <p class="text-xs text-slate-600 mt-1 line-clamp-3">{{ $cardData['description'] ?? '-' }}</p>
+                    @isset($card['metaLabel'])
+                        <div class="mt-2 text-xs font-semibold text-slate-800">
+                            {{ $card['metaLabel'] }}: <span class="font-mono {{ $card['metaClass'] }}">{{ $card['metaValue'] }}</span>
+                        </div>
+                    @endisset
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Kesehatan Basis Data</span>
-                <h4 class="text-sm font-bold text-slate-900 leading-snug">{{ $databaseHealth['title'] ?? 'Kesehatan Basis Data' }}</h4>
-                <p class="text-xs text-slate-600 mt-1 line-clamp-3">{{ $databaseHealth['description'] ?? '-' }}</p>
-            </div>
 
-            <div class="mt-4 pt-3 border-t border-slate-100">
-                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Rekomendasi:</p>
-                <p class="text-xs font-medium text-slate-700 mt-0.5">{{ $databaseHealth['action'] ?? 'Normal' }}</p>
-            </div>
-        </div>
-
-        <!-- 2. Indikator Cadangan Data Terakhir -->
-        @php
-            $bkStatus = $backupHealth['status'] ?? 'healthy';
-            $bkTheme = match($bkStatus) {
-                'healthy'  => ['card' => 'border-emerald-200 bg-white', 'dot' => 'bg-emerald-500', 'badge' => 'bg-emerald-100 text-emerald-800 border-emerald-200', 'icon' => 'text-emerald-600 bg-emerald-50'],
-                'warning'  => ['card' => 'border-amber-200 bg-amber-50/20', 'dot' => 'bg-amber-500', 'badge' => 'bg-amber-100 text-amber-800 border-amber-200', 'icon' => 'text-amber-600 bg-amber-50'],
-                'critical' => ['card' => 'border-rose-200 bg-rose-50/20', 'dot' => 'bg-rose-500', 'badge' => 'bg-rose-100 text-rose-800 border-rose-200', 'icon' => 'text-rose-600 bg-rose-50'],
-            };
-        @endphp
-        <div class="rounded-2xl border p-5 shadow-sm transition-all flex flex-col justify-between {{ $bkTheme['card'] }}">
-            <div>
-                <div class="flex items-center justify-between mb-3">
-                    <div class="w-10 h-10 rounded-xl flex items-center justify-center {{ $bkTheme['icon'] }}">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
-                        </svg>
-                    </div>
-                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border {{ $bkTheme['badge'] }}">
-                        <span class="w-2 h-2 rounded-full me-1.5 {{ $bkTheme['dot'] }}"></span>
-                        {{ $backupHealth['badge'] ?? 'Normal' }}
-                    </span>
-                </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Cadangan Data Otomatis</span>
-                <h4 class="text-sm font-bold text-slate-900 leading-snug">{{ $backupHealth['title'] ?? 'Cadangan Data Otomatis' }}</h4>
-                <p class="text-xs text-slate-600 mt-1 line-clamp-3">{{ $backupHealth['description'] ?? '-' }}</p>
-                <div class="mt-2 text-xs font-semibold text-slate-800">
-                    Ukuran: <span class="font-mono text-indigo-600">{{ $backupHealth['size_formatted'] ?? '0 B' }}</span>
+                <div class="mt-4 pt-3 border-t border-slate-100">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Rekomendasi:</p>
+                    <p class="text-xs font-medium text-slate-700 mt-0.5">{{ $cardData['action'] ?? 'Normal' }}</p>
                 </div>
             </div>
-
-            <div class="mt-4 pt-3 border-t border-slate-100">
-                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Rekomendasi:</p>
-                <p class="text-xs font-medium text-slate-700 mt-0.5">{{ $backupHealth['action'] ?? 'Normal' }}</p>
-            </div>
-        </div>
-
-        <!-- 3. Indikator Ruang Bebas Disk -->
-        @php
-            $dkStatus = $diskHealth['status'] ?? 'healthy';
-            $dkTheme = match($dkStatus) {
-                'healthy'  => ['card' => 'border-emerald-200 bg-white', 'dot' => 'bg-emerald-500', 'badge' => 'bg-emerald-100 text-emerald-800 border-emerald-200', 'icon' => 'text-emerald-600 bg-emerald-50'],
-                'warning'  => ['card' => 'border-amber-200 bg-amber-50/20', 'dot' => 'bg-amber-500', 'badge' => 'bg-amber-100 text-amber-800 border-amber-200', 'icon' => 'text-amber-600 bg-amber-50'],
-                'critical' => ['card' => 'border-rose-200 bg-rose-50/20', 'dot' => 'bg-rose-500', 'badge' => 'bg-rose-100 text-rose-800 border-rose-200', 'icon' => 'text-rose-600 bg-rose-50'],
-            };
-        @endphp
-        <div class="rounded-2xl border p-5 shadow-sm transition-all flex flex-col justify-between {{ $dkTheme['card'] }}">
-            <div>
-                <div class="flex items-center justify-between mb-3">
-                    <div class="w-10 h-10 rounded-xl flex items-center justify-center {{ $dkTheme['icon'] }}">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-                        </svg>
-                    </div>
-                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border {{ $dkTheme['badge'] }}">
-                        <span class="w-2 h-2 rounded-full me-1.5 {{ $dkTheme['dot'] }}"></span>
-                        {{ $diskHealth['badge'] ?? 'Normal' }}
-                    </span>
-                </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Ruang Bebas Penyimpanan</span>
-                <h4 class="text-sm font-bold text-slate-900 leading-snug">{{ $diskHealth['title'] ?? 'Ruang Bebas Penyimpanan' }}</h4>
-                <p class="text-xs text-slate-600 mt-1 line-clamp-3">{{ $diskHealth['description'] ?? '-' }}</p>
-                <div class="mt-2 text-xs font-semibold text-slate-800">
-                    Bebas: <span class="font-mono text-emerald-600">{{ $diskHealth['free_formatted'] ?? '-' }}</span>
-                </div>
-            </div>
-
-            <div class="mt-4 pt-3 border-t border-slate-100">
-                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Rekomendasi:</p>
-                <p class="text-xs font-medium text-slate-700 mt-0.5">{{ $diskHealth['action'] ?? 'Normal' }}</p>
-            </div>
-        </div>
+        @endforeach
 
         <!-- 4. Indikator Lingkungan Server -->
         <div class="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm flex flex-col justify-between">

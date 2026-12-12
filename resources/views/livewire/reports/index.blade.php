@@ -54,30 +54,7 @@
         </div>
 
         {{-- Banner Notifikasi Pengiriman WhatsApp --}}
-        @if($waFlashMessage)
-            <div class="mb-4 p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 {{ $waFlashType === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : ($waFlashType === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-blue-50 border-blue-200 text-blue-800') }}">
-                <div class="flex items-center space-x-2">
-                    <span class="text-base">
-                        @if($waFlashType === 'success') ✓ @elseif($waFlashType === 'warning') ⚠️ @else ℹ️ @endif
-                    </span>
-                    <span class="text-xs font-semibold">{{ $waFlashMessage }}</span>
-                </div>
-                <div class="flex items-center space-x-2 shrink-0">
-                    @if($waShareUrl)
-                        <a href="{{ $waShareUrl }}" 
-                           target="_blank" 
-                           class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition">
-                            Buka di WhatsApp Web &rarr;
-                        </a>
-                    @endif
-                    <button type="button" 
-                            wire:click="dismissWaFlash" 
-                            class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1">
-                        &times;
-                    </button>
-                </div>
-            </div>
-        @endif
+        <div class="mb-4">@include('livewire.partials.wa-flash')</div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <!-- Pilihan Jenis Laporan -->
@@ -184,9 +161,9 @@
             <span class="text-[10px] text-slate-500">Perangkat Berbeda</span>
         </div>
 
-        <!-- 6. Validasi Ka.KPLP -->
+        <!-- 6. Validasi Kasubsi Keamanan -->
         <div class="bg-white rounded-xl border border-purple-200 p-4 shadow-sm">
-            <span class="text-[10px] font-bold text-purple-600 uppercase tracking-wider block">Validasi Ka.KPLP</span>
+            <span class="text-[10px] font-bold text-purple-600 uppercase tracking-wider block">Validasi Kasubsi Keamanan</span>
             <span class="text-sm font-bold text-purple-900 block mt-1 truncate">
                 {{ $reportData['stats']['validation_status'] ?? '-' }}
             </span>
@@ -204,7 +181,7 @@
                 <p class="text-xs text-slate-500">Periode: <strong>{{ $reportData['period_label'] }}</strong> &bull; Total Baris: {{ count($reportData['logs']) }}</p>
             </div>
             <div class="flex items-center space-x-2 text-xs text-slate-600">
-                <img src="{{ asset('images/logo-kemenimipas.png') }}" alt="Logo Instansi" class="w-6 h-6 object-contain">
+                <img src="{{ \App\Models\Setting::institutionLogoUrl() }}" alt="Logo Instansi" class="w-6 h-6 object-contain">
                 <span>Kop: <strong>{{ $reportData['institution']['name'] }}</strong></span>
             </div>
         </div>
@@ -287,7 +264,7 @@
                                     @endif
                                 </td>
                                 <td class="px-5 py-3 text-slate-600 whitespace-nowrap">
-                                    {{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : 'Petugas P2U' }}
+                                    {{ $log->scanner?->display_name ?? 'Petugas P2U' }}
                                 </td>
                             </tr>
                         @endforeach

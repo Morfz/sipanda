@@ -22,7 +22,6 @@ class AuditLog extends Component
     public string $dateFrom = '';
     public string $dateTo = '';
 
-    public ?int $selectedActivityId = null;
     public bool $showDetailModal = false;
     public ?array $selectedDetail = null;
 
@@ -34,29 +33,11 @@ class AuditLog extends Component
         'dateTo' => ['except' => ''],
     ];
 
-    public function updatingSearch(): void
+    public function updating(string $property): void
     {
-        $this->resetPage();
-    }
-
-    public function updatingLogName(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingEvent(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingDateFrom(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingDateTo(): void
-    {
-        $this->resetPage();
+        if (in_array($property, ['search', 'logName', 'event', 'dateFrom', 'dateTo'], true)) {
+            $this->resetPage();
+        }
     }
 
     public function resetFilters(): void
@@ -78,7 +59,6 @@ class AuditLog extends Component
             return;
         }
 
-        $this->selectedActivityId = $activityId;
         $this->selectedDetail = [
             'id' => $activity->id,
             'log_name' => $activity->log_name,
@@ -101,7 +81,6 @@ class AuditLog extends Component
     public function closeDetailModal(): void
     {
         $this->showDetailModal = false;
-        $this->selectedActivityId = null;
         $this->selectedDetail = null;
     }
 
@@ -140,16 +119,9 @@ class AuditLog extends Component
             $query->whereDate('created_at', '<=', $this->dateTo);
         }
 
-        $activities = $query->paginate(15);
-
-        // Ambil daftar log_name unik dan event unik untuk dropdown filter
-        $availableLogNames = Activity::distinct()->pluck('log_name')->filter()->values();
-        $availableEvents = Activity::distinct()->pluck('event')->filter()->values();
-
         return view('livewire.system.audit-log', [
-            'activities' => $activities,
-            'availableLogNames' => $availableLogNames,
-            'availableEvents' => $availableEvents,
+            'activities' => $query->paginate(15),
+            'availableLogNames' => Activity::distinct()->pluck('log_name')->filter()->values(),
         ])->layout('layouts.app', [
             'title' => 'Audit Trail & Rekam Jejak Sistem (M9)',
             'subtitle' => 'Pemantauan Seluruh Tindakan Pengguna, Perubahan Data Master, dan Otorisasi Keamanan',

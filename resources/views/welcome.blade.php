@@ -82,7 +82,7 @@
                     <div class="flex items-center justify-between pb-4 border-b border-slate-100">
                         <div>
                             <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Status Fondasi</p>
-                            <h3 class="text-base font-bold text-slate-800">SIPANDA Rilis 1.0</h3>
+                            <h3 class="text-base font-bold text-slate-800">SIPANDA v1.4.2</h3>
                         </div>
                         <span class="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-100/70 rounded-md">Aktif</span>
                     </div>
@@ -90,7 +90,7 @@
                     <div class="space-y-3 text-sm">
                         <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                             <span class="text-slate-600 font-medium">Framework & Versi</span>
-                            <span class="font-mono font-semibold text-slate-900">Laravel 11 / PHP 8.3</span>
+                            <span class="font-mono font-semibold text-slate-900">Laravel 13 / PHP {{ PHP_MAJOR_VERSION }}.{{ PHP_MINOR_VERSION }}</span>
                         </div>
                         <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                             <span class="text-slate-600 font-medium">Mesin Database</span>
@@ -120,6 +120,9 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 space-y-1">
             <p class="font-semibold text-slate-700">SIPANDA &copy; {{ date('Y') }} Lapas Kelas II Banjarmasin</p>
             <p>Kementerian Imigrasi dan Pemasyarakatan Republik Indonesia</p>
+            <div class="pt-1.5">
+                <x-developer-credit />
+            </div>
         </div>
     </footer>
 

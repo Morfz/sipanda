@@ -19,7 +19,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
-    $this->superAdmin = User::where('username', 'superadmin')->first();
+    $this->admin = User::where('username', 'admin')->first();
     $this->p2uOfficer = User::where('username', 'p2u')->first();
 
     // Pastikan setting default WhatsApp bersih
@@ -185,7 +185,7 @@ test('pengaturan whatsapp dapat disimpan dan diuji melalui livewire', function (
         'http://127.0.0.1:3721/send' => Http::response(['success' => true], 200),
     ]);
 
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     Livewire::test(\App\Livewire\System\Settings::class)
         ->set('whatsapp_enabled', true)
@@ -226,7 +226,7 @@ test('pengaturan whatsapp dapat mengambil daftar grup dan memilih grup', functio
         ], 200),
     ]);
 
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     Livewire::test(\App\Livewire\System\Settings::class)
         ->call('fetchWhatsappGroups')
@@ -254,7 +254,7 @@ test('whatsapp service memformat pesan rekapitulasi dengan benar dan menghasilka
         ],
         'logs' => collect([]),
         'printed_at' => '16/11/2026 17:00 WITA',
-        'printed_by' => 'Ka.KPLP',
+        'printed_by' => 'Kasubsi Keamanan',
     ];
 
     $message = $service->formatRecapMessage($reportData);
@@ -279,7 +279,7 @@ test('komponen livewire laporan dapat memicu kirim rekap ke whatsapp', function 
     Setting::set('whatsapp_node_url', 'http://127.0.0.1:3721');
     Setting::set('whatsapp_group_id', 'group-rekap@g.us');
 
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     Livewire::test(\App\Livewire\Reports\Index::class)
         ->assertSee('Kirim Rekap ke WA')
@@ -392,7 +392,7 @@ test('pengaturan jadwal jam pengingat dan laporan dapat disimpan dan diuji melal
         'http://127.0.0.1:3721/send' => Http::response(['success' => true], 200),
     ]);
 
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     Livewire::test(\App\Livewire\System\Settings::class)
         ->set('whatsapp_enabled', true)

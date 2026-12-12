@@ -16,27 +16,26 @@ class ReportController extends Controller
      */
     public function exportPdf(Request $request, ReportService $reportService): Response
     {
-        $filters = $request->only(['type', 'date_from', 'date_to', 'employee_id', 'unit']);
-        $type = $filters['type'] ?? 'daily';
-        $dateFrom = $filters['date_from'] ?? now()->format('Y-m-d');
+        [$filters, $suffix] = $this->extractFilters($request);
 
-        $pdf = $reportService->generatePdf($filters);
-        $filename = "laporan-sipanda-{$type}-{$dateFrom}.pdf";
-
-        return $pdf->download($filename);
+        return $reportService->generatePdf($filters)->download("laporan-sipanda-{$suffix}.pdf");
     }
 
     /**
      * Unduh laporan resmi dalam format Excel (.xlsx) via Maatwebsite Excel.
      */
-    public function exportExcel(Request $request): BinaryFileResponse
+    public function exportExcel(Request $request, ReportService $reportService): BinaryFileResponse
     {
-        $filters = $request->only(['type', 'date_from', 'date_to', 'employee_id', 'unit']);
-        $type = $filters['type'] ?? 'daily';
-        $dateFrom = $filters['date_from'] ?? now()->format('Y-m-d');
+        [$filters, $suffix] = $this->extractFilters($request, $reportService);
 
-        $filename = "laporan-sipanda-{$type}-{$dateFrom}.xlsx";
+        return Excel::download(new PhoneReportExport($filters), "laporan-sipanda-{$suffix}.xlsx");
+    }
 
-        return Excel::download(new PhoneReportExport($filters), $filename);
+    private function extractFilters(Request $request, ?ReportService $reportService = null): array
+    {
+        $service = $reportService ?? app(ReportService::class);
+        $filters = $service->normalizeFilters($request->only(['type', 'date_from', 'date_to', 'employee_id', 'unit']));
+
+        return [$filters, "{$filters['type']}-{$filters['date_from']}"];
     }
 }

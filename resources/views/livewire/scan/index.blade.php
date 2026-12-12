@@ -1,18 +1,52 @@
-<div x-data="{
+<div data-qr-prefix="{{ preg_quote(rtrim(\App\Models\Setting::qrPrefix(), '-'), '/') }}" x-data="{
     sessionExpired: false,
     httpError: null,
     isSubmitting: false,
     debounceTimer: null,
+    audioCtx: null,
     scanValue: '',
 
     init() {
         this.focusInput();
+
+        // Kembalikan fokus ke input scan setelah klik apapun di halaman (termasuk tombol OK / Reset), kecuali di dalam modal
         window.addEventListener('click', (e) => {
-            // Jangan fokus ulang jika mengklik elemen input di dalam modal
-            if (!e.target.closest('input, textarea, select, button')) {
-                setTimeout(() => this.focusInput(), 60);
+            if (!e.target.closest('input, textarea, select')) {
+                setTimeout(() => this.focusInput(), 120);
             }
         });
+
+        // Kembalikan fokus saat jendela browser aktif kembali atau Livewire memancarkan event refocus
+        window.addEventListener('focus', () => this.focusInput());
+        window.addEventListener('refocus-scan-input', () => {
+            this.$nextTick(() => this.focusInput());
+        });
+
+        // Tangkap ketikan scanner USB secara global bila fokus sedang terlepas dari input scan (dan tidak ada modal terbuka)
+        window.addEventListener('keydown', (e) => {
+            if (this.sessionExpired || this.$wire.showFlagModal || this.$wire.showManualModal) {
+                return;
+            }
+
+            const active = document.activeElement;
+            if (active && (active === this.$refs.barcodeInput || active.closest('input, textarea, select, [contenteditable]'))) {
+                return;
+            }
+
+            if (e.key === 'Enter' && this.scanValue.trim().length > 0) {
+                e.preventDefault();
+                this.triggerSubmit();
+                return;
+            }
+
+            if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                e.preventDefault();
+                this.focusInput();
+                this.scanValue += e.key;
+                this.handleInput({ target: { value: this.scanValue } });
+            }
+        });
+
         window.addEventListener('play-scan-sound', (event) => {
             this.playAudio(event.detail.type);
         });
@@ -67,17 +101,22 @@
         this.scanValue = val;
         this.httpError = null;
 
-        // Picu submit instan jika token cocok format resmi: SIPANDA- atau SPION- diikuti 16 karakter alfanumerik (total 22-24 karakter)
-        const officialPattern = /^(SIPANDA|SPION)-[A-Za-z0-9]{16}$/;
-        if (officialPattern.test(val.trim())) {
-            clearTimeout(this.debounceTimer);
+        clearTimeout(this.debounceTimer);
+
+        // Picu submit instan jika token cocok format resmi (case-insensitive terhadap Caps Lock)
+        const prefix = (this.$el.dataset.qrPrefix || 'SIPANDA');
+        const officialPattern = new RegExp('^(' + prefix + '|SIPANDA|SPION)-[A-Za-z0-9]{16}$', 'i');
+        const trimmed = val.trim();
+        if (officialPattern.test(trimmed)) {
             this.triggerSubmit();
             return;
         }
 
-        // Hentikan timer debounce agar pengetikan manual (huruf per huruf) tidak terpotong di tengah jalan.
-        // Petugas/pengguna dapat mengetik kode dengan tenang, lalu menekan tombol Enter atau klik tombol Scan.
-        clearTimeout(this.debounceTimer);
+        // Fallback untuk scanner USB yang tidak mengirim tombol Enter atau token berformat kustom
+        const fallbackPattern = new RegExp('^(' + prefix + '|SIPANDA|SPION)-[A-Za-z0-9]{6,}$', 'i');
+        if (fallbackPattern.test(trimmed)) {
+            this.debounceTimer = setTimeout(() => this.triggerSubmit(), 350);
+        }
     },
 
     triggerSubmit() {
@@ -94,10 +133,12 @@
             this.$refs.barcodeInput.value = '';
         }
 
-        this.$wire.submitScan(val).finally(() => {
-            this.isSubmitting = false;
-            this.focusInput();
-        });
+        Promise.resolve(this.$wire.submitScan(val))
+            .catch(() => {})
+            .finally(() => {
+                this.isSubmitting = false;
+                this.$nextTick(() => this.focusInput());
+            });
     },
 
     clearError() {
@@ -106,13 +147,16 @@
     },
 
     focusInput() {
+        if (this.sessionExpired || this.$wire?.showFlagModal || this.$wire?.showManualModal) {
+            return;
+        }
         if (this.$refs.barcodeInput) {
             this.$refs.barcodeInput.focus();
         }
     },
     playAudio(type) {
         try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const ctx = this.audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.connect(gain);
@@ -192,7 +236,7 @@ class="max-w-7xl mx-auto">
     @endif
 
     {{-- Form Input Barcode (Autofocus Utama) --}}
-    <form @submit.prevent="triggerSubmit" wire:submit.prevent="submitScan" class="mb-5">
+    <form @submit.prevent="triggerSubmit" class="mb-5">
         <div class="relative bg-white p-3 rounded-2xl border-2 border-slate-300 shadow-sm flex items-center space-x-3 focus-within:border-indigo-600 focus-within:ring-4 focus-within:ring-indigo-100 transition">
             <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center flex-shrink-0">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -205,7 +249,6 @@ class="max-w-7xl mx-auto">
                    x-model="scanValue"
                    @input="handleInput($event)"
                    @keydown.enter.prevent="triggerSubmit"
-                   wire:model="scanInput"
                    autocomplete="off"
                    autofocus
                    placeholder="SIAP SCAN — Arahkan scanner barcode USB ke stiker QR atau ketik kode token lalu Enter..."
@@ -506,7 +549,7 @@ class="max-w-7xl mx-auto">
                         <div>
                             <strong class="text-lg font-bold block">{{ $resultData['employee']['full_name'] }}</strong>
                             <span class="font-mono text-xs text-rose-200">{{ $resultData['employee']['nip'] }} ({{ $resultData['employee']['unit'] }})</span>
-                            <span class="text-xs text-white/90 block mt-0.5">Perangkat: {{ $resultData['phone']['device_name'] }}</span>
+                            <span class="text-xs text-white/90 block mt-0.5">Perangkat: {{ $resultData['phone']['device_name'] ?? '-' }}</span>
                         </div>
                     </div>
                 @endif

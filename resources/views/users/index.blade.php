@@ -137,9 +137,8 @@
                             @php
                                 $userRole = $user->roles->first()?->name;
                                 $roleEnum = $userRole ? \App\Enums\UserRole::tryFrom($userRole) : null;
-                                $isSuperAdminTarget = $user->hasRole(\App\Enums\UserRole::SUPER_ADMIN->value);
                                 $isSelf = $user->id === auth()->id();
-                                $canManageThisUser = auth()->user()->hasRole(\App\Enums\UserRole::SUPER_ADMIN->value) || ! $isSuperAdminTarget;
+                                $canManageThisUser = auth()->user()->hasAnyRole(\App\Enums\UserRole::adminRoles());
                                 $isTrashed = $user->trashed();
                             @endphp
                             <tr class="hover:bg-slate-50/60 transition-colors {{ $isTrashed ? 'bg-amber-50/20' : (! $user->is_active ? 'bg-slate-50/40 text-slate-400' : '') }}">
@@ -168,14 +167,15 @@
                                     {{ $user->email }}
                                 </td>
                                 <td class="px-5 py-4">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold border
-                                        @if ($userRole === 'super_admin') bg-rose-50 text-rose-700 border-rose-200
-                                        @elseif ($userRole === 'admin_spion') bg-indigo-50 text-indigo-700 border-indigo-200
-                                        @elseif ($userRole === 'petugas_p2u') bg-amber-50 text-amber-800 border-amber-200
-                                        @elseif ($userRole === 'validator') bg-purple-50 text-purple-700 border-purple-200
-                                        @elseif ($userRole === 'pimpinan') bg-sky-50 text-sky-700 border-sky-200
-                                        @else bg-slate-50 text-slate-700 border-slate-200
-                                        @endif">
+                                    @php
+                                        $roleBadgeClass = match ($userRole) {
+                                            'admin_spion' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                                            'petugas_p2u' => 'bg-amber-50 text-amber-800 border-amber-200',
+                                            'validator'   => 'bg-purple-50 text-purple-700 border-purple-200',
+                                            default       => 'bg-slate-50 text-slate-700 border-slate-200',
+                                        };
+                                    @endphp
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold border {{ $roleBadgeClass }}">
                                         {{ $roleEnum ? $roleEnum->label() : ($userRole ?? 'Belum ada peran') }}
                                     </span>
                                 </td>
@@ -206,10 +206,10 @@
                                 <td class="px-5 py-4 text-right">
                                     <div class="inline-flex items-center gap-1.5 justify-end">
                                         @if ($isTrashed)
-                                            <!-- Aksi untuk akun terarsip: Pulihkan (khusus Super Admin) -->
-                                            @if (auth()->user()->hasRole(\App\Enums\UserRole::SUPER_ADMIN->value))
+                                            <!-- Aksi untuk akun terarsip: Pulihkan -->
+                                            @if (auth()->user()->hasAnyRole(\App\Enums\UserRole::adminRoles()))
                                                 <form method="POST" action="{{ route('users.restore', $user->id) }}" class="inline"
-                                                      onsubmit="return confirm('Apakah Anda yakin ingin memulihkan akun {{ $user->name }} dari status arsip? Akun akan diaktifkan kembali.');">
+                                                      onsubmit="return confirm({{ \Illuminate\Support\Js::from("Apakah Anda yakin ingin memulihkan akun {$user->name} dari status arsip? Akun akan diaktifkan kembali.") }});">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" 
@@ -218,7 +218,7 @@
                                                     </button>
                                                 </form>
                                             @else
-                                                <span class="text-[11px] text-slate-400 italic">Hanya Super Admin</span>
+                                                <span class="text-[11px] text-slate-400 italic">Hanya Admin</span>
                                             @endif
                                         @else
                                             @if ($canManageThisUser)
@@ -230,7 +230,7 @@
 
                                                 <!-- Reset Password -->
                                                 <form method="POST" action="{{ route('users.reset-password', $user) }}" class="inline" 
-                                                      onsubmit="return confirm('Apakah Anda yakin ingin mereset kata sandi petugas {{ $user->name }}? Petugas akan diberikan kata sandi sementara dan diwajibkan menggantinya saat login.');">
+                                                      onsubmit="return confirm({{ \Illuminate\Support\Js::from("Apakah Anda yakin ingin mereset kata sandi petugas {$user->name}? Petugas akan diberikan kata sandi sementara dan diwajibkan menggantinya saat login.") }});">
                                                     @csrf
                                                     <button type="submit" 
                                                             class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs transition">
@@ -241,7 +241,7 @@
                                                 <!-- Toggle Status Aktif/Nonaktif -->
                                                 @if (! $isSelf)
                                                     <form method="POST" action="{{ route('users.toggle-status', $user) }}" class="inline"
-                                                          onsubmit="return confirm('Apakah Anda yakin ingin {{ $user->is_active ? 'menonaktifkan' : 'mengaktifkan' }} akun petugas {{ $user->name }}?');">
+                                                          onsubmit="return confirm({{ \Illuminate\Support\Js::from('Apakah Anda yakin ingin ' . ($user->is_active ? 'menonaktifkan' : 'mengaktifkan') . " akun petugas {$user->name}?") }});">
                                                         @csrf
                                                         @method('PATCH')
                                                         <button type="submit" 
@@ -253,18 +253,20 @@
 
                                                 <!-- Tombol Hapus / Arsipkan Akun (B.1 & B.2) -->
                                                 @can('delete', $user)
-                                                    <button type="button" 
-                                                            @click="showDeleteModal = true; 
-                                                                    deleteUrl = '{{ route('users.destroy', $user) }}'; 
-                                                                    userName = '{{ addslashes($user->name) }}'; 
-                                                                    userRole = '{{ $roleEnum ? $roleEnum->label() : ($userRole ?? '-') }}'; 
+                                                    <button type="button"
+                                                            data-user-name="{{ $user->name }}"
+                                                            data-user-role="{{ $roleEnum ? $roleEnum->label() : ($userRole ?? '-') }}"
+                                                            @click="showDeleteModal = true;
+                                                                    deleteUrl = '{{ route('users.destroy', $user) }}';
+                                                                    userName = $el.dataset.userName;
+                                                                    userRole = $el.dataset.userRole;
                                                                     hasHistory = {{ $user->hasHistory() ? 'true' : 'false' }};"
                                                             class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition">
                                                         Hapus
                                                     </button>
                                                 @endcan
                                             @else
-                                                <!-- Protected Super Admin Badge -->
+                                                <!-- Akun Dilindungi -->
                                                 <span class="inline-flex items-center px-2 py-1 rounded-md text-[11px] bg-slate-100 text-slate-500 font-medium italic">
                                                     <svg class="w-3.5 h-3.5 me-1 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />

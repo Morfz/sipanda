@@ -10,30 +10,28 @@ beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
 });
 
-test('super_admin dan admin_spion dapat mengakses halaman kelola pengguna, peran lain ditolak 403', function () {
-    $superAdmin = User::where('email', 'admin@spion.local')->first();
-    $adminSpion = User::where('email', 'operator@spion.local')->first();
+test('admin dapat mengakses halaman kelola pengguna, peran lain ditolak 403', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
-    $pimpinan = User::where('email', 'kalapas@spion.local')->first();
+
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $pegawai = User::factory()->create();
     $pegawai->assignRole(UserRole::PEGAWAI->value);
 
     // Diizinkan: 200 OK
-    $this->actingAs($superAdmin)->get(route('users.index'))->assertOk();
-    $this->actingAs($adminSpion)->get(route('users.index'))->assertOk();
+    $this->actingAs($admin)->get(route('users.index'))->assertOk();
 
     // Ditolak: 403 Forbidden
     $this->actingAs($p2u)->get(route('users.index'))->assertStatus(403);
     $this->actingAs($validator)->get(route('users.index'))->assertStatus(403);
-    $this->actingAs($pimpinan)->get(route('users.index'))->assertStatus(403);
     $this->actingAs($pegawai)->get(route('users.index'))->assertStatus(403);
 });
 
-test('super_admin dapat membuat pengguna baru dengan peran apapun dan mencatat activity log', function () {
-    $superAdmin = User::where('email', 'admin@spion.local')->first();
+test('admin dapat membuat pengguna baru dengan 3 peran aktif dan mencatat activity log', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
 
-    $response = $this->actingAs($superAdmin)->post(route('users.store'), [
+    $response = $this->actingAs($admin)->post(route('users.store'), [
         'name' => 'Petugas Baru P2U',
         'email' => 'p2u_baru@spion.local',
         'username' => 'petugas_baru',
@@ -55,58 +53,41 @@ test('super_admin dapat membuat pengguna baru dengan peran apapun dan mencatat a
     // Verifikasi audit activity log
     $customActivity = Activity::where('description', 'like', '%Membuat akun petugas baru%')->first();
     expect($customActivity)->not->toBeNull();
-    expect($customActivity->causer_id)->toBe($superAdmin->id);
+    expect($customActivity->causer_id)->toBe($admin->id);
 });
 
-test('admin_spion tidak boleh membuat pengguna dengan peran super_admin (403)', function () {
-    $adminSpion = User::where('email', 'operator@spion.local')->first();
+test('admin ditolak validasi (422) jika mencoba membuat pengguna dengan peran super_admin atau pimpinan', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
 
-    $response = $this->actingAs($adminSpion)->post(route('users.store'), [
-        'name' => 'Upaya Buat Super Admin',
-        'email' => 'fake_super@spion.local',
-        'username' => 'fakesuper',
-        'role' => UserRole::SUPER_ADMIN->value,
-        'password' => 'PasswordBaru2026!',
-    ]);
+    foreach ([UserRole::SUPER_ADMIN->value, UserRole::PIMPINAN->value] as $disallowedRole) {
+        $response = $this->actingAs($admin)->postJson(route('users.store'), [
+            'name' => 'Upaya Buat Peran Dihapus',
+            'email' => "blocked_{$disallowedRole}@spion.local",
+            'username' => "blocked_{$disallowedRole}",
+            'role' => $disallowedRole,
+            'password' => 'PasswordBaru2026!',
+        ]);
 
-    $response->assertStatus(403);
-    expect(User::where('email', 'fake_super@spion.local')->exists())->toBeFalse();
+        $response->assertStatus(422);
+        $response->assertInvalid(['role']);
+        expect(User::where('email', "blocked_{$disallowedRole}@spion.local")->exists())->toBeFalse();
+    }
 });
 
-test('admin_spion tidak boleh mengedit atau mengubah data akun super_admin (403)', function () {
-    $adminSpion = User::where('email', 'operator@spion.local')->first();
-    $superAdmin = User::where('email', 'admin@spion.local')->first();
+test('admin dapat mengedit, menonaktifkan, dan mereset sandi sesama akun admin atau petugas', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
+    $otherAdmin = User::factory()->create(['is_active' => true]);
+    $otherAdmin->assignRole(UserRole::ADMIN_SPION->value);
 
-    // Akses form edit ditolak 403
-    $this->actingAs($adminSpion)
-        ->get(route('users.edit', $superAdmin))
-        ->assertStatus(403);
+    $this->actingAs($admin)->get(route('users.edit', $otherAdmin))->assertOk();
 
-    // Kirim pembaruan data ditolak 403
-    $this->actingAs($adminSpion)
-        ->put(route('users.update', $superAdmin), [
-            'name' => 'Nama Diretas',
-            'email' => 'hacked@spion.local',
-            'role' => UserRole::PETUGAS_P2U->value,
-        ])
-        ->assertStatus(403);
-});
+    $this->actingAs($admin)->put(route('users.update', $otherAdmin), [
+        'name' => 'Admin Diperbarui',
+        'email' => $otherAdmin->email,
+        'role' => UserRole::ADMIN_SPION->value,
+    ])->assertRedirect(route('users.index'));
 
-test('admin_spion tidak boleh menonaktifkan atau mereset sandi akun super_admin (403)', function () {
-    $adminSpion = User::where('email', 'operator@spion.local')->first();
-    $superAdmin = User::where('email', 'admin@spion.local')->first();
-
-    // Toggle status ditolak 403
-    $this->actingAs($adminSpion)
-        ->patch(route('users.toggle-status', $superAdmin))
-        ->assertStatus(403);
-
-    expect($superAdmin->fresh()->is_active)->toBeTrue();
-
-    // Reset password ditolak 403
-    $this->actingAs($adminSpion)
-        ->post(route('users.reset-password', $superAdmin))
-        ->assertStatus(403);
+    expect($otherAdmin->fresh()->name)->toBe('Admin Diperbarui');
 });
 
 test('pengguna tidak dapat menonaktifkan akun miliknya sendiri', function () {
@@ -230,4 +211,41 @@ test('login dapat dilakukan menggunakan username atau NIP', function () {
     ])->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticatedAs($targetUser);
+});
+
+test('admin aktif terakhir tidak dapat menurunkan perannya sendiri maupun admin terakhir lainnya', function () {
+    $admin = User::where('email', 'admin@spion.local')->firstOrFail();
+
+    $response = $this->actingAs($admin)->put(route('users.update', $admin), [
+        'name' => $admin->name,
+        'email' => $admin->email,
+        'username' => $admin->username,
+        'nip' => $admin->nip,
+        'role' => UserRole::PETUGAS_P2U->value,
+    ]);
+
+    $response->assertSessionHas('error');
+    expect($admin->fresh()->hasRole(UserRole::ADMIN_SPION->value))->toBeTrue();
+});
+
+test('resetPassword menghapus sesi aktif pengguna target dari database', function () {
+    $admin = User::where('email', 'admin@spion.local')->firstOrFail();
+    $target = User::where('email', 'p2u@spion.local')->firstOrFail();
+
+    \Illuminate\Support\Facades\DB::table('sessions')->insert([
+        'id' => 'sess-active-user-' . $target->id,
+        'user_id' => $target->id,
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'PestTest',
+        'payload' => base64_encode('test'),
+        'last_activity' => time(),
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('users.reset-password', $target), [
+            'temporary_password' => 'ResetBaru2026!',
+        ])
+        ->assertSessionHas('status');
+
+    expect(\Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $target->id)->count())->toBe(0);
 });

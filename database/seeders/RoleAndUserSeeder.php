@@ -19,15 +19,8 @@ class RoleAndUserSeeder extends Seeder
         // Reset cached roles and permissions
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // 1. Buat seluruh 6 role sesuai spesifikasi Brief Bagian 1.5
-        $roles = [
-            UserRole::SUPER_ADMIN->value,
-            UserRole::ADMIN_SPION->value,
-            UserRole::PETUGAS_P2U->value,
-            UserRole::VALIDATOR->value,
-            UserRole::PIMPINAN->value,
-            UserRole::PEGAWAI->value,
-        ];
+        // 1. Buat seluruh 3 peran aktif sistem SIPANDA
+        $roles = UserRole::allowedValues();
 
         foreach ($roles as $roleName) {
             Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
@@ -42,18 +35,10 @@ class RoleAndUserSeeder extends Seeder
 
         $demoUsers = [
             [
-                'name' => 'Super Administrator (IT)',
-                'username' => 'superadmin',
+                'name' => 'Admin SIPANDA',
+                'username' => 'admin',
                 'nip' => '198001012005011001',
                 'email' => 'admin@spion.local',
-                'password' => $defaultPassword,
-                'role' => UserRole::SUPER_ADMIN->value,
-            ],
-            [
-                'name' => 'Admin Operator SIPANDA',
-                'username' => 'operator',
-                'nip' => '198502022008011002',
-                'email' => 'operator@spion.local',
                 'password' => $defaultPassword,
                 'role' => UserRole::ADMIN_SPION->value,
             ],
@@ -66,20 +51,12 @@ class RoleAndUserSeeder extends Seeder
                 'role' => UserRole::PETUGAS_P2U->value,
             ],
             [
-                'name' => 'Ka. KPLP (Validator Harian)',
+                'name' => 'Kasubsi Keamanan (Validator Harian)',
                 'username' => 'validator',
                 'nip' => '198804042010011004',
                 'email' => 'validator@spion.local',
                 'password' => $defaultPassword,
                 'role' => UserRole::VALIDATOR->value,
-            ],
-            [
-                'name' => 'Kalapas Banjarmasin (Pimpinan)',
-                'username' => 'kalapas',
-                'nip' => '197505051998011005',
-                'email' => 'kalapas@spion.local',
-                'password' => $defaultPassword,
-                'role' => UserRole::PIMPINAN->value,
             ],
         ];
 

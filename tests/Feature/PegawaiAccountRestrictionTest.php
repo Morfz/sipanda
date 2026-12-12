@@ -182,6 +182,7 @@ test('server menolak pengubahan peran pengguna menjadi pegawai dengan status 422
 */
 
 test('akun yang ber-role pegawai tidak dapat login ke sistem SPION', function () {
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     // Buat akun dengan role pegawai secara paksa untuk menguji proteksi
     $legacyPegawai = User::create([
         'name' => 'Pegawai Warisan Lama',
@@ -202,6 +203,7 @@ test('akun yang ber-role pegawai tidak dapat login ke sistem SPION', function ()
 });
 
 test('akun yang ber-role pegawai ditolak 403 saat mengakses dashboard maupun rute lainnya', function () {
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $legacyPegawai = User::create([
         'name' => 'Pegawai Terautentikasi',
         'email' => 'authed_pegawai@spion.local',
@@ -221,6 +223,7 @@ test('akun yang ber-role pegawai ditolak 403 saat mengakses dashboard maupun rut
 });
 
 test('akun yang tersangkut dengan sesi pegawai otomatis dibersihkan saat mengakses halaman login sehingga tidak terjebak', function () {
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $legacyPegawai = User::create([
         'name' => 'Pegawai Sesi Lama',
         'email' => 'sesi_pegawai@spion.local',
@@ -237,6 +240,7 @@ test('akun yang tersangkut dengan sesi pegawai otomatis dibersihkan saat mengaks
 });
 
 test('akun yang ber-role pegawai dapat melakukan logout via post dan rute get logout tidak tersedia demi keamanan csrf', function () {
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $legacyPegawai = User::create([
         'name' => 'Pegawai Ingin Keluar',
         'email' => 'keluar_pegawai@spion.local',
@@ -261,6 +265,7 @@ test('akun yang ber-role pegawai dapat melakukan logout via post dan rute get lo
 */
 
 test('perintah spion:deactivate-pegawai-accounts dengan opsi --dry-run tidak mengubah data is_active', function () {
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $dummyPegawai = User::create([
         'name' => 'Pegawai Uji Dry Run',
         'email' => 'dryrun_pegawai@spion.local',
@@ -277,6 +282,7 @@ test('perintah spion:deactivate-pegawai-accounts dengan opsi --dry-run tidak men
 });
 
 test('perintah spion:deactivate-pegawai-accounts tanpa --dry-run menonaktifkan akun pegawai dan mencatat log', function () {
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $dummyPegawai = User::create([
         'name' => 'Pegawai Uji Nonaktif',
         'email' => 'deact_pegawai@spion.local',

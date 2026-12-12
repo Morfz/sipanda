@@ -73,7 +73,7 @@ DocumentRoot "${APP_DIR}/public"
     Require all denied
 </FilesMatch>
 
-<DirectoryMatch "^.*/(vendor|storage|database)/">
+<DirectoryMatch "^${APP_DIR}/(vendor|storage|database)/">
     Require all denied
 </DirectoryMatch>
 
@@ -85,14 +85,15 @@ DocumentRoot "${APP_DIR}/public"
     Require all denied
 </Files>
 
-# Log Server Terpusat ke Folder Data
-ErrorLog "${DATA_DIR}/logs/apache-error.log"
+# Log Server Terpusat ke Folder Data (dengan rotasi 10MB x 14 berkas)
+PidFile "${DATA_DIR}/logs/httpd.pid"
+ErrorLog "|\"${SRVROOT}/bin/rotatelogs.exe\" -n 14 \"${DATA_DIR}/logs/apache-error.log\" 10M"
 LogLevel warn
 
 <IfModule log_config_module>
     LogFormat "%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined
     LogFormat "%h %l %u %t \"%r\" %>s %b" common
-    CustomLog "${DATA_DIR}/logs/apache-access.log" combined
+    CustomLog "|\"${SRVROOT}/bin/rotatelogs.exe\" -n 14 \"${DATA_DIR}/logs/apache-access.log\" 10M" combined
 </IfModule>
 
 <IfModule mime_module>

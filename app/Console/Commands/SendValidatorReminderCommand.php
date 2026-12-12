@@ -8,7 +8,6 @@ use App\Models\DailyValidation;
 use App\Models\PhoneLog;
 use App\Models\Setting;
 use App\Services\WhatsappService;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 class SendValidatorReminderCommand extends Command
@@ -30,7 +29,7 @@ class SendValidatorReminderCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Kirim pengingat otomatis validasi rekapitulasi harian Pos P2U ke WhatsApp Ka.KPLP / Validator';
+    protected $description = 'Kirim pengingat otomatis validasi rekapitulasi harian Pos P2U ke WhatsApp Kasubsi Keamanan / Validator';
 
     /**
      * Execute the console command.
@@ -56,12 +55,18 @@ class SendValidatorReminderCommand extends Command
             return Command::SUCCESS;
         }
 
-        // 3. Ambil statistik pemindaian hari tersebut
-        $logs = PhoneLog::whereDate('scanned_at', $targetDate)->get();
-        $totalScans = $logs->count();
-        $totalIn = $logs->where('direction', Direction::IN)->count();
-        $totalOut = $logs->where('direction', Direction::OUT)->count();
-        $totalAnomalies = $logs->filter(fn ($l) => ! empty($l->anomaly_type))->count();
+        // 3. Ambil statistik pemindaian hari tersebut via agregat SQL
+        $agg = PhoneLog::where('scanned_date', $targetDate)
+            ->selectRaw('COUNT(*) as total_scans')
+            ->selectRaw('SUM(CASE WHEN direction = ? THEN 1 ELSE 0 END) as total_in', [Direction::IN->value])
+            ->selectRaw('SUM(CASE WHEN direction = ? THEN 1 ELSE 0 END) as total_out', [Direction::OUT->value])
+            ->selectRaw('SUM(CASE WHEN anomaly_type IS NOT NULL THEN 1 ELSE 0 END) as total_anomalies')
+            ->first();
+
+        $totalScans = (int) ($agg->total_scans ?? 0);
+        $totalIn = (int) ($agg->total_in ?? 0);
+        $totalOut = (int) ($agg->total_out ?? 0);
+        $totalAnomalies = (int) ($agg->total_anomalies ?? 0);
 
         $summaryData = [
             'date' => $targetDate,
@@ -83,7 +88,7 @@ class SendValidatorReminderCommand extends Command
                 ->withProperties(['date' => $targetDate, 'target' => $overrideTo])
                 ->log("Pengingat validasi rekapitulasi tanggal {$targetDate} berhasil dikirim ke WhatsApp validator.");
 
-            $this->info("✓ Pengingat validasi harian berhasil dikirim ke WhatsApp Ka.KPLP / Validator.");
+            $this->info("✓ Pengingat validasi harian berhasil dikirim ke WhatsApp Kasubsi Keamanan / Validator.");
             return Command::SUCCESS;
         }
 

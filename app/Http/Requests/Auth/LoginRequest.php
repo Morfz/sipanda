@@ -62,6 +62,7 @@ class LoginRequest extends FormRequest
 
         if (! $user || ! $passwordMatches) {
             RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->accountThrottleKey());
 
             throw ValidationException::withMessages([
                 $errorKey => trans('auth.failed'),
@@ -70,6 +71,7 @@ class LoginRequest extends FormRequest
 
         if (! $user->is_active) {
             RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->accountThrottleKey());
 
             throw ValidationException::withMessages([
                 $errorKey => 'Akun Anda dinonaktifkan. Silakan hubungi Administrator SIPANDA.',
@@ -78,6 +80,7 @@ class LoginRequest extends FormRequest
 
         if ($user->hasRole(UserRole::PEGAWAI->value)) {
             RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->accountThrottleKey());
 
             throw ValidationException::withMessages([
                 $errorKey => 'Akun dengan peran Pegawai tidak diizinkan masuk ke sistem SIPANDA MVP.',
@@ -87,6 +90,7 @@ class LoginRequest extends FormRequest
         Auth::login($user, $this->boolean('remember'));
 
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear($this->accountThrottleKey());
     }
 
     /**
@@ -96,13 +100,17 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)
+            && ! RateLimiter::tooManyAttempts($this->accountThrottleKey(), 15)) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = max(
+            RateLimiter::availableIn($this->throttleKey()),
+            RateLimiter::availableIn($this->accountThrottleKey())
+        );
 
         $errorKey = $this->filled('email') ? 'email' : 'login';
 
@@ -115,12 +123,22 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Dapatkan kunci pembatas laju (throttle key) untuk permintaan ini.
+     * Dapatkan kunci pembatas laju (throttle key) berbasis IP & identitas.
      */
     public function throttleKey(): string
     {
         $identifier = $this->input('login') ?: $this->input('email');
 
         return Str::transliterate(Str::lower($identifier).'|'.$this->ip());
+    }
+
+    /**
+     * Kunci pembatas laju cadangan berbasis akun untuk mencegah spoofing IP.
+     */
+    public function accountThrottleKey(): string
+    {
+        $identifier = $this->input('login') ?: $this->input('email');
+
+        return 'login-account|'.Str::transliterate(Str::lower((string) $identifier));
     }
 }

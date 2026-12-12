@@ -49,7 +49,7 @@ class DomainEnumsTest extends TestCase
         $this->assertSame('REJECTED', PhoneStatus::REJECTED->value);
         $this->assertSame('REVOKED', PhoneStatus::REVOKED->value);
 
-        $this->assertSame('Disetujui', PhoneStatus::APPROVED->label());
+        $this->assertSame('Aktif', PhoneStatus::APPROVED->label());
     }
 
     public function test_user_role_matches_spatie_convention(): void
@@ -61,7 +61,9 @@ class DomainEnumsTest extends TestCase
         $this->assertSame('pimpinan', UserRole::PIMPINAN->value);
         $this->assertSame('pegawai', UserRole::PEGAWAI->value);
 
-        $this->assertSame('Petugas Pintu Utama (P2U)', UserRole::PETUGAS_P2U->label());
+        $this->assertSame('Petugas P2U', UserRole::PETUGAS_P2U->label());
+        $this->assertSame('Admin', UserRole::ADMIN_SPION->label());
+        $this->assertSame('Kasubsi Keamanan', UserRole::VALIDATOR->label());
     }
 
     public function test_validation_status_cases_and_indonesian_labels(): void

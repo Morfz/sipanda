@@ -3,7 +3,6 @@
 namespace App\Livewire\Scan;
 
 use App\Enums\AnomalyType;
-use App\Enums\Direction;
 use App\Enums\InspectionResult;
 use App\Models\Employee;
 use App\Models\Phone;
@@ -12,7 +11,9 @@ use App\Models\Violation;
 use App\Services\ScanResult;
 use App\Services\ScanService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Index extends Component
@@ -21,11 +22,14 @@ class Index extends Component
     public string $scanInput = '';
 
     // Status Layar: 'STANDBY', 'SUCCESS', 'FLAGGED', 'ANOMALY', 'DOUBLE_SCAN', 'FAILED'
+    #[Locked]
     public string $screenState = 'STANDBY';
+    #[Locked]
     public ?array $resultData = null;
 
     // Modal Tandai Masalah Manual
     public bool $showFlagModal = false;
+    #[Locked]
     public ?int $targetLogId = null;
     public string $flagNotes = '';
 
@@ -112,9 +116,10 @@ class Index extends Component
             'timestamp' => now()->format('H:i:s'),
         ];
 
-        // Bunyikan audio Web Audio API via event peramban
+        // Bunyikan audio Web Audio API via event peramban dan kembalikan fokus ke input scan
         $soundType = $result->isSuccess() && !$result->hasAnomaly() ? 'success' : 'error';
         $this->dispatch('play-scan-sound', type: $soundType);
+        $this->dispatch('refocus-scan-input');
     }
 
     /**
@@ -122,8 +127,7 @@ class Index extends Component
      */
     public function confirmOk(): void
     {
-        $this->screenState = 'STANDBY';
-        $this->resultData = null;
+        $this->resetToStandby();
     }
 
     /**
@@ -157,13 +161,26 @@ class Index extends Component
             'flagNotes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $log = PhoneLog::with(['phone', 'employee'])->find($this->targetLogId);
-        if ($log) {
-            // Cegah penandaan jika log pada tanggal terkait telah divalidasi dan dikunci oleh Ka.KPLP
+        $lockedBlocked = false;
+
+        DB::transaction(function () use (&$lockedBlocked) {
+            $log = PhoneLog::with(['phone', 'employee'])->find($this->targetLogId);
+            if (! $log) {
+                return;
+            }
+
+            // Cegah penandaan jika log pada tanggal terkait telah divalidasi dan dikunci oleh Kasubsi Keamanan
             if ($log->isLocked()) {
-                $this->showFlagModal = false;
-                $this->reset(['targetLogId', 'flagNotes']);
-                session()->flash('error', 'Log pemindaian pada tanggal ini telah divalidasi dan dikunci oleh Ka.KPLP.');
+                $lockedBlocked = true;
+                return;
+            }
+
+            $alreadyFlagged = $log->anomaly_type === AnomalyType::MANUAL_FLAG
+                || Violation::where('phone_log_id', $log->id)
+                    ->where('type', AnomalyType::MANUAL_FLAG->value)
+                    ->exists();
+
+            if ($alreadyFlagged) {
                 return;
             }
 
@@ -189,10 +206,19 @@ class Index extends Component
                 $this->resultData['anomalyLabel'] = 'Ditandai Petugas (Manual Flag)';
                 $this->screenState = 'FLAGGED';
             }
+        });
+
+        if ($lockedBlocked) {
+            $this->showFlagModal = false;
+            $this->reset(['targetLogId', 'flagNotes']);
+            session()->flash('error', 'Log pemindaian pada tanggal ini telah divalidasi dan dikunci oleh Kasubsi Keamanan.');
+            $this->dispatch('refocus-scan-input');
+            return;
         }
 
         $this->showFlagModal = false;
         $this->reset(['targetLogId', 'flagNotes']);
+        $this->dispatch('refocus-scan-input');
     }
 
     /**
@@ -237,6 +263,7 @@ class Index extends Component
     {
         $this->screenState = 'STANDBY';
         $this->resultData = null;
+        $this->dispatch('refocus-scan-input');
     }
 
     public function render(ScanService $scanService): View

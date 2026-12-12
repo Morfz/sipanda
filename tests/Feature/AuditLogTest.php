@@ -8,16 +8,16 @@ use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
-    $this->superAdmin = User::where('username', 'superadmin')->first();
-    $this->adminSpion = User::where('username', 'operator')->first();
-    $this->validator  = User::where('username', 'validator')->first();
+    $this->admin     = User::where('username', 'admin')->first();
+    $this->p2u       = User::where('username', 'p2u')->first();
+    $this->validator = User::where('username', 'validator')->first();
 });
 
-test('halaman audit trail hanya dapat diakses oleh super_admin', function () {
+test('halaman audit trail hanya dapat diakses oleh admin', function () {
     $this->get(route('system.audit'))
         ->assertRedirect(route('login'));
 
-    $this->actingAs($this->adminSpion)
+    $this->actingAs($this->p2u)
         ->get(route('system.audit'))
         ->assertStatus(403);
 
@@ -25,22 +25,22 @@ test('halaman audit trail hanya dapat diakses oleh super_admin', function () {
         ->get(route('system.audit'))
         ->assertStatus(403);
 
-    $this->actingAs($this->superAdmin)
+    $this->actingAs($this->admin)
         ->get(route('system.audit'))
         ->assertStatus(200);
 });
 
 test('audit log menampilkan rekaman aktivitas dan filter berfungsi', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     // Buat beberapa log aktivitas buatan
     activity('settings')
-        ->causedBy($this->superAdmin)
+        ->causedBy($this->admin)
         ->withProperties(['key' => 'institution_name', 'attributes' => ['value' => 'Lapas Baru']])
         ->log('Pengaturan nama instansi diubah');
 
     activity('employees')
-        ->causedBy($this->superAdmin)
+        ->causedBy($this->admin)
         ->withProperties(['attributes' => ['name' => 'Budi Santoso']])
         ->log('Pegawai baru didaftarkan');
 
@@ -53,10 +53,10 @@ test('audit log menampilkan rekaman aktivitas dan filter berfungsi', function ()
 });
 
 test('modal rincian audit log menampilkan perbandingan nilai lama dan baru', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     $activity = activity('settings')
-        ->causedBy($this->superAdmin)
+        ->causedBy($this->admin)
         ->withProperties([
             'old' => ['value' => 'Nilai Lama'],
             'attributes' => ['value' => 'Nilai Baru'],

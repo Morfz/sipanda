@@ -56,12 +56,12 @@ function Install-SipandaApp {
     # 2. Inisialisasi Direktori Data
     Initialize-DataDirectories -DataDir $DataDir
 
-    # 3. Penanganan Mode Upgrade
+    # 3. Penanganan Mode Upgrade: hentikan Apache dulu agar WAL tersinkron sebelum backup
     $preBackup = $null
     if ($IsUpgrade) {
-        $preBackup = Invoke-PreUpgradeBackup -DataDir $DataDir
         Stop-ApacheService -ServiceName "SIPANDA-Web" -AppDir $AppDir -DryRun:$DryRun
         Stop-ApacheService -ServiceName "SPION-Web" -AppDir $AppDir -DryRun:$DryRun
+        $preBackup = Invoke-PreUpgradeBackup -DataDir $DataDir
     }
 
     # 4. Konfigurasi Lingkungan
@@ -96,7 +96,13 @@ function Install-SipandaApp {
         }
     }
 
-    # 7. Optimasi Cache Laravel
+    # 7. Tautan Storage Publik & Optimasi Cache Laravel
+    if (-not $DryRun -and !(Test-Path "$AppDir\public\storage") -and (Test-Path "$AppDir\artisan")) {
+        $phpLink = if (Test-Path "$AppDir\php\php.exe") { "$AppDir\php\php.exe" } elseif (Get-Command php -ErrorAction SilentlyContinue) { (Get-Command php).Source } else { "" }
+        if ($phpLink) {
+            & $phpLink "$AppDir\artisan" storage:link --no-interaction 2>$null | Out-Null
+        }
+    }
     Invoke-CacheOptimization -AppDir $AppDir -DryRun:$DryRun
 
     # 8. Penegakan Hak Akses Minimum
@@ -111,9 +117,8 @@ function Install-SipandaApp {
     # 11. Konfigurasi Windows Firewall
     Add-FirewallRule -Port $Port -DryRun:$DryRun
 
-    # 12. Pembuatan Pintasan Desktop & Berkas Informasi
-    Create-SipandaShortcuts -AppDir $AppDir -Port $Port -DryRun:$DryRun
-    Create-AlamatInfoFile -Port $Port -DryRun:$DryRun
+    # 12. Pintasan Start Menu tetap dibuat oleh Inno Setup; Desktop dibiarkan bersih
+    Remove-SipandaShortcuts -DryRun:$DryRun
 
     Write-SipandaLog -Message "PEMASANGAN SIPANDA BERHASIL DISELESAIKAN SECARA LENGKAP!" -Level "SUCCESS" -LogFile $LogFile
     Write-SipandaLog -Message "================================================================================" -Level "INFO" -LogFile $LogFile
@@ -153,15 +158,15 @@ function Update-SipandaApp {
     Write-SipandaLog -Message "Direktori Aplikasi : $AppDir" -Level "INFO" -LogFile $LogFile
     Write-SipandaLog -Message "Direktori Data     : $DataDir" -Level "INFO" -LogFile $LogFile
 
-    # 1. Buat Cadangan Pra-Pembaruan
+    # 1. Hentikan Layanan Web lebih dulu agar berkas SQLite WAL bersih saat pencadangan
+    Stop-ApacheService -ServiceName "SIPANDA-Web" -AppDir $AppDir -DryRun:$DryRun
+    Stop-ApacheService -ServiceName "SPION-Web" -AppDir $AppDir -DryRun:$DryRun
+
+    # 2. Buat Cadangan Pra-Pembaruan
     $preBackup = Invoke-PreUpgradeBackup -DataDir $DataDir
     if (-not $preBackup) {
         Write-SipandaLog -Message "Peringatan: Berkas database belum ada atau kosong, melanjutkan tanpa cadangan." -Level "WARN" -LogFile $LogFile
     }
-
-    # 2. Hentikan Layanan Web
-    Stop-ApacheService -ServiceName "SIPANDA-Web" -AppDir $AppDir -DryRun:$DryRun
-    Stop-ApacheService -ServiceName "SPION-Web" -AppDir $AppDir -DryRun:$DryRun
 
     # 3. Pembaruan Berkas Program
     $isGitRepo = (Test-Path "$AppDir\.git") -or $FromGit
@@ -209,7 +214,13 @@ function Update-SipandaApp {
         throw "Pembaruan GAGAL pada tahap migrasi database. Basis data telah dikembalikan ke kondisi cadangan."
     }
 
-    # 7. Eksekusi Seeder Produksi & Optimasi Cache
+    # 7. Tautan Storage Publik, Seeder Produksi & Optimasi Cache
+    if (-not $DryRun -and !(Test-Path "$AppDir\public\storage") -and (Test-Path "$AppDir\artisan")) {
+        $phpLink = if (Test-Path "$AppDir\php\php.exe") { "$AppDir\php\php.exe" } elseif (Get-Command php -ErrorAction SilentlyContinue) { (Get-Command php).Source } else { "" }
+        if ($phpLink) {
+            & $phpLink "$AppDir\artisan" storage:link --no-interaction 2>$null | Out-Null
+        }
+    }
     Invoke-DatabaseSeed -AppDir $AppDir -DryRun:$DryRun | Out-Null
     Invoke-CacheOptimization -AppDir $AppDir -DryRun:$DryRun
 
@@ -234,12 +245,24 @@ function Uninstall-SipandaApp {
         Assert-IsAdmin
     }
 
+    if (-not $KeepData -and $LogFile -and $LogFile.StartsWith($DataDir, [System.StringComparison]::OrdinalIgnoreCase)) {
+        $LogFile = "$env:TEMP\sipanda-hapus.log"
+    }
+
     Write-SipandaLog -Message "================================================================================" -Level "INFO" -LogFile $LogFile
     Write-SipandaLog -Message "                   MEMULAI PROSES PENGHAPUSAN SIPANDA                           " -Level "INFO" -LogFile $LogFile
     Write-SipandaLog -Message "Folder Aplikasi : $AppDir" -Level "INFO" -LogFile $LogFile
     Write-SipandaLog -Message "Folder Data     : $DataDir (Pertahankan Data: $KeepData)" -Level "INFO" -LogFile $LogFile
 
-    # 1. Hentikan dan Cabut Layanan Windows Service
+    # 1. Hentikan seluruh proses aktif dan Cabut Layanan Windows Service
+    if (-not $DryRun) {
+        try {
+            Stop-Process -Name "SIPANDA-Panel", "httpd", "php", "cloudflared" -Force -ErrorAction SilentlyContinue
+            Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
+                Where-Object { $_.CommandLine -match 'services[/\\]whatsapp' } |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        } catch { }
+    }
     Uninstall-ApacheService -AppDir $AppDir -ServiceName "SIPANDA-Web" -DryRun:$DryRun
 
     # 2. Hapus Tugas Terjadwal
@@ -262,7 +285,12 @@ function Uninstall-SipandaApp {
     } else {
         Write-SipandaLog -Message "PERINGATAN: Menghapus folder data '$DataDir' secara permanen..." -Level "WARN" -LogFile $LogFile
         if (-not $DryRun -and (Test-Path $DataDir)) {
+            Start-Sleep -Milliseconds 1200
             Remove-Item -Path $DataDir -Recurse -Force -ErrorAction SilentlyContinue
+            if (Test-Path $DataDir) {
+                Start-Sleep -Milliseconds 1000
+                Remove-Item -Path $DataDir -Recurse -Force -ErrorAction SilentlyContinue
+            }
         }
         Write-SipandaLog -Message "Folder data '$DataDir' telah dihapus." -Level "SUCCESS" -LogFile $LogFile
     }

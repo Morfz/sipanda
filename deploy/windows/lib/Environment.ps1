@@ -63,12 +63,8 @@ function Configure-ApacheHttpd {
         New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
     }
 
-    $targetDir = Split-Path -Parent $TargetFile
-    if (!(Test-Path $targetDir)) {
-        New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-    }
-
-    [System.IO.File]::WriteAllText($TargetFile, $content, [System.Text.Encoding]::UTF8)
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($TargetFile, $content, $utf8NoBom)
     Write-SipandaLog -Message "Konfigurasi Apache httpd.conf berhasil ditulis ke: $TargetFile (Port: $Port)" -Level "SUCCESS"
 }
 
@@ -122,7 +118,8 @@ function Configure-PhpIni {
         New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
     }
 
-    [System.IO.File]::WriteAllText($TargetFile, $content, [System.Text.Encoding]::UTF8)
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($TargetFile, $content, $utf8NoBom)
     Write-SipandaLog -Message "Konfigurasi php.ini berhasil diperbarui dengan DATA_DIR: $DataDir (ext: $phpDirSlash/ext)" -Level "SUCCESS"
 }
 
@@ -158,7 +155,7 @@ function Set-EnvKey {
         $lines += "$Key=$Value"
     }
 
-    [System.IO.File]::WriteAllLines($EnvFile, $lines, [System.Text.Encoding]::UTF8)
+    [System.IO.File]::WriteAllLines($EnvFile, $lines, (New-Object System.Text.UTF8Encoding($false)))
 }
 
 function Configure-LaravelEnv {
@@ -181,6 +178,7 @@ function Configure-LaravelEnv {
 
     $dbFile = "$DataDir\database\database.sqlite"
     $appUrl = Get-AppUrl -Port $Port
+    $safeInstitution = $InstitutionName.Replace('"', '\"')
 
     Set-EnvKey -EnvFile $envFile -Key "APP_NAME" -Value "SIPANDA"
     Set-EnvKey -EnvFile $envFile -Key "APP_ENV" -Value "production"
@@ -188,8 +186,16 @@ function Configure-LaravelEnv {
     Set-EnvKey -EnvFile $envFile -Key "APP_URL" -Value $appUrl
     Set-EnvKey -EnvFile $envFile -Key "DB_CONNECTION" -Value "sqlite"
     Set-EnvKey -EnvFile $envFile -Key "DB_DATABASE" -Value (Format-ToForwardSlash $dbFile)
-    Set-EnvKey -EnvFile $envFile -Key "SIPANDA_INSTITUTION_NAME" -Value "`"$InstitutionName`""
-    Set-EnvKey -EnvFile $envFile -Key "SPION_INSTITUTION_NAME" -Value "`"$InstitutionName`""
+    Set-EnvKey -EnvFile $envFile -Key "SIPANDA_INSTITUTION_NAME" -Value "`"$safeInstitution`""
+    Set-EnvKey -EnvFile $envFile -Key "SPION_INSTITUTION_NAME" -Value "`"$safeInstitution`""
+
+    # Buat APP_KEY unik hanya bila .env baru atau belum memiliki APP_KEY
+    if (!(Select-String -Path $envFile -Pattern '^APP_KEY=\S+' -Quiet) -and (Test-Path "$AppDir\artisan")) {
+        $phpKey = if (Test-Path "$AppDir\php\php.exe") { "$AppDir\php\php.exe" } elseif (Get-Command php -ErrorAction SilentlyContinue) { (Get-Command php).Source } else { "" }
+        if ($phpKey) {
+            & $phpKey "$AppDir\artisan" key:generate --force 2>$null | Out-Null
+        }
+    }
 
     Write-SipandaLog -Message "Konfigurasi .env produksi berhasil diterapkan: $envFile" -Level "SUCCESS"
 }
@@ -215,9 +221,23 @@ function Set-SecurityAcls {
         # Folder Aplikasi: Read & Execute untuk NT AUTHORITY\LocalService
         & icacls.exe "$AppDir" /grant "NT AUTHORITY\LocalService:(OI)(CI)RX" /T /Q | Out-Null
 
-        # Folder Data: Modify untuk NT AUTHORITY\LocalService, Full Control untuk Administrators & SYSTEM
-        & icacls.exe "$DataDir" /grant "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
-        & icacls.exe "$DataDir" /grant "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" /T /Q | Out-Null
+        # Subfolder runtime yang butuh hak tulis di bawah AppDir (aman walau terpasang di Program Files)
+        foreach ($sub in @("apache\logs", "storage", "bootstrap\cache")) {
+            $subPath = Join-Path $AppDir $sub
+            if (!(Test-Path $subPath)) {
+                New-Item -ItemType Directory -Path $subPath -Force | Out-Null
+            }
+            & icacls.exe "$subPath" /grant "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
+        }
+
+        $waDir = Join-Path $AppDir "services\whatsapp"
+        if (Test-Path $waDir) {
+            & icacls.exe "$waDir" /remove "Users" /T /Q 2>$null | Out-Null
+            & icacls.exe "$waDir" /grant "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "NT AUTHORITY\LocalService:(OI)(CI)M" /T /Q | Out-Null
+        }
+
+        # Folder Data: hapus pewarisan dari C:\, izinkan hanya LocalService (M) dan Administrators/SYSTEM (F)
+        & icacls.exe "$DataDir" /inheritance:r /grant "NT AUTHORITY\LocalService:(OI)(CI)M" "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" /T /Q | Out-Null
 
         Write-SipandaLog -Message "Izin akses berkas aman (LocalService RX pada App, M pada Data) berhasil ditegakkan." -Level "SUCCESS"
     } catch {
@@ -232,8 +252,9 @@ function Save-InstallMetadata {
         [int]$Port
     )
 
-    [System.IO.File]::WriteAllText("$AppDir\port.txt", $Port.ToString(), [System.Text.Encoding]::UTF8)
-    [System.IO.File]::WriteAllText("$AppDir\datadir.txt", $DataDir, [System.Text.Encoding]::UTF8)
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText("$AppDir\port.txt", $Port.ToString(), $utf8NoBom)
+    [System.IO.File]::WriteAllText("$AppDir\datadir.txt", $DataDir, $utf8NoBom)
     Write-SipandaLog -Message "Metadata instalasi tersimpan: port.txt ($Port), datadir.txt ($DataDir)" -Level "INFO"
 }
 

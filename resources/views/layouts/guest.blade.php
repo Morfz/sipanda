@@ -33,8 +33,9 @@
                 {{ $slot }}
             </div>
 
-            <div class="mt-8 text-center text-xs text-slate-400">
-                &copy; {{ date('Y') }} Kementerian Imigrasi dan Pemasyarakatan RI &bull; SIPANDA v1.0.0
+            <div class="mt-8 text-center text-xs text-slate-400 space-y-1.5">
+                <div>&copy; {{ date('Y') }} Kementerian Imigrasi dan Pemasyarakatan RI &bull; SIPANDA v1.4.2</div>
+                <div><x-developer-credit /></div>
             </div>
         </div>
     </body>

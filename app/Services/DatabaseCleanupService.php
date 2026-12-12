@@ -33,9 +33,9 @@ class DatabaseCleanupService
 
     /**
      * Bersihkan seluruh data demo/dummy agar basis data bersih 100%.
-     * Mempertahankan peran, izin, pengaturan sistem, dan akun super_admin.
+     * Mempertahankan peran, izin, pengaturan sistem, dan akun Admin.
      *
-     * @param bool $wipeUsers Hapus juga akun demo non-superadmin
+     * @param bool $wipeUsers Hapus juga akun demo non-Admin
      * @return array{deleted_employees: int, deleted_phones: int, deleted_logs: int, deleted_validations: int, deleted_violations: int, deleted_users: int}
      */
     public function cleanDemoData(bool $wipeUsers = false): array
@@ -52,13 +52,13 @@ class DatabaseCleanupService
             DB::table('phones')->delete();
             DB::table('employees')->delete();
 
-            // 3. Hapus akun pengguna demo jika diminta (pertahankan super_admin)
+            // 3. Hapus akun pengguna demo jika diminta (pertahankan akun Admin)
             $deletedUsersCount = 0;
             if ($wipeUsers) {
-                $superAdminRole = UserRole::SUPER_ADMIN->value;
-                $superAdminIds = User::role($superAdminRole)->pluck('id');
+                $adminIds = User::whereHas('roles', fn ($q) => $q->whereIn('name', UserRole::adminRoles()))
+                    ->pluck('id');
 
-                $usersToDelete = User::whereNotIn('id', $superAdminIds)->get();
+                $usersToDelete = User::whereNotIn('id', $adminIds)->get();
                 $deletedUsersCount = $usersToDelete->count();
 
                 foreach ($usersToDelete as $user) {

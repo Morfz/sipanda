@@ -15,28 +15,26 @@ beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
 });
 
-test('super_admin dan admin_spion dapat mengakses master pegawai, peran lain ditolak 403', function () {
-    $superAdmin = User::where('email', 'admin@spion.local')->first();
-    $adminSpion = User::where('email', 'operator@spion.local')->first();
+test('admin dapat mengakses master pegawai, peran lain ditolak 403', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
-    $pimpinan = User::where('email', 'kalapas@spion.local')->first();
+
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $pegawai = User::factory()->create();
     $pegawai->assignRole(UserRole::PEGAWAI->value);
 
     // Diizinkan: 200 OK
-    $this->actingAs($superAdmin)->get(route('employees'))->assertOk();
-    $this->actingAs($adminSpion)->get(route('employees'))->assertOk();
+    $this->actingAs($admin)->get(route('employees'))->assertOk();
 
     // Ditolak: 403 Forbidden
     $this->actingAs($p2u)->get(route('employees'))->assertStatus(403);
     $this->actingAs($validator)->get(route('employees'))->assertStatus(403);
-    $this->actingAs($pimpinan)->get(route('employees'))->assertStatus(403);
     $this->actingAs($pegawai)->get(route('employees'))->assertStatus(403);
 });
 
 test('komponen livewire master pegawai dapat dirender dengan statistik data', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     Employee::create([
         'nip' => '198501012010011001',
@@ -66,7 +64,7 @@ test('komponen livewire master pegawai dapat dirender dengan statistik data', fu
 });
 
 test('admin dapat menambah pegawai baru dan mencatat activity log', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     Livewire::actingAs($admin)
         ->test(\App\Livewire\Employees\Index::class)
@@ -96,7 +94,7 @@ test('admin dapat menambah pegawai baru dan mencatat activity log', function () 
 });
 
 test('tambah pegawai dengan NIP duplikat memicu pesan error validasi', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     Employee::create([
         'nip' => '199001012015011005',
@@ -118,7 +116,7 @@ test('tambah pegawai dengan NIP duplikat memicu pesan error validasi', function 
 
 test('admin dapat mengunggah foto saat membuat pegawai baru', function () {
     Storage::fake('public');
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $fakePhoto = UploadedFile::fake()->image('pegawai_foto.jpg', 200, 200);
 
@@ -140,7 +138,7 @@ test('admin dapat mengunggah foto saat membuat pegawai baru', function () {
 });
 
 test('admin dapat mengubah data pegawai yang ada', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '198808082011011003',
@@ -166,7 +164,7 @@ test('admin dapat mengubah data pegawai yang ada', function () {
 });
 
 test('admin dapat mengalihkan status aktif/nonaktif pegawai', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '198707072010011002',
@@ -190,7 +188,7 @@ test('admin dapat mengalihkan status aktif/nonaktif pegawai', function () {
 });
 
 test('admin dapat menghapus pegawai dengan mekanisme soft delete', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $employee = Employee::create([
         'nip' => '198606062009011001',
@@ -212,7 +210,7 @@ test('admin dapat menghapus pegawai dengan mekanisme soft delete', function () {
 });
 
 test('fitur pencarian dan filter unit berfungsi dengan benar', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     Employee::create([
         'nip' => '111122223333444455',
@@ -247,7 +245,7 @@ test('fitur pencarian dan filter unit berfungsi dengan benar', function () {
 });
 
 test('rute unduhan template Excel berfungsi mengembalikan file .xlsx', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $response = $this->actingAs($admin)->get(route('employees.template'));
     $response->assertOk();
@@ -337,4 +335,26 @@ test('acceptance criteria ac m2: impor 100 baris data pegawai selesai < 10 detik
 
     // Verifikasi total pegawai tersimpan
     expect(Employee::where('full_name', 'like', 'Pegawai Benchmark %')->count())->toBe(100);
+});
+
+test('input NIP milik pegawai yang sudah di-soft-delete ditolak validasi tanpa crash SQLite UNIQUE', function () {
+    $admin = User::where('email', 'admin@spion.local')->first();
+
+    $deleted = Employee::create([
+        'nip' => '199101012015011999',
+        'full_name' => 'Pegawai Arsip',
+        'position' => 'Staff',
+        'unit' => 'Kamrib',
+        'is_active' => true,
+    ]);
+    $deleted->delete();
+
+    Livewire::actingAs($admin)
+        ->test(\App\Livewire\Employees\Index::class)
+        ->set('nip', '199101012015011999')
+        ->set('full_name', 'Pegawai Baru')
+        ->set('position', 'Staff')
+        ->set('unit', 'Kamrib')
+        ->call('saveEmployee')
+        ->assertHasErrors(['nip']);
 });

@@ -18,27 +18,25 @@ beforeEach(function () {
 });
 
 test('peran yang berhak dapat mengakses halaman log, peran pegawai ditolak 403', function () {
-    $superAdmin = User::where('email', 'admin@spion.local')->first();
-    $adminSpion = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
     $p2u = User::where('email', 'p2u@spion.local')->first();
     $validator = User::where('email', 'validator@spion.local')->first();
-    $pimpinan = User::where('email', 'kalapas@spion.local')->first();
+
+    \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'pegawai', 'guard_name' => 'web']);
     $pegawai = User::factory()->create();
     $pegawai->assignRole('pegawai');
 
     // Diizinkan: 200 OK
-    $this->actingAs($superAdmin)->get(route('logs'))->assertOk();
-    $this->actingAs($adminSpion)->get(route('logs'))->assertOk();
+    $this->actingAs($admin)->get(route('logs'))->assertOk();
     $this->actingAs($p2u)->get(route('logs'))->assertOk();
     $this->actingAs($validator)->get(route('logs'))->assertOk();
-    $this->actingAs($pimpinan)->get(route('logs'))->assertOk();
 
     // Ditolak: 403 Forbidden
     $this->actingAs($pegawai)->get(route('logs'))->assertStatus(403);
 });
 
 test('komponen livewire log dapat memfilter data berdasarkan kata kunci, arah, dan anomali', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $emp1 = Employee::create([
         'nip' => '198101012005011001',
@@ -126,7 +124,7 @@ test('komponen livewire log dapat memfilter data berdasarkan kata kunci, arah, d
 });
 
 test('rincian modal log dapat dibuka dan menampilkan detail audit', function () {
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     $emp = Employee::create([
         'nip' => '198303032008011003',
@@ -178,7 +176,7 @@ test('ekspor excel log berfungsi dan memanggil excel download', function () {
 
     Carbon::setTestNow(Carbon::create(2026, 10, 30, 10, 0, 0));
 
-    $admin = User::where('email', 'operator@spion.local')->first();
+    $admin = User::where('email', 'admin@spion.local')->first();
 
     Livewire::actingAs($admin)
         ->test(\App\Livewire\Logs\Index::class)

@@ -26,7 +26,7 @@ try {
     // Fallback saat database belum siap atau saat proses build
 }
 
-// 3. Pengingat (Reminder) otomatis untuk Validator / Ka.KPLP via WhatsApp
+// 3. Pengingat (Reminder) otomatis untuk Validator / Kasubsi Keamanan via WhatsApp
 Schedule::command('sipanda:send-validator-reminder')
     ->dailyAt($reminderTime)
     ->when(function () {

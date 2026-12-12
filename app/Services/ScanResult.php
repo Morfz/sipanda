@@ -29,11 +29,6 @@ class ScanResult
         return $this->success;
     }
 
-    public function isDoubleScan(): bool
-    {
-        return $this->status === 'DOUBLE_SCAN';
-    }
-
     public function hasAnomaly(): bool
     {
         return !is_null($this->anomalyType);

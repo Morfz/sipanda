@@ -12,13 +12,12 @@ use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->seed(RoleAndUserSeeder::class);
-    $this->superAdmin = User::where('username', 'superadmin')->first();
-    $this->adminSpion = User::where('username', 'operator')->first();
+    $this->admin      = User::where('username', 'admin')->first();
     $this->petugasP2u = User::where('username', 'p2u')->first();
     $this->validator  = User::where('username', 'validator')->first();
 });
 
-test('halaman status sistem M10 hanya dapat diakses oleh super_admin dan admin_spion', function () {
+test('halaman status sistem M10 hanya dapat diakses oleh admin', function () {
     // Tamu tanpa login ditolak ke login
     $this->get(route('system.status'))
         ->assertRedirect(route('login'));
@@ -32,18 +31,14 @@ test('halaman status sistem M10 hanya dapat diakses oleh super_admin dan admin_s
         ->get(route('system.status'))
         ->assertStatus(403);
 
-    // Super Admin dan Admin SPION diizinkan (200 OK)
-    $this->actingAs($this->superAdmin)
-        ->get(route('system.status'))
-        ->assertStatus(200);
-
-    $this->actingAs($this->adminSpion)
+    // Admin diizinkan (200 OK)
+    $this->actingAs($this->admin)
         ->get(route('system.status'))
         ->assertStatus(200);
 });
 
 test('komponen status sistem menampilkan 4 indikator visual kesehatan sistem', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     Livewire::test(\App\Livewire\System\Status::class)
         ->assertSee('Kesehatan Basis Data')
@@ -54,8 +49,8 @@ test('komponen status sistem menampilkan 4 indikator visual kesehatan sistem', f
         ->assertSee('Petunjuk Pemulihan Cadangan Data (Restore)');
 });
 
-test('super admin dapat memicu pencadangan data manual', function () {
-    $this->actingAs($this->superAdmin);
+test('admin dapat memicu pencadangan data manual', function () {
+    $this->actingAs($this->admin);
 
     Livewire::test(\App\Livewire\System\Status::class)
         ->call('triggerBackup')
@@ -65,12 +60,11 @@ test('super admin dapat memicu pencadangan data manual', function () {
     expect(Setting::lastBackupAt())->not->toBeNull();
 });
 
-test('admin spion tidak dapat memicu pencadangan manual', function () {
-    $this->actingAs($this->adminSpion);
+test('non-admin ditolak saat memicu pencadangan manual', function () {
+    $this->actingAs($this->validator);
 
     Livewire::test(\App\Livewire\System\Status::class)
-        ->call('triggerBackup')
-        ->assertSee('Hanya Super Admin yang berwenang');
+        ->assertForbidden();
 });
 
 test('berkas diagnosa mandiri M10 yang dihasilkan bebas dari data pribadi pegawai', function () {
@@ -132,7 +126,7 @@ test('berkas diagnosa mandiri M10 yang dihasilkan bebas dari data pribadi pegawa
 });
 
 test('kondisi kegagalan cadangan disimulasikan tampil merah dengan saran tindakan jelas', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     // Simulasikan status cadangan failed dan waktu lampau > 48 jam
     Setting::set('last_backup_status', 'failed');
@@ -145,7 +139,7 @@ test('kondisi kegagalan cadangan disimulasikan tampil merah dengan saran tindaka
 });
 
 test('komponen status sistem menampilkan banner cloudflare tunnel dan dapat mengirim ke whatsapp', function () {
-    $this->actingAs($this->superAdmin);
+    $this->actingAs($this->admin);
 
     $tunnelPath = storage_path('app/tunnel.json');
     File::put($tunnelPath, json_encode([

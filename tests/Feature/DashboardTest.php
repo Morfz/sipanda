@@ -29,11 +29,9 @@ test('tamu tidak terautentikasi dialihkan ke halaman login saat mengakses /dashb
 
 test('seluruh peran terautentikasi yang diizinkan dapat mengakses dashboard monitoring M6', function () {
     $roles = [
-        UserRole::SUPER_ADMIN->value,
         UserRole::ADMIN_SPION->value,
         UserRole::PETUGAS_P2U->value,
         UserRole::VALIDATOR->value,
-        UserRole::PIMPINAN->value,
     ];
 
     foreach ($roles as $roleName) {
@@ -44,14 +42,14 @@ test('seluruh peran terautentikasi yang diizinkan dapat mengakses dashboard moni
             ->assertSeeLivewire(DashboardIndex::class);
     }
 
-    // Role pegawai ditolak 403
+    Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $pegawai = User::factory()->create();
     $pegawai->assignRole(UserRole::PEGAWAI->value);
     $this->actingAs($pegawai)->get('/dashboard')->assertForbidden();
 });
 
 test('komponen livewire dashboard menghitung angka metrik kartu yang cocok persis dengan data log dan handphone (AC M6)', function () {
-    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $admin = User::role(UserRole::ADMIN_SPION->value)->first();
 
     // 1. Siapkan Pegawai
     $emp1 = Employee::create([
@@ -156,7 +154,7 @@ test('komponen livewire dashboard menghitung angka metrik kartu yang cocok persi
 });
 
 test('komponen dashboard menghasilkan dataset grafik tren 30 hari, distribusi unit, dan jam tersibuk', function () {
-    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $admin = User::role(UserRole::ADMIN_SPION->value)->first();
     $this->actingAs($admin);
 
     Livewire::test(DashboardIndex::class)
@@ -176,7 +174,7 @@ test('komponen dashboard menghasilkan dataset grafik tren 30 hari, distribusi un
 });
 
 test('komponen dashboard menampilkan 10 log scan terbaru dan anomali terbuka', function () {
-    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $admin = User::role(UserRole::ADMIN_SPION->value)->first();
 
     $emp = Employee::create([
         'nip' => '198801012012011001',
@@ -235,7 +233,7 @@ test('komponen dashboard menampilkan 10 log scan terbaru dan anomali terbuka', f
 });
 
 test('petugas dapat menindaklanjuti kasus anomali terbuka melalui modal penanganan', function () {
-    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $admin = User::role(UserRole::ADMIN_SPION->value)->first();
 
     $violation = Violation::create([
         'type' => 'MANUAL_FLAG',
@@ -263,7 +261,7 @@ test('petugas dapat menindaklanjuti kasus anomali terbuka melalui modal penangan
 });
 
 test('penanganan anomali mewajibkan catatan tindak lanjut minimal 3 karakter', function () {
-    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $admin = User::role(UserRole::ADMIN_SPION->value)->first();
 
     $violation = Violation::create([
         'type' => 'STILL_INSIDE',
@@ -289,7 +287,7 @@ test('penanganan anomali mewajibkan catatan tindak lanjut minimal 3 karakter', f
 });
 
 test('pengguna dapat mengalihkan status polling auto-refresh', function () {
-    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $admin = User::role(UserRole::ADMIN_SPION->value)->first();
     $this->actingAs($admin);
 
     Livewire::test(DashboardIndex::class)
@@ -302,11 +300,9 @@ test('pengguna dapat mengalihkan status polling auto-refresh', function () {
 
 test('rute json charts-data mengembalikan 200 dan struktur data lengkap untuk seluruh role yang berhak', function () {
     $roles = [
-        UserRole::SUPER_ADMIN->value,
         UserRole::ADMIN_SPION->value,
         UserRole::PETUGAS_P2U->value,
         UserRole::VALIDATOR->value,
-        UserRole::PIMPINAN->value,
     ];
 
     foreach ($roles as $roleName) {
@@ -338,7 +334,7 @@ test('rute json charts-data menolak tamu 302 dan menolak peran pegawai 403', fun
     $guestResponse = $this->get(route('dashboard.charts.data'));
     $guestResponse->assertRedirect('/login');
 
-    // 2. Peran Pegawai ditolak 403
+    Role::firstOrCreate(['name' => UserRole::PEGAWAI->value, 'guard_name' => 'web']);
     $pegawai = User::factory()->create();
     $pegawai->assignRole(UserRole::PEGAWAI->value);
     $response = $this->actingAs($pegawai)->get(route('dashboard.charts.data'));
@@ -351,7 +347,7 @@ test('rute json charts-data mengembalikan struktur valid saat basis data kosong'
     Phone::query()->delete();
     Cache::flush();
 
-    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $admin = User::role(UserRole::ADMIN_SPION->value)->first();
     $response = $this->actingAs($admin)->getJson(route('dashboard.charts.data'));
 
     $response->assertOk()
@@ -370,7 +366,7 @@ test('rute json charts-data mengembalikan struktur valid saat basis data kosong'
 });
 
 test('markup dashboard mengisolasi grafik sebagai pulau js mandiri dengan wire:ignore dan penanganan 3 keadaan layar', function () {
-    $admin = User::role(UserRole::SUPER_ADMIN->value)->first();
+    $admin = User::role(UserRole::ADMIN_SPION->value)->first();
     $this->actingAs($admin);
 
     $test = Livewire::test(DashboardIndex::class);

@@ -76,8 +76,8 @@ test('DatabaseCleanupService accurately counts and deletes demo data', function 
         ->and(PhoneLog::count())->toBe(0)
         ->and(DailyValidation::count())->toBe(0);
 
-    // Pengaturan dan peran harus tetap ada
-    expect(Role::count())->toBe(6)
+    // Pengaturan dan 3 peran aktif harus tetap ada
+    expect(Role::count())->toBe(3)
         ->and(Setting::institutionCity())->toBe('Banjarmasin');
 });
 
@@ -99,8 +99,8 @@ test('artisan command sipanda:clean-demo-data successfully purges demo data', fu
         ->and(Phone::count())->toBe(0);
 });
 
-test('super admin can purge demo data via livewire settings modal with confirmation', function () {
-    $superAdmin = User::where('username', 'superadmin')->first();
+test('admin can purge demo data via livewire settings modal with confirmation', function () {
+    $admin = User::where('username', 'admin')->first();
 
     Employee::create([
         'nip' => '199001012020011003',
@@ -113,7 +113,7 @@ test('super admin can purge demo data via livewire settings modal with confirmat
     expect(Employee::count())->toBe(1);
 
     // Jika kata konfirmasi salah
-    Livewire::actingAs($superAdmin)
+    Livewire::actingAs($admin)
         ->test(SettingsComponent::class)
         ->call('openCleanModal')
         ->assertSet('showCleanModal', true)
@@ -124,7 +124,7 @@ test('super admin can purge demo data via livewire settings modal with confirmat
     expect(Employee::count())->toBe(1);
 
     // Jika kata konfirmasi 'BERSIHKAN'
-    Livewire::actingAs($superAdmin)
+    Livewire::actingAs($admin)
         ->test(SettingsComponent::class)
         ->set('cleanConfirmationText', 'BERSIHKAN')
         ->call('executeCleanDemoData')

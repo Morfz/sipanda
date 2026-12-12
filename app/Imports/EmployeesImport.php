@@ -46,24 +46,26 @@ class EmployeesImport implements ToCollection, WithHeadingRow
         $currentRowNumber = 2; // Baris 1 adalah header
 
         foreach ($rows as $row) {
-            // Normalisasi data baris dari berbagai variasi nama header Excel/CSV
-            $nip = isset($row['nip']) ? trim((string) $row['nip']) : '';
-            $fullName = isset($row['nama_lengkap']) 
-                ? trim((string) $row['nama_lengkap']) 
-                : (isset($row['nama']) ? trim((string) $row['nama']) : '');
-            $position = isset($row['jabatan']) ? trim((string) $row['jabatan']) : '';
-            $unit = isset($row['unit']) 
-                ? trim((string) $row['unit']) 
-                : (isset($row['seksi']) ? trim((string) $row['seksi']) : '');
-            $phoneNumber = isset($row['nomor_hp']) 
-                ? trim((string) $row['nomor_hp']) 
-                : (isset($row['no_hp']) ? trim((string) $row['no_hp']) : null);
+            $nip = trim((string) ($row['nip'] ?? ''));
+            $fullName = trim((string) ($row['nama_lengkap'] ?? $row['nama'] ?? ''));
+            $position = trim((string) ($row['jabatan'] ?? ''));
+            $unit = trim((string) ($row['unit'] ?? $row['seksi'] ?? ''));
+            $phoneNumber = trim((string) ($row['nomor_hp'] ?? $row['no_hp'] ?? '')) ?: null;
 
-            // Lewati baris yang benar-benar kosong
             if ($nip === '' && $fullName === '' && $position === '' && $unit === '') {
                 $currentRowNumber++;
                 continue;
             }
+
+            $addError = function (string $reason) use (&$currentRowNumber, $nip, $fullName): void {
+                $this->errors[] = [
+                    'row' => $currentRowNumber,
+                    'nip' => $nip ?: '-',
+                    'name' => $fullName ?: '-',
+                    'reason' => $reason,
+                ];
+                $currentRowNumber++;
+            };
 
             // Validasi data baris
             $rowValidator = Validator::make([
@@ -87,49 +89,28 @@ class EmployeesImport implements ToCollection, WithHeadingRow
             ]);
 
             if ($rowValidator->fails()) {
-                $this->errors[] = [
-                    'row' => $currentRowNumber,
-                    'nip' => $nip ?: '-',
-                    'name' => $fullName ?: '-',
-                    'reason' => implode(' ', $rowValidator->errors()->all()),
-                ];
-                $currentRowNumber++;
+                $addError(implode(' ', $rowValidator->errors()->all()));
                 continue;
             }
 
-            // Cek duplikasi NIP internal dalam berkas Excel
             if (isset($this->seenNips[$nip])) {
-                $this->errors[] = [
-                    'row' => $currentRowNumber,
-                    'nip' => $nip,
-                    'name' => $fullName,
-                    'reason' => "NIP duplikat dengan baris {$this->seenNips[$nip]} pada berkas impor.",
-                ];
-                $currentRowNumber++;
+                $addError("NIP duplikat dengan baris {$this->seenNips[$nip]} pada berkas impor.");
                 continue;
             }
 
-            // Cek duplikasi NIP terhadap database
             if (isset($existingNips[$nip])) {
-                $this->errors[] = [
-                    'row' => $currentRowNumber,
-                    'nip' => $nip,
-                    'name' => $fullName,
-                    'reason' => 'NIP sudah terdaftar di sistem SIPANDA (wajib unik).',
-                ];
-                $currentRowNumber++;
+                $addError('NIP sudah terdaftar di sistem SIPANDA (wajib unik).');
                 continue;
             }
 
             $this->seenNips[$nip] = $currentRowNumber;
-            $existingNips[$nip] = true;
 
             $validEmployees[] = [
                 'nip' => $nip,
                 'full_name' => $fullName,
                 'position' => $position,
                 'unit' => $unit,
-                'phone_number' => $phoneNumber ?: null,
+                'phone_number' => $phoneNumber,
                 'photo_path' => null,
                 'is_active' => true,
                 'created_at' => now(),

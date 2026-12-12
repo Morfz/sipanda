@@ -76,7 +76,7 @@ class NavigationService
             ],
             'validations' => [
                 'id' => 'validations',
-                'label' => 'Validasi Ka.KPLP',
+                'label' => 'Validasi Kasubsi Keamanan',
                 'short_label' => 'Validasi',
                 'route' => 'validations',
                 'route_is' => 'validations*',
@@ -186,11 +186,9 @@ class NavigationService
     public static function getPrimarySlotIdsForRole(string $role): array
     {
         return match ($role) {
-            'super_admin' => ['dashboard', 'scan', 'users', 'status'],
-            'admin_spion' => ['dashboard', 'scan', 'employees', 'phones'],
+            'admin_spion' => ['dashboard', 'scan', 'users', 'status'],
             'petugas_p2u' => ['scan', 'logs', 'profile'],
             'validator'   => ['dashboard', 'validations', 'logs', 'reports'],
-            'pimpinan'    => ['dashboard', 'reports', 'logs', 'profile'],
             default       => ['dashboard', 'profile'],
         };
     }

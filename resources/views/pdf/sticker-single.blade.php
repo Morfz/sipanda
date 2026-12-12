@@ -163,53 +163,10 @@
     </style>
 </head>
 <body>
-    <div class="card">
-        <div class="card-header">
-            <table class="header-table">
-                <tr>
-                    <td>
-                        <div class="instansi-title">SIPANDA &bull; TANDA IZIN BAWA HP</div>
-                        <div class="instansi-sub">{{ strtoupper(\App\Models\Setting::institutionName()) }}</div>
-                    </td>
-                    <td style="text-align: right; width: 10mm;">
-                        <span class="badge-approved">RESMI</span>
-                    </td>
-                </tr>
-            </table>
-        </div>
-        <div class="card-body">
-            <table class="body-table">
-                <tr>
-                    <td class="qr-box">
-                        <div class="qr-frame">
-                            <img src="{{ $qrDataUri }}" class="qr-img" alt="QR Code">
-                        </div>
-                        <div class="token-badge">{{ $phone->qr_token }}</div>
-                    </td>
-                    <td class="info-box">
-                        <div class="info-row">
-                            <span class="label">Nama Pegawai:</span>
-                            <span class="val-nama">{{ $phone->employee->full_name }}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="label">NIP:</span>
-                            <span class="val-nip">{{ $phone->employee->nip }}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="label">Unit Kerja:</span>
-                            <span class="val-text">{{ $phone->employee->unit }}</span>
-                        </div>
-                        <div class="info-row" style="margin-bottom: 0;">
-                            <span class="label">Perangkat Handphone:</span>
-                            <span class="val-text">{{ $phone->device_name }}</span>
-                        </div>
-                    </td>
-                </tr>
-            </table>
-        </div>
-        <div class="card-footer">
-            &bull; WAJIB DIPINDAI DI POS P2U SAAT KELUAR &amp; MASUK &bull;
-        </div>
-    </div>
+    @include('pdf.partials.sticker-card', [
+        'phone' => $phone,
+        'qrDataUri' => $qrDataUri,
+        'institutionName' => strtoupper(\App\Models\Setting::institutionName()),
+    ])
 </body>
 </html>

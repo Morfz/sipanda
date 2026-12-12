@@ -4,12 +4,12 @@
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div>
             <div class="flex items-center gap-3">
-                <h1 class="text-2xl font-black text-slate-900 tracking-tight">Validasi Harian Ka.KPLP</h1>
+                <h1 class="text-2xl font-black text-slate-900 tracking-tight">Validasi Harian Kasubsi Keamanan</h1>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
                     <svg class="w-3.5 h-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
-                    Wewenang Ka.KPLP
+                    Wewenang Kasubsi Keamanan
                 </span>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">
@@ -28,7 +28,7 @@
         </div>
     </div>
 
-    <!-- Banner Status Validasi Hari Ini (Tindakan Kilat Ka.KPLP) -->
+    <!-- Banner Status Validasi Hari Ini (Tindakan Kilat Kasubsi Keamanan) -->
     @if ($todayValidation)
         @if ($todayValidation->isValidated())
             <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -46,7 +46,7 @@
                             Rekapitulasi Hari Ini ({{ today()->translatedFormat('l, d F Y') }}) Telah Divalidasi
                         </h2>
                         <p class="text-xs text-emerald-700 mt-0.5">
-                            Divalidasi oleh <strong>{{ $todayValidation->validator?->name ?? 'Ka.KPLP' }}</strong> pada {{ $todayValidation->validated_at?->format('H:i') }} {{ \App\Models\Setting::timezoneAbbr() }}. Seluruh data log scan terkunci permanen.
+                            Divalidasi oleh <strong>{{ $todayValidation->validator?->name ?? 'Kasubsi Keamanan' }}</strong> pada {{ $todayValidation->validated_at?->format('H:i') }} {{ \App\Models\Setting::timezoneAbbr() }}. Seluruh data log scan terkunci permanen.
                         </p>
                     </div>
                 </div>
@@ -87,29 +87,8 @@
     @endif
 
     <!-- Flash Message Notification -->
-    @if (session('status'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-                </svg>
-                <span>{{ session('status') }}</span>
-            </div>
-            <button type="button" @click="$el.parentElement.remove()" class="text-emerald-600 hover:text-emerald-900">&times;</button>
-        </div>
-    @endif
-
-    @if (session('warning'))
-        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-                <svg class="w-5 h-5 text-amber-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-                </svg>
-                <span>{{ session('warning') }}</span>
-            </div>
-            <button type="button" @click="$el.parentElement.remove()" class="text-amber-600 hover:text-amber-900">&times;</button>
-        </div>
-    @endif
+    <x-flash-alert :message="session('status')" type="success" />
+    <x-flash-alert :message="session('warning')" type="warning" />
 
     <!-- 3 Kartu Ringkasan Status Validasi (Dapat Diklik Sebagai Filter) -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -130,7 +109,7 @@
                 <span class="text-3xl font-black text-amber-600 tracking-tight">{{ $summary['total_pending'] }}</span>
                 <span class="text-xs text-slate-400 font-medium">hari</span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1">Perlu ditinjau dan divalidasi oleh Ka.KPLP (Klik untuk filter)</p>
+            <p class="text-[11px] text-slate-500 mt-1">Perlu ditinjau dan divalidasi oleh Kasubsi Keamanan (Klik untuk filter)</p>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-amber-500"></div>
         </div>
 
@@ -159,7 +138,7 @@
              title="Klik untuk memfilter hanya tanggal yang ditolak"
              class="bg-white rounded-2xl p-5 border shadow-sm relative overflow-hidden cursor-pointer hover:shadow-md transition {{ $filterStatus === 'REJECTED' ? 'border-rose-400 ring-2 ring-rose-300' : 'border-slate-200' }}">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Ditolak Ka.KPLP</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Ditolak Kasubsi Keamanan</span>
                 <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -311,7 +290,7 @@
                             <td class="py-3.5 px-4">
                                 @if($item->validator)
                                     <div class="font-bold text-slate-900 text-xs leading-tight">
-                                        {{ $item->validator->trashed() ? $item->validator->name . ' (diarsipkan)' : $item->validator->name }}
+                                        {{ $item->validator->display_name }}
                                     </div>
                                     <div class="text-[10px] text-slate-400 mt-0.5">
                                         {{ $item->validated_at ? $item->validated_at->format('d/m/Y H:i') : '-' }} {{ \App\Models\Setting::timezoneAbbr() }}
@@ -363,14 +342,9 @@
         @endif
     </div>
 
-    <!-- Modal Tinjau & Validasi Harian Ka.KPLP -->
+    <!-- Modal Tinjau & Validasi Harian Kasubsi Keamanan -->
     @if($showReviewModal && $selectedValidation)
-    <div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-review-title" role="dialog" aria-modal="true">
-        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" wire:click="closeReviewModal"></div>
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full border border-slate-200">
+    <x-dialog-modal maxWidth="4xl" titleId="modal-review-title" closeAction="closeReviewModal">
                 
                 <!-- Modal Header -->
                 <div class="bg-slate-900 text-white p-6 flex items-start justify-between">
@@ -407,30 +381,7 @@
                 <!-- Modal Body -->
                 <div class="p-6 space-y-6 max-h-[72vh] overflow-y-auto">
 
-                    @if($waFlashMessage)
-                        <div class="p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 {{ $waFlashType === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : ($waFlashType === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-blue-50 border-blue-200 text-blue-800') }}">
-                            <div class="flex items-center space-x-2">
-                                <span class="text-base">
-                                    @if($waFlashType === 'success') ✓ @elseif($waFlashType === 'warning') ⚠️ @else ℹ️ @endif
-                                </span>
-                                <span class="text-xs font-semibold">{{ $waFlashMessage }}</span>
-                            </div>
-                            <div class="flex items-center space-x-2 shrink-0">
-                                @if($waShareUrl)
-                                    <a href="{{ $waShareUrl }}" 
-                                       target="_blank" 
-                                       class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition">
-                                        Buka di WhatsApp Web &rarr;
-                                    </a>
-                                @endif
-                                <button type="button" 
-                                        wire:click="dismissWaFlash" 
-                                        class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1">
-                                    &times;
-                                </button>
-                            </div>
-                        </div>
-                    @endif
+                    @include('livewire.partials.wa-flash')
 
                     <!-- Kartu Ringkasan Angka Hari Terpilih -->
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -468,7 +419,7 @@
                                 <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
                                 </svg>
-                                Telah Divalidasi oleh Ka.KPLP: {{ $selectedValidation->validator ? ($selectedValidation->validator->trashed() ? $selectedValidation->validator->name . ' (diarsipkan)' : $selectedValidation->validator->name) : 'Validator' }}
+                                Telah Divalidasi oleh Kasubsi Keamanan: {{ $selectedValidation->validator?->display_name ?? 'Validator' }}
                             </div>
                             <div>Waktu Validasi: <strong>{{ $selectedValidation->validated_at ? $selectedValidation->validated_at->translatedFormat('d F Y, H:i:s') . ' ' . \App\Models\Setting::timezoneAbbr() : '-' }}</strong></div>
                             <div>Catatan Berita Acara: <em class="text-slate-700">"{{ $selectedValidation->notes }}"</em></div>
@@ -479,7 +430,7 @@
                                 <svg class="w-4 h-4 text-rose-600" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
                                 </svg>
-                                Ditolak oleh Ka.KPLP: {{ $selectedValidation->validator ? ($selectedValidation->validator->trashed() ? $selectedValidation->validator->name . ' (diarsipkan)' : $selectedValidation->validator->name) : 'Validator' }}
+                                Ditolak oleh Kasubsi Keamanan: {{ $selectedValidation->validator?->display_name ?? 'Validator' }}
                             </div>
                             <div>Alasan Penolakan: <strong class="text-rose-700">"{{ $selectedValidation->notes }}"</strong></div>
                         </div>
@@ -573,7 +524,7 @@
                                                 </span>
                                             </td>
                                             <td class="py-2 px-3 text-slate-500">
-                                                {{ $log->scanner ? ($log->scanner->trashed() ? $log->scanner->name . ' (diarsipkan)' : $log->scanner->name) : '-' }}
+                                                {{ $log->scanner?->display_name ?? '-' }}
                                             </td>
                                         </tr>
                                     @empty
@@ -595,7 +546,7 @@
                                 <svg class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                Tindakan Verifikasi & Keputusan Ka.KPLP
+                                Tindakan Verifikasi & Keputusan Kasubsi Keamanan
                             </h3>
 
                             @if(!$showRejectConfirmation)
@@ -712,9 +663,7 @@
                     </div>
                 </div>
 
-            </div>
-        </div>
-    </div>
+    </x-dialog-modal>
     @endif
 
 </div>

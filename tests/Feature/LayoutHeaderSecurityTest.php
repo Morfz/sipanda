@@ -17,7 +17,7 @@ beforeEach(function () {
         'password' => Hash::make('Password123!'),
         'is_active' => true,
     ]);
-    $this->user->assignRole(UserRole::SUPER_ADMIN->value);
+    $this->user->assignRole(UserRole::ADMIN_SPION->value);
 });
 
 test('[T-06 / Butir 6] header string non-konstanta pada layout utama di-escape otomatis dengan {{ }} untuk mencegah XSS', function () {

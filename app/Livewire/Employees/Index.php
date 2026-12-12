@@ -5,10 +5,10 @@ namespace App\Livewire\Employees;
 use App\Imports\EmployeesImport;
 use App\Models\Employee;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -36,6 +36,7 @@ class Index extends Component
     public bool $showResultModal = false;
 
     // Form Pegawai
+    #[Locked]
     public ?int $employeeId = null;
     public string $nip = '';
     public string $full_name = '';
@@ -44,6 +45,7 @@ class Index extends Component
     public string $phone_number = '';
     public bool $is_active = true;
     public $photo = null;
+    #[Locked]
     public ?string $existingPhoto = null;
 
     // Impor Data
@@ -70,7 +72,7 @@ class Index extends Component
                 'string',
                 'min:8',
                 'max:30',
-                Rule::unique('employees', 'nip')->ignore($this->employeeId)->whereNull('deleted_at'),
+                Rule::unique('employees', 'nip')->ignore($this->employeeId),
             ],
             'full_name' => ['required', 'string', 'min:2', 'max:100'],
             'position' => ['required', 'string', 'max:100'],
@@ -100,22 +102,11 @@ class Index extends Component
         ];
     }
 
-    /**
-     * Reset pagination saat filter diubah.
-     */
-    public function updatingSearch(): void
+    public function updating(string $property): void
     {
-        $this->resetPage();
-    }
-
-    public function updatingFilterUnit(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingFilterStatus(): void
-    {
-        $this->resetPage();
+        if (in_array($property, ['search', 'filterUnit', 'filterStatus'], true)) {
+            $this->resetPage();
+        }
     }
 
     /**
@@ -171,14 +162,16 @@ class Index extends Component
         Gate::authorize('manage-employees');
         $this->validate();
 
-        $photoPath = $this->existingPhoto;
+        $existingEmployee = $this->employeeId ? Employee::find($this->employeeId) : null;
+        $currentPhotoPath = $existingEmployee?->photo_path;
+        $photoPath = $currentPhotoPath;
 
         if ($this->photo) {
             // Hapus foto lama jika ada
-            if ($this->existingPhoto && Storage::disk('private')->exists($this->existingPhoto)) {
-                Storage::disk('private')->delete($this->existingPhoto);
-            } elseif ($this->existingPhoto && Storage::disk('public')->exists($this->existingPhoto)) {
-                Storage::disk('public')->delete($this->existingPhoto);
+            if ($currentPhotoPath && Storage::disk('private')->exists($currentPhotoPath)) {
+                Storage::disk('private')->delete($currentPhotoPath);
+            } elseif ($currentPhotoPath && Storage::disk('public')->exists($currentPhotoPath)) {
+                Storage::disk('public')->delete($currentPhotoPath);
             }
             $photoPath = $this->photo->store('employees/photos', 'private');
         }
@@ -347,13 +340,7 @@ class Index extends Component
         $employees = $query->latest('id')->paginate($this->perPage);
 
         // Daftar unit untuk filter
-        $availableUnits = [
-            'KPLP',
-            'Kamtib',
-            'Binadik',
-            'Giatja',
-            'Tata Usaha',
-        ];
+        $availableUnits = Employee::DEFAULT_UNITS;
 
         // Statistik singkat
         $totalEmployees = Employee::count();

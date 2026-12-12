@@ -11,7 +11,7 @@
                 <div>
                     <h1 class="text-2xl font-black text-slate-900 tracking-tight">Registrasi Handphone & Cetak QR</h1>
                     <p class="text-sm font-medium text-slate-500">
-                        Persetujuan izin bawa HP pegawai, penerbitan barcode kriptografis, dan cetak stiker Pos P2U
+                        Pendaftaran HP pegawai, penerbitan barcode kriptografis, dan cetak stiker Pos P2U
                     </p>
                 </div>
             </div>
@@ -51,7 +51,7 @@
     </div>
 
     {{-- Kartu Ringkasan Statistik --}}
-    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">Total HP Terdaftar</span>
@@ -67,20 +67,7 @@
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-amber-500 block mb-1">Menunggu Persetujuan</span>
-                <span class="text-2xl font-black text-amber-600">{{ number_format($totalPending, 0, ',', '.') }}</span>
-                <span class="text-xs text-amber-700 block mt-0.5">Perlu diverifikasi admin</span>
-            </div>
-            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-            </div>
-        </div>
-
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-            <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-500 block mb-1">Disetujui (QR Aktif)</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-500 block mb-1">Aktif (QR Siap Scan)</span>
                 <span class="text-2xl font-black text-emerald-600">{{ number_format($totalApproved, 0, ',', '.') }}</span>
                 <span class="text-xs text-emerald-700 block mt-0.5">Siap scan di Pos P2U</span>
             </div>
@@ -93,7 +80,7 @@
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-rose-500 block mb-1">Ditolak / Dicabut</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-rose-500 block mb-1">Izin Dicabut</span>
                 <span class="text-2xl font-black text-rose-600">{{ number_format($totalRevokedOrRejected, 0, ',', '.') }}</span>
                 <span class="text-xs text-rose-700 block mt-0.5">Tidak berlaku di P2U</span>
             </div>
@@ -106,31 +93,7 @@
     </div>
 
     {{-- Pesan Kilas (Flash Notification) --}}
-    @if ($flashMessage)
-        <div class="mb-6 p-4 rounded-xl border flex items-center justify-between transition-all {{ $flashType === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : ($flashType === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-indigo-50 border-indigo-200 text-indigo-800') }}">
-            <div class="flex items-center space-x-3">
-                @if ($flashType === 'success')
-                    <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                @elseif ($flashType === 'error')
-                    <svg class="w-5 h-5 text-rose-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                @else
-                    <svg class="w-5 h-5 text-indigo-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                @endif
-                <span class="text-sm font-semibold">{{ $flashMessage }}</span>
-            </div>
-            <button type="button" wire:click="dismissFlash" class="text-slate-400 hover:text-slate-600 p-1">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
-    @endif
+    <x-flash-alert class="mb-6" :message="$flashMessage" :type="$flashType" dismissAction="dismissFlash" />
 
     {{-- Filter & Kontrol Pencarian --}}
     <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm mb-6">
@@ -153,10 +116,8 @@
                 <select wire:model.live="filterStatus"
                         class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
                     <option value="">Semua Status Izin</option>
-                    <option value="PENDING">Menunggu Persetujuan</option>
-                    <option value="APPROVED">Disetujui (Approved)</option>
-                    <option value="REJECTED">Ditolak (Rejected)</option>
-                    <option value="REVOKED">Izin Dicabut (Revoked)</option>
+                    <option value="APPROVED">Aktif (QR Siap Scan)</option>
+                    <option value="REVOKED">Izin Dicabut</option>
                 </select>
             </div>
 
@@ -227,7 +188,7 @@
                     <tr>
                         <th class="w-10 px-4 py-3.5 text-center">
                             @php
-                                $canSelect = empty($filterStatus) || $filterStatus === 'approved';
+                                $canSelect = empty($filterStatus) || strtoupper($filterStatus) === 'APPROVED';
                             @endphp
                             <input type="checkbox" 
                                    wire:model.live="selectAll" 
@@ -239,7 +200,6 @@
                         <th class="px-5 py-3.5">Perangkat Handphone</th>
                         <th class="px-5 py-3.5">Kode Token QR</th>
                         <th class="px-5 py-3.5 text-center">Status Izin</th>
-                        <th class="px-5 py-3.5">Persetujuan</th>
                         <th class="px-5 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -312,35 +272,13 @@
                                 @if ($phone->status->value === 'APPROVED')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 me-1.5"></span>
-                                        Disetujui
+                                        Aktif
                                     </span>
-                                @elseif ($phone->status->value === 'PENDING')
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 me-1.5"></span>
-                                        Menunggu
-                                    </span>
-                                @elseif ($phone->status->value === 'REJECTED')
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400 me-1.5"></span>
-                                        Ditolak
-                                    </span>
-                                @elseif ($phone->status->value === 'REVOKED')
+                                @else
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500 me-1.5"></span>
-                                        Dicabut
+                                        {{ $phone->status->label() }}
                                     </span>
-                                @endif
-                            </td>
-
-                            {{-- Info Persetujuan --}}
-                            <td class="px-5 py-4 text-xs text-slate-500">
-                                @if ($phone->isApproved() && $phone->approver)
-                                    <span class="font-semibold text-slate-800 block">{{ $phone->approver->name }}</span>
-                                    <span class="text-[11px] text-slate-400">{{ $phone->approved_at?->format('d/m/Y H:i') }} {{ \App\Models\Setting::timezoneAbbr() }}</span>
-                                @elseif ($phone->isPending())
-                                    <span class="italic text-amber-600">Menunggu Verifikasi</span>
-                                @else
-                                    <span>-</span>
                                 @endif
                             </td>
 
@@ -357,27 +295,6 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                         </svg>
                                     </button>
-
-                                    {{-- Aksi Persetujuan jika PENDING --}}
-                                    @if ($phone->isPending())
-                                        <button type="button" 
-                                                wire:click="confirmAction({{ $phone->id }}, 'approve')"
-                                                class="p-1.5 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 rounded-lg transition"
-                                                title="Setujui Izin HP (Approve)">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                        </button>
-
-                                        <button type="button" 
-                                                wire:click="confirmAction({{ $phone->id }}, 'reject')"
-                                                class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition"
-                                                title="Tolak Pendaftaran (Reject)">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
-                                        </button>
-                                    @endif
 
                                     {{-- Aksi jika APPROVED: Cetak Stiker, Ganti QR, Cabut Izin --}}
                                     @if ($phone->isApproved())
@@ -433,7 +350,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-12 text-center text-slate-400">
+                            <td colspan="6" class="px-5 py-12 text-center text-slate-400">
                                 <div class="max-w-sm mx-auto">
                                     <svg class="w-12 h-12 mx-auto text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -460,15 +377,8 @@
     {{-- MODAL PENDAFTARAN / UBAH HANDPHONE --}}
     {{-- ========================================================================= --}}
     @if ($showFormModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-                     wire:click="$set('showFormModal', false)"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-200">
-                    <form wire:submit.prevent="savePhone">
+        <x-dialog-modal maxWidth="lg" closeAction="$set('showFormModal', false)">
+            <form wire:submit.prevent="savePhone">
                         <div class="bg-white px-6 pt-6 pb-4">
                             <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
                                 <div>
@@ -493,13 +403,17 @@
                                     </label>
                                     @if ($phoneId)
                                         {{-- Mode edit: Pegawai tidak dapat diubah --}}
+                                        @php
+                                            $editingEmployee = $employeesList->firstWhere('id', (int) $employee_id)
+                                                ?? \App\Models\Employee::withTrashed()->find($employee_id);
+                                        @endphp
                                         <div class="px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-200 rounded-xl font-semibold text-slate-700 flex items-center gap-2.5">
                                             <div class="w-8 h-8 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">
-                                                {{ substr(Employee::find($employee_id)?->full_name ?? 'P', 0, 1) }}
+                                                {{ substr($editingEmployee?->full_name ?? 'P', 0, 1) }}
                                             </div>
                                             <div class="min-w-0">
-                                                <div class="font-bold text-slate-900">{{ Employee::find($employee_id)?->full_name }}</div>
-                                                <div class="text-xs text-slate-500 font-mono">NIP: {{ Employee::find($employee_id)?->nip }} &bull; {{ Employee::find($employee_id)?->unit }}</div>
+                                                <div class="font-bold text-slate-900">{{ $editingEmployee?->full_name }}</div>
+                                                <div class="text-xs text-slate-500 font-mono">NIP: {{ $editingEmployee?->nip }} &bull; {{ $editingEmployee?->unit }}</div>
                                             </div>
                                         </div>
                                     @else
@@ -684,8 +598,9 @@
                                                         </button>
                                                         @foreach ($availableUnits as $unit)
                                                             <button type="button"
-                                                                    @click="selectedUnit = (selectedUnit === '{{ $unit }}' ? '' : '{{ $unit }}'); isOpen = true"
-                                                                    :class="selectedUnit === '{{ $unit }}' ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                                                                    data-unit="{{ $unit }}"
+                                                                    @click="selectedUnit = (selectedUnit === $el.dataset.unit ? '' : $el.dataset.unit); isOpen = true"
+                                                                    :class="selectedUnit === $el.dataset.unit ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
                                                                     class="px-2 py-0.5 rounded-md transition shrink-0">
                                                                 {{ $unit }}
                                                             </button>
@@ -853,23 +768,14 @@
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 
     {{-- ========================================================================= --}}
     {{-- MODAL RINCIAN & PRATINJAU STIKER QR --}}
     {{-- ========================================================================= --}}
     @if ($showDetailModal && $selectedPhone)
-        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-                     wire:click="$set('showDetailModal', false)"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-slate-200">
+        <x-dialog-modal maxWidth="md" closeAction="$set('showDetailModal', false)">
                     <div class="bg-white p-6">
                         <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
                             <div>
@@ -909,9 +815,9 @@
                                 <div><span class="text-slate-400">Perangkat:</span> <strong class="text-slate-900">{{ $selectedPhone->device_name }}</strong></div>
                                 <div><span class="text-slate-400">Status Izin:</span> 
                                     @if ($selectedPhone->isApproved())
-                                        <span class="font-bold text-emerald-600">Disetujui (QR Aktif)</span>
+                                        <span class="font-bold text-emerald-600">Aktif (QR Siap Scan)</span>
                                     @else
-                                        <span class="font-bold text-amber-600">{{ $selectedPhone->status->label() }}</span>
+                                        <span class="font-bold text-rose-600">{{ $selectedPhone->status->label() }}</span>
                                     @endif
                                 </div>
                             </div>
@@ -942,51 +848,18 @@
                             </a>
                         @endif
                     </div>
-                </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 
     {{-- ========================================================================= --}}
-    {{-- MODAL KONFIRMASI AKSI (APPROVE / REJECT / REVOKE / REISSUE) --}}
+    {{-- MODAL KONFIRMASI AKSI (REVOKE / REISSUE) --}}
     {{-- ========================================================================= --}}
     @if ($showActionModal && $actionTargetPhone)
-        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-                     wire:click="$set('showActionModal', false)"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-slate-200">
+        <x-dialog-modal maxWidth="md" closeAction="$set('showActionModal', false)">
                     <form wire:submit.prevent="executeAction">
                         <div class="bg-white p-6">
                             <div class="flex items-start space-x-3.5 mb-4">
-                                @if ($actionType === 'approve')
-                                    <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
-                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <h3 class="text-base font-bold text-slate-900">Setujui Izin Handphone?</h3>
-                                        <p class="text-xs text-slate-500 mt-0.5">
-                                            Menyetujui pendaftaran perangkat <strong>{{ $actionTargetPhone->device_name }}</strong> milik <strong>{{ $actionTargetPhone->employee->full_name }}</strong>.
-                                        </p>
-                                    </div>
-                                @elseif ($actionType === 'reject')
-                                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
-                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <h3 class="text-base font-bold text-slate-900">Tolak Pendaftaran Handphone?</h3>
-                                        <p class="text-xs text-slate-500 mt-0.5">
-                                            Menolak permohonan bawa handphone <strong>{{ $actionTargetPhone->device_name }}</strong>.
-                                        </p>
-                                    </div>
-                                @elseif ($actionType === 'revoke')
+                                @if ($actionType === 'revoke')
                                     <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
                                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
@@ -1013,11 +886,11 @@
                                 @endif
                             </div>
 
-                            {{-- Form Alasan untuk Penolakan / Pencabutan --}}
-                            @if (in_array($actionType, ['reject', 'revoke']))
+                            {{-- Form Alasan untuk Pencabutan --}}
+                            @if ($actionType === 'revoke')
                                 <div class="mt-3">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                                        Alasan {{ $actionType === 'reject' ? 'Penolakan' : 'Pencabutan Izin' }} (Opsional)
+                                        Alasan Pencabutan Izin (Opsional)
                                     </label>
                                     <input type="text" 
                                            wire:model="actionReason"
@@ -1034,28 +907,19 @@
                                 Batal
                             </button>
                             <button type="submit" 
-                                    class="px-4 py-2 text-xs font-semibold rounded-xl text-white transition {{ $actionType === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : ($actionType === 'reissue' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-rose-600 hover:bg-rose-700') }}">
+                                    class="px-4 py-2 text-xs font-semibold rounded-xl text-white transition {{ $actionType === 'reissue' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-rose-600 hover:bg-rose-700' }}">
                                 Konfirmasi
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 
     {{-- ========================================================================= --}}
     {{-- MODAL PENGATURAN BATAS MAKSIMAL HP PER PEGAWAI --}}
     {{-- ========================================================================= --}}
     @if ($showLimitModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-                     wire:click="$set('showLimitModal', false)"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-slate-200">
+        <x-dialog-modal maxWidth="md" closeAction="$set('showLimitModal', false)">
                     <form wire:submit.prevent="saveLimit">
                         <div class="bg-white p-6">
                             <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
@@ -1084,7 +948,7 @@
                                     <input type="number" 
                                            wire:model="maxPhonesLimit"
                                            min="1" 
-                                           max="10"
+                                           max="5"
                                            class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('maxPhonesLimit') border-rose-300 @enderror">
                                     @error('maxPhonesLimit')
                                         <p class="text-xs text-rose-600 mt-1 font-semibold">{{ $message }}</p>
@@ -1109,23 +973,14 @@
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 
     {{-- ========================================================================= --}}
     {{-- MODAL KONFIRMASI HAPUS PERANGKAT HP --}}
     {{-- ========================================================================= --}}
     @if ($showDeleteModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
-                     wire:click="$set('showDeleteModal', false)"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full border border-slate-200">
+        <x-dialog-modal maxWidth="md" closeAction="$set('showDeleteModal', false)">
                     <div class="bg-white p-6">
                         <div class="flex items-start space-x-3.5">
                             <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
@@ -1157,8 +1012,6 @@
                             Ya, Hapus
                         </button>
                     </div>
-                </div>
-            </div>
-        </div>
+        </x-dialog-modal>
     @endif
 </div>

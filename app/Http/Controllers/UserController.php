@@ -6,100 +6,59 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    /**
-     * Tampilkan daftar pengguna sistem SIPANDA.
-     * Secara default menyembunyikan akun yang diarsipkan (soft deleted).
-     */
     public function index(Request $request): View
     {
         Gate::authorize('manage-users');
         $query = User::with('roles')->latest();
 
-        // Filter status: arsip, aktif, nonaktif
-        if ($request->input('status') === 'archived') {
+        $status = $request->input('status');
+        if ($status === 'archived') {
             $query->onlyTrashed();
-        } elseif ($request->input('status') === 'active' || $request->input('status') === '1') {
+        } elseif ($status === 'active' || $status === '1') {
             $query->where('is_active', true);
-        } elseif ($request->input('status') === 'inactive' || $request->input('status') === '0') {
+        } elseif ($status === 'inactive' || $status === '0') {
             $query->where('is_active', false);
         }
 
         if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('username', 'like', "%{$search}%")
-                  ->orWhere('nip', 'like', "%{$search}%");
-            });
+            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")
+                ->orWhere('username', 'like', "%{$search}%")
+                ->orWhere('nip', 'like', "%{$search}%"));
         }
 
         if ($role = $request->input('role')) {
-            $query->whereHas('roles', function ($q) use ($role) {
-                $q->where('name', $role);
-            });
+            $query->whereHas('roles', fn ($q) => $q->where('name', $role));
         }
 
-        $users = $query->paginate(10)->withQueryString();
-        $roles = UserRole::allowedCases();
-
-        return view('users.index', compact('users', 'roles'));
+        return view('users.index', [
+            'users' => $query->paginate(10)->withQueryString(),
+            'roles' => UserRole::allowedCases(),
+        ]);
     }
 
-    /**
-     * Tampilkan formulir pembuatan akun petugas/pengguna baru.
-     */
     public function create(): View
     {
         Gate::authorize('manage-users');
-        $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
-        $roles = collect(UserRole::allowedCases())->filter(function ($role) use ($isSuperAdmin) {
-            return $isSuperAdmin || $role !== UserRole::SUPER_ADMIN;
-        });
-
-        return view('users.create', compact('roles'));
+        return view('users.create', ['roles' => $this->assignableRoles()]);
     }
 
-    /**
-     * Simpan data pengguna baru ke dalam basis data.
-     */
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize('manage-users');
-        $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
-        if (! $isSuperAdmin && $request->input('role') === UserRole::SUPER_ADMIN->value) {
-            abort(403, 'Admin SIPANDA tidak memiliki izin untuk membuat akun Super Administrator.');
-        }
-
-        // Cek pencadangan identitas oleh akun terarsip (B.5)
-        if ($request->filled('username') && User::onlyTrashed()->where('username', $request->input('username'))->exists()) {
-            throw ValidationException::withMessages([
-                'username' => 'Username ini telah dicadangkan oleh akun yang diarsipkan dan tidak dapat digunakan kembali.',
-            ]);
-        }
-
-        if ($request->filled('nip') && User::onlyTrashed()->where('nip', $request->input('nip'))->exists()) {
-            throw ValidationException::withMessages([
-                'nip' => 'NIP ini telah dicadangkan oleh akun yang diarsipkan dan tidak dapat digunakan kembali.',
-            ]);
-        }
-
-        if ($request->filled('email') && User::onlyTrashed()->where('email', $request->input('email'))->exists()) {
-            throw ValidationException::withMessages([
-                'email' => 'Email ini telah dicadangkan oleh akun yang diarsipkan dan tidak dapat digunakan kembali.',
-            ]);
-        }
+        $this->ensureNotReservedByArchived($request);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -123,74 +82,29 @@ class UserController extends Controller
 
         $user->assignRole($validated['role']);
 
-        activity('users')
-            ->causedBy($request->user())
-            ->performedOn($user)
-            ->withProperties([
-                'action_type' => 'create',
-                'target_id' => $user->id,
-                'target_name' => $user->name,
-                'target_username' => $user->username ?? $user->email,
-                'target_role' => $validated['role'],
-            ])
-            ->log("Membuat akun petugas baru: {$user->name} dengan peran {$validated['role']}");
+        $this->logUserActivity($request->user(), $user, [
+            'action_type' => 'create',
+            'target_id' => $user->id,
+            'target_name' => $user->name,
+            'target_username' => $user->username ?? $user->email,
+            'target_role' => $validated['role'],
+        ], "Membuat akun petugas baru: {$user->name} dengan peran {$validated['role']}");
 
         return redirect()->route('users.index')->with('status', "Akun petugas {$user->name} berhasil dibuat.");
     }
 
-    /**
-     * Tampilkan formulir pengeditan data pengguna yang ditentukan.
-     */
     public function edit(User $user): View
     {
         Gate::authorize('manage-users');
-        $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
-        if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
-            abort(403, 'Admin SIPANDA tidak memiliki izin untuk mengedit akun Super Administrator.');
-        }
-
-        $roles = collect(UserRole::allowedCases())->filter(function ($role) use ($isSuperAdmin) {
-            return $isSuperAdmin || $role !== UserRole::SUPER_ADMIN;
-        });
-
-        return view('users.edit', compact('user', 'roles'));
+        return view('users.edit', ['user' => $user, 'roles' => $this->assignableRoles()]);
     }
 
-    /**
-     * Perbarui data pengguna yang ditentukan di basis data.
-     */
     public function update(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-users');
-        $isSuperAdmin = auth()->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
-        if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
-            abort(403, 'Admin SIPANDA tidak memiliki izin untuk mengedit akun Super Administrator.');
-        }
-
-        if (! $isSuperAdmin && $request->input('role') === UserRole::SUPER_ADMIN->value) {
-            abort(403, 'Admin SIPANDA tidak memiliki izin untuk menetapkan peran Super Administrator.');
-        }
-
-        // Cek pencadangan identitas oleh akun terarsip (B.5)
-        if ($request->filled('username') && User::onlyTrashed()->where('username', $request->input('username'))->where('id', '!=', $user->id)->exists()) {
-            throw ValidationException::withMessages([
-                'username' => 'Username ini telah dicadangkan oleh akun yang diarsipkan dan tidak dapat digunakan kembali.',
-            ]);
-        }
-
-        if ($request->filled('nip') && User::onlyTrashed()->where('nip', $request->input('nip'))->where('id', '!=', $user->id)->exists()) {
-            throw ValidationException::withMessages([
-                'nip' => 'NIP ini telah dicadangkan oleh akun yang diarsipkan dan tidak dapat digunakan kembali.',
-            ]);
-        }
-
-        if ($request->filled('email') && User::onlyTrashed()->where('email', $request->input('email'))->where('id', '!=', $user->id)->exists()) {
-            throw ValidationException::withMessages([
-                'email' => 'Email ini telah dicadangkan oleh akun yang diarsipkan dan tidak dapat digunakan kembali.',
-            ]);
-        }
+        $this->ensureNotReservedByArchived($request, $user->id);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -199,6 +113,20 @@ class UserController extends Controller
             'nip' => ['nullable', 'string', 'digits_between:8,25', 'unique:users,nip,' . $user->id],
             'role' => ['required', 'string', 'in:' . implode(',', UserRole::allowedValues())],
         ]);
+
+        if ($user->hasAnyRole(UserRole::adminRoles()) && ! in_array($validated['role'], UserRole::adminRoles(), true)) {
+            if ($user->id === $request->user()->id) {
+                return back()->with('error', 'Anda tidak dapat menurunkan peran akun Admin Anda sendiri.');
+            }
+
+            $activeAdminCount = User::where('is_active', true)
+                ->whereHas('roles', fn ($q) => $q->whereIn('name', UserRole::adminRoles()))
+                ->count();
+
+            if ($activeAdminCount <= 1) {
+                return back()->with('error', 'Tidak dapat menurunkan peran Administrator aktif terakhir dalam sistem.');
+            }
+        }
 
         $user->update([
             'name' => $validated['name'],
@@ -209,23 +137,16 @@ class UserController extends Controller
 
         $user->syncRoles([$validated['role']]);
 
-        activity('users')
-            ->causedBy($request->user())
-            ->performedOn($user)
-            ->withProperties([
-                'action_type' => 'update',
-                'target_id' => $user->id,
-                'target_name' => $user->name,
-                'target_role' => $validated['role'],
-            ])
-            ->log("Memperbarui data dan peran akun: {$user->name} ({$validated['role']})");
+        $this->logUserActivity($request->user(), $user, [
+            'action_type' => 'update',
+            'target_id' => $user->id,
+            'target_name' => $user->name,
+            'target_role' => $validated['role'],
+        ], "Memperbarui data dan peran akun: {$user->name} ({$validated['role']})");
 
         return redirect()->route('users.index')->with('status', "Data akun {$user->name} berhasil diperbarui.");
     }
 
-    /**
-     * Alihkan status aktif/nonaktif akun pengguna yang ditentukan.
-     */
     public function toggleStatus(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-users');
@@ -233,55 +154,33 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
         }
 
-        $isSuperAdmin = $request->user()->hasRole(UserRole::SUPER_ADMIN->value);
-
-        if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
-            abort(403, 'Admin SIPANDA tidak memiliki izin untuk menonaktifkan akun Super Administrator.');
-        }
-
         $user->is_active = ! $user->is_active;
         $user->save();
 
-        // Jika akun dinonaktifkan, hapus seluruh sesi aktif pada tabel sessions (T-02)
         if (! $user->is_active) {
             DB::table('sessions')->where('user_id', $user->id)->delete();
         }
 
         $action = $user->is_active ? 'mengaktifkan' : 'menonaktifkan';
-
-        activity('users')
-            ->causedBy($request->user())
-            ->performedOn($user)
-            ->withProperties([
-                'action_type' => 'toggle_status',
-                'target_id' => $user->id,
-                'new_status' => $user->is_active,
-            ])
-            ->log(ucfirst($action) . " akun petugas: {$user->name}");
+        $this->logUserActivity($request->user(), $user, [
+            'action_type' => 'toggle_status',
+            'target_id' => $user->id,
+            'new_status' => $user->is_active,
+        ], ucfirst($action) . " akun petugas: {$user->name}");
 
         $statusText = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
         return back()->with('status', "Akun {$user->name} berhasil {$statusText}.");
     }
 
-    /**
-     * Reset kata sandi pengguna dengan kata sandi sementara acak.
-     */
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-users');
-        $isSuperAdmin = $request->user()->hasRole(UserRole::SUPER_ADMIN->value);
 
-        if (! $isSuperAdmin && $user->hasRole(UserRole::SUPER_ADMIN->value)) {
-            abort(403, 'Admin SIPANDA tidak memiliki izin untuk mereset kata sandi akun Super Administrator.');
-        }
+        $request->validate(['temporary_password' => ['nullable', 'string', 'min:8']]);
 
-        $request->validate([
-            'temporary_password' => ['nullable', 'string', 'min:8'],
-        ]);
-
-        $tempPassword = $request->filled('temporary_password') 
-            ? $request->input('temporary_password') 
+        $tempPassword = $request->filled('temporary_password')
+            ? $request->input('temporary_password')
             : 'SIPANDA-' . strtoupper(Str::random(6)) . '1!';
 
         $user->update([
@@ -289,14 +188,12 @@ class UserController extends Controller
             'must_change_password' => true,
         ]);
 
-        activity('users')
-            ->causedBy($request->user())
-            ->performedOn($user)
-            ->withProperties([
-                'action_type' => 'reset_password',
-                'target_id' => $user->id,
-            ])
-            ->log("Mereset kata sandi akun: {$user->name} menjadi kata sandi sementara");
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+
+        $this->logUserActivity($request->user(), $user, [
+            'action_type' => 'reset_password',
+            'target_id' => $user->id,
+        ], "Mereset kata sandi akun: {$user->name} menjadi kata sandi sementara");
 
         return back()
             ->with('status', "Kata sandi untuk {$user->name} berhasil direset.")
@@ -304,13 +201,9 @@ class UserController extends Controller
             ->with('reset_user_name', $user->name);
     }
 
-    /**
-     * Hapus permanen atau arsipkan akun pengguna berdasarkan riwayat data operasional.
-     */
     public function destroy(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-users');
-        // 1. Wajib konfirmasi kata sandi pelaku
         $request->validate([
             'password' => ['required', 'current_password'],
         ], [
@@ -318,86 +211,98 @@ class UserController extends Controller
             'password.current_password' => 'Kata sandi konfirmasi yang Anda masukkan tidak sesuai.',
         ]);
 
-        // 2. Evaluasi otorisasi UserPolicy
         $this->authorize('delete', $user);
 
         $hasHistory = $user->hasHistory();
-        $targetId = $user->id;
-        $targetName = $user->name;
-        $targetUsername = $user->username ?? $user->email;
-        $targetNip = $user->nip;
-        $targetRole = $user->roles->first()?->name ?? 'tanpa peran';
+        $props = [
+            'action_type' => $hasHistory ? 'archive' : 'force_delete',
+            'target_id' => $user->id,
+            'target_name' => $user->name,
+            'target_username' => $user->username ?? $user->email,
+            'target_nip' => $user->nip,
+            'target_role' => $user->roles->first()?->name ?? 'tanpa peran',
+        ];
 
-        // 3. Akhiri semua sesi login akun yang dihapus atau diarsipkan
         DB::table('sessions')->where('user_id', $user->id)->delete();
 
         if ($hasHistory) {
-            // Akun DENGAN riwayat -> arsipkan (soft delete + is_active = false)
             $user->is_active = false;
             $user->save();
             $user->delete();
 
-            activity('users')
-                ->causedBy($request->user())
-                ->performedOn($user)
-                ->withProperties([
-                    'action_type' => 'archive',
-                    'target_id' => $targetId,
-                    'target_name' => $targetName,
-                    'target_username' => $targetUsername,
-                    'target_nip' => $targetNip,
-                    'target_role' => $targetRole,
-                ])
-                ->log("Mengarsipkan akun pengguna: {$targetName} (@{$targetUsername}) dengan peran {$targetRole} karena memiliki riwayat operasional");
+            $this->logUserActivity(
+                $request->user(),
+                $user,
+                $props,
+                "Mengarsipkan akun pengguna: {$props['target_name']} (@{$props['target_username']}) dengan peran {$props['target_role']} karena memiliki riwayat operasional"
+            );
 
-            return redirect()->route('users.index')->with('status', "Akun pengguna {$targetName} memiliki riwayat operasional dan berhasil diarsipkan.");
-        } else {
-            // Akun TANPA riwayat -> hapus permanen (forceDelete)
-            activity('users')
-                ->causedBy($request->user())
-                ->withProperties([
-                    'action_type' => 'force_delete',
-                    'target_id' => $targetId,
-                    'target_name' => $targetName,
-                    'target_username' => $targetUsername,
-                    'target_nip' => $targetNip,
-                    'target_role' => $targetRole,
-                ])
-                ->log("Menghapus permanen akun pengguna tanpa riwayat: {$targetName} (@{$targetUsername}) dengan peran {$targetRole}");
-
-            $user->forceDelete();
-
-            return redirect()->route('users.index')->with('status', "Akun pengguna {$targetName} tanpa riwayat berhasil dihapus secara permanen.");
+            return redirect()->route('users.index')->with('status', "Akun pengguna {$props['target_name']} memiliki riwayat operasional dan berhasil diarsipkan.");
         }
+
+        $this->logUserActivity(
+            $request->user(),
+            null,
+            $props,
+            "Menghapus permanen akun pengguna tanpa riwayat: {$props['target_name']} (@{$props['target_username']}) dengan peran {$props['target_role']}"
+        );
+
+        $user->forceDelete();
+
+        return redirect()->route('users.index')->with('status', "Akun pengguna {$props['target_name']} tanpa riwayat berhasil dihapus secara permanen.");
     }
 
-    /**
-     * Pulihkan akun pengguna yang sebelumnya diarsipkan (khusus Super Admin).
-     */
     public function restore(Request $request, int|string $id): RedirectResponse
     {
         Gate::authorize('manage-users');
         $user = User::onlyTrashed()->findOrFail($id);
-
         $this->authorize('restore', $user);
 
         $user->restore();
         $user->is_active = true;
         $user->save();
 
-        activity('users')
-            ->causedBy($request->user())
-            ->performedOn($user)
-            ->withProperties([
-                'action_type' => 'restore',
-                'target_id' => $user->id,
-                'target_name' => $user->name,
-                'target_username' => $user->username ?? $user->email,
-                'target_nip' => $user->nip,
-                'target_role' => $user->roles->first()?->name ?? 'tanpa peran',
-            ])
-            ->log("Memulihkan akun pengguna yang sebelumnya diarsipkan: {$user->name}");
+        $this->logUserActivity($request->user(), $user, [
+            'action_type' => 'restore',
+            'target_id' => $user->id,
+            'target_name' => $user->name,
+            'target_username' => $user->username ?? $user->email,
+            'target_nip' => $user->nip,
+            'target_role' => $user->roles->first()?->name ?? 'tanpa peran',
+        ], "Memulihkan akun pengguna yang sebelumnya diarsipkan: {$user->name}");
 
         return back()->with('status', "Akun pengguna {$user->name} berhasil dipulihkan dari arsip.");
+    }
+
+    private function assignableRoles(): Collection
+    {
+        return collect(UserRole::allowedCases());
+    }
+
+    private function ensureNotReservedByArchived(Request $request, ?int $ignoreId = null): void
+    {
+        foreach (['username' => 'Username', 'nip' => 'NIP', 'email' => 'Email'] as $field => $label) {
+            if (! $request->filled($field)) {
+                continue;
+            }
+            $q = User::onlyTrashed()->where($field, $request->input($field));
+            if ($ignoreId !== null) {
+                $q->where('id', '!=', $ignoreId);
+            }
+            if ($q->exists()) {
+                throw ValidationException::withMessages([
+                    $field => "{$label} ini telah dicadangkan oleh akun yang diarsipkan dan tidak dapat digunakan kembali.",
+                ]);
+            }
+        }
+    }
+
+    private function logUserActivity(?User $actor, ?User $subject, array $properties, string $message): void
+    {
+        $logger = activity('users')->causedBy($actor);
+        if ($subject !== null) {
+            $logger->performedOn($subject);
+        }
+        $logger->withProperties($properties)->log($message);
     }
 }

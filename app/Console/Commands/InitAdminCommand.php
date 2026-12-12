@@ -17,10 +17,10 @@ class InitAdminCommand extends Command
      * @var string
      */
     protected $signature = 'sipanda:init-admin 
-                            {--password= : Kata sandi untuk super_admin}
-                            {--password-file= : Berkas sementara yang memuat kata sandi super_admin}
+                            {--password= : Kata sandi untuk Admin awal}
+                            {--password-file= : Berkas sementara yang memuat kata sandi Admin}
                             {--institution= : Nama instansi Lapas}
-                            {--email=admin@sipanda.local : Email login super_admin}';
+                            {--email=admin@sipanda.local : Email login Admin}';
 
     protected $aliases = ['spion:init-admin'];
 
@@ -29,7 +29,7 @@ class InitAdminCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Inisialisasi basis data SIPANDA, migrasi tabel, dan pembuatan akun super_admin awal';
+    protected $description = 'Inisialisasi basis data SIPANDA, migrasi tabel, dan pembuatan akun Admin awal';
 
     /**
      * Jalankan perintah konsol artisan.
@@ -58,15 +58,15 @@ class InitAdminCommand extends Command
         $this->info('==> Menjalankan migrasi database...');
         Artisan::call('migrate', ['--force' => true], $this->output);
 
-        // 3. Jalankan ProductionSeeder untuk menginisialisasi 6 peran dan pengaturan instansi default
+        // 3. Jalankan ProductionSeeder untuk menginisialisasi peran dan pengaturan instansi default
         $this->info('==> Menyiapkan peran dan pengaturan sistem...');
         Artisan::call('db:seed', ['--class' => \Database\Seeders\ProductionSeeder::class, '--force' => true], $this->output);
 
         $role = Role::firstOrCreate(
-            ['name' => 'super_admin', 'guard_name' => 'web']
+            ['name' => \App\Enums\UserRole::ADMIN_SPION->value, 'guard_name' => 'web']
         );
 
-        // 4. Buat / perbarui pengguna super_admin
+        // 4. Buat / perbarui pengguna Admin awal
         $email = $this->option('email') ?: 'admin@sipanda.local';
         $password = null;
 
@@ -92,7 +92,7 @@ class InitAdminCommand extends Command
         $user = User::updateOrCreate(
             ['email' => $email],
             [
-                'name' => 'Super Administrator',
+                'name' => 'Administrator',
                 'username' => 'admin',
                 'password' => Hash::make($password),
                 'email_verified_at' => now(),
@@ -101,9 +101,7 @@ class InitAdminCommand extends Command
             ]
         );
 
-        if (!$user->hasRole('super_admin')) {
-            $user->assignRole($role);
-        }
+        $user->syncRoles([$role]);
 
         // 5. Perbarui nama instansi di .env bila disediakan
         if ($institution = $this->option('institution')) {
@@ -121,9 +119,9 @@ class InitAdminCommand extends Command
             }
         }
 
-        $this->info("==> Akun Super Administrator berhasil dibuat/diperbarui:");
+        $this->info("==> Akun Administrator berhasil dibuat/diperbarui:");
         $this->line("    Email : {$email}");
-        $this->line("    Role  : super_admin");
+        $this->line("    Role  : admin_spion (Admin)");
         if ($institution) {
             $this->line("    Lapas : {$institution}");
         }

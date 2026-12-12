@@ -9,7 +9,7 @@ use App\Models\Setting;
 use App\Services\QrCodeService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -40,6 +40,7 @@ class Index extends Component
     public bool $showDeleteModal = false;
 
     // Form Registrasi / Edit HP
+    #[Locked]
     public ?int $phoneId = null;
     public string $employee_id = '';
     public string $brand = '';
@@ -53,16 +54,18 @@ class Index extends Component
     public ?Phone $selectedPhone = null;
     public ?string $qrSvgUri = null;
 
-    // Modal Aksi Persetujuan / Pencabutan / Ganti QR
+    // Modal Aksi Pencabutan / Ganti QR
+    #[Locked]
     public ?int $actionTargetId = null;
     public ?Phone $actionTargetPhone = null;
-    public string $actionType = ''; // 'approve', 'reject', 'revoke', 'reissue'
+    public string $actionType = ''; // 'revoke', 'reissue'
     public string $actionReason = '';
 
     // Modal Pengaturan Batas Maksimal
     public int $maxPhonesLimit = 2;
 
     // Modal Hapus (Soft Delete)
+    #[Locked]
     public ?int $deletingPhoneId = null;
     public ?string $deletingDeviceName = null;
 
@@ -100,28 +103,12 @@ class Index extends Component
         ];
     }
 
-    public function updatingSearch(): void
+    public function updating(string $property): void
     {
-        $this->resetPage();
-        $this->deselectAll();
-    }
-
-    public function updatingFilterStatus(): void
-    {
-        $this->resetPage();
-        $this->deselectAll();
-    }
-
-    public function updatingFilterUnit(): void
-    {
-        $this->resetPage();
-        $this->deselectAll();
-    }
-
-    public function updatingPerPage(): void
-    {
-        $this->resetPage();
-        $this->deselectAll();
+        if (in_array($property, ['search', 'filterStatus', 'filterUnit', 'perPage'], true)) {
+            $this->resetPage();
+            $this->deselectAll();
+        }
     }
 
     /**
@@ -202,14 +189,16 @@ class Index extends Component
                 'imei' => trim($this->imei) ?: null,
                 'phone_number' => trim($this->phone_number) ?: null,
                 'qr_token' => $qrToken,
-                'status' => PhoneStatus::PENDING,
+                'status' => PhoneStatus::APPROVED,
+                'approved_by' => auth()->id(),
+                'approved_at' => now(),
                 'current_location' => 'outside',
                 'registered_at' => now(),
                 'notes' => trim($this->notes) ?: null,
             ]);
 
             $this->showFormModal = false;
-            $this->setFlash("Pendaftaran HP '{$phone->device_name}' berhasil diajukan dengan status Menunggu Persetujuan.", 'success');
+            $this->setFlash("Handphone '{$phone->device_name}' berhasil didaftarkan dan langsung aktif untuk pemindaian di Pos P2U.", 'success');
         } else {
             // Pembaruan data perangkat HP
             $phone = Phone::findOrFail($this->phoneId);
@@ -252,7 +241,7 @@ class Index extends Component
     }
 
     /**
-     * Eksekusi alur persetujuan, penolakan, pencabutan izin, atau penerbitan ulang token QR.
+     * Eksekusi pencabutan izin atau penerbitan ulang token QR.
      */
     public function executeAction(): void
     {
@@ -264,23 +253,6 @@ class Index extends Component
         $phone = Phone::with('employee')->findOrFail($this->actionTargetId);
 
         switch ($this->actionType) {
-            case 'approve':
-                $phone->status = PhoneStatus::APPROVED;
-                $phone->approved_by = auth()->id();
-                $phone->approved_at = now();
-                $phone->save();
-                $this->setFlash("Handphone '{$phone->device_name}' milik '{$phone->employee->full_name}' telah disetujui (Approved). Stiker QR kini aktif.", 'success');
-                break;
-
-            case 'reject':
-                $phone->status = PhoneStatus::REJECTED;
-                if (!empty($this->actionReason)) {
-                    $phone->notes = trim(($phone->notes ? $phone->notes . "\n" : '') . '[Ditolak: ' . $this->actionReason . ']');
-                }
-                $phone->save();
-                $this->setFlash("Pendaftaran handphone '{$phone->device_name}' ditolak.", 'error');
-                break;
-
             case 'revoke':
                 $phone->status = PhoneStatus::REVOKED;
                 if (!empty($this->actionReason)) {
@@ -293,8 +265,10 @@ class Index extends Component
             case 'reissue':
                 $oldToken = $phone->qr_token;
                 $newToken = Phone::generateUniqueToken();
+                $maskedOld = ! empty($oldToken) ? (substr($oldToken, 0, 10) . '****') : '-';
+                $maskedNew = substr($newToken, 0, 10) . '****';
                 $phone->qr_token = $newToken;
-                $phone->notes = trim(($phone->notes ? $phone->notes . "\n" : '') . "[Ganti QR: {$oldToken} -> {$newToken} pada " . now()->format('d/m/Y H:i') . ']');
+                $phone->notes = trim(($phone->notes ? $phone->notes . "\n" : '') . "[Ganti QR: {$maskedOld} -> {$maskedNew} pada " . now()->format('d/m/Y H:i') . ']');
                 $phone->save();
                 $this->setFlash("Token QR berhasil diganti dengan token baru ({$newToken}). Token lama otomatis tidak berlaku.", 'info');
                 break;
@@ -321,11 +295,11 @@ class Index extends Component
     {
         Gate::authorize('manage-phones');
         $this->validate([
-            'maxPhonesLimit' => ['required', 'integer', 'min:1', 'max:10'],
+            'maxPhonesLimit' => ['required', 'integer', 'min:1', 'max:5'],
         ], [
             'maxPhonesLimit.required' => 'Batas maksimal HP wajib diisi.',
             'maxPhonesLimit.min' => 'Batas minimal adalah 1 handphone per pegawai.',
-            'maxPhonesLimit.max' => 'Batas maksimal tidak boleh melebihi 10 handphone per pegawai.',
+            'maxPhonesLimit.max' => 'Batas maksimal tidak boleh melebihi 5 handphone per pegawai.',
         ]);
 
         Setting::set('max_phones_per_employee', $this->maxPhonesLimit, 'Batas maksimal jumlah handphone terdaftar per pegawai');
@@ -374,41 +348,37 @@ class Index extends Component
         $this->flashMessage = null;
     }
 
-    public function updatedSelectAll($value): void
+    private function filteredApprovedPhonesQuery()
     {
-        if ($value) {
-            // Jika filterStatus aktif dan bukan 'approved', batalkan seleksi massal
-            if (!empty($this->filterStatus) && $this->filterStatus !== 'approved') {
-                $this->selectedPhones = [];
-                $this->selectAll = false;
-                return;
-            }
-
-            $query = Phone::query()->approved();
-            if (!empty($this->filterUnit)) {
-                $query->whereHas('employee', fn ($q) => $q->where('unit', $this->filterUnit));
-            }
-            if (!empty($this->search)) {
-                $query->search($this->search);
-            }
-            $this->selectedPhones = $query->pluck('id')->map(fn($id) => (string)$id)->toArray();
-        } else {
-            $this->selectedPhones = [];
-        }
+        return Phone::query()->approved()
+            ->when(! empty($this->filterUnit), fn ($q) => $q->whereHas('employee', fn ($sq) => $sq->where('unit', $this->filterUnit)))
+            ->when(! empty($this->search), fn ($q) => $q->search($this->search));
     }
 
-    public function updatedSelectedPhones(): void
+    private function isNonApprovedFilter(): bool
     {
-        if (!empty($this->filterStatus) && $this->filterStatus !== 'approved') {
+        return ! empty($this->filterStatus) && strtoupper($this->filterStatus) !== PhoneStatus::APPROVED->value;
+    }
+
+    public function updatedSelectAll($value): void
+    {
+        if (! $value || $this->isNonApprovedFilter()) {
+            $this->selectedPhones = [];
             $this->selectAll = false;
             return;
         }
 
-        $approvedCount = Phone::query()->approved()
-            ->when(!empty($this->filterUnit), fn($q) => $q->whereHas('employee', fn($sq) => $sq->where('unit', $this->filterUnit)))
-            ->when(!empty($this->search), fn($q) => $q->search($this->search))
-            ->count();
+        $this->selectedPhones = $this->filteredApprovedPhonesQuery()->pluck('id')->map(fn ($id) => (string) $id)->toArray();
+    }
 
+    public function updatedSelectedPhones(): void
+    {
+        if ($this->isNonApprovedFilter()) {
+            $this->selectAll = false;
+            return;
+        }
+
+        $approvedCount = $this->filteredApprovedPhonesQuery()->count();
         $this->selectAll = $approvedCount > 0 && count($this->selectedPhones) >= $approvedCount;
     }
 
@@ -441,7 +411,6 @@ class Index extends Component
 
         // Statistik
         $totalPhones = Phone::count();
-        $totalPending = Phone::where('status', PhoneStatus::PENDING->value)->count();
         $totalApproved = Phone::where('status', PhoneStatus::APPROVED->value)->count();
         $totalRevokedOrRejected = Phone::whereIn('status', [PhoneStatus::REVOKED->value, PhoneStatus::REJECTED->value])->count();
         $currentLimit = Setting::maxPhonesPerEmployee();
@@ -450,12 +419,11 @@ class Index extends Component
         $employeesList = Employee::active()->orderBy('full_name')->get(['id', 'nip', 'full_name', 'position', 'unit']);
 
         // Daftar unit
-        $availableUnits = ['KPLP', 'Kamtib', 'Binadik', 'Giatja', 'Tata Usaha'];
+        $availableUnits = Employee::DEFAULT_UNITS;
 
         return view('livewire.phones.index', [
             'phones' => $phones,
             'totalPhones' => $totalPhones,
-            'totalPending' => $totalPending,
             'totalApproved' => $totalApproved,
             'totalRevokedOrRejected' => $totalRevokedOrRejected,
             'currentLimit' => $currentLimit,

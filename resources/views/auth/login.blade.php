@@ -90,12 +90,10 @@
                 <span class="text-slate-400 group-open:rotate-180 transition-transform duration-150">&darr;</span>
             </summary>
             <div class="mt-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 text-[11px] font-mono">
-                <div><strong class="text-slate-700">Super Administrator:</strong> superadmin</div>
-                <div><strong class="text-slate-700">Administrator SIPANDA:</strong> operator</div>
+                <div><strong class="text-slate-700">Admin:</strong> admin</div>
                 <div><strong class="text-slate-700">Petugas P2U:</strong> p2u</div>
-                <div><strong class="text-slate-700">Validator (Ka.KPLP):</strong> validator</div>
-                <div><strong class="text-slate-700">Pimpinan (Kalapas):</strong> kalapas</div>
-                <div class="text-slate-400 pt-1 italic font-sans">Kata sandi seluruh akun demo: PasswordSIPANDA2026!</div>
+                <div><strong class="text-slate-700">Kasubsi Keamanan:</strong> validator</div>
+                <div class="text-slate-400 pt-1 italic font-sans">Kata sandi seluruh akun demo: PasswordSPION2026!</div>
             </div>
         </details>
     </div>

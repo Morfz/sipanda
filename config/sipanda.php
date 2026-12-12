@@ -37,7 +37,7 @@ return [
 
     'post_name' => env('SIPANDA_POST_NAME', env('SPION_POST_NAME', 'Pos Pintu Utama (P2U)')),
 
-    'kakplp_title' => env('SIPANDA_KAKPLP_TITLE', 'Kepala Kesatuan Pengamanan Lapas (Ka.KPLP)'),
+    'kakplp_title' => env('SIPANDA_KAKPLP_TITLE', 'Kasubsi Keamanan'),
 
     'kalapas_title' => env('SIPANDA_KALAPAS_TITLE', 'Kepala Lembaga Pemasyarakatan'),
 

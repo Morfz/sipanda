@@ -55,7 +55,7 @@ class WhatsappService
             return;
         }
 
-        if (! Setting::whatsappNotifyScan()) {
+        if (! Setting::whatsappNotifyScan() && ! ($result->hasAnomaly() && Setting::whatsappNotifyAnomaly())) {
             return;
         }
 
@@ -176,40 +176,12 @@ class WhatsappService
         string $mimetype = 'application/pdf',
         ?string $overrideTo = null
     ): array {
-        $to = $overrideTo ?? $this->groupId;
-
-        if (empty($to)) {
-            return ['success' => false, 'error' => 'ID grup/nomor tujuan belum dikonfigurasi.'];
-        }
-
-        try {
-            $response = Http::withHeaders($this->buildHeaders())
-                ->timeout(30)
-                ->post("{$this->nodeUrl}/send", [
-                    'to'          => $to,
-                    'message'     => $message,
-                    'file_base64' => $fileBase64,
-                    'file_name'   => $fileName,
-                    'mimetype'    => $mimetype,
-                ]);
-
-            $data = $response->json();
-
-            if ($response->successful() && ($data['success'] ?? false)) {
-                return ['success' => true];
-            }
-
-            $error = $data['error'] ?? "HTTP {$response->status()}";
-            Log::warning("[WhatsApp] Gagal kirim dokumen: {$error}", ['to' => $to]);
-
-            return ['success' => false, 'error' => $error];
-        } catch (\Illuminate\Http\Client\ConnectionException $e) {
-            Log::warning('[WhatsApp] Service tidak terjangkau saat kirim dokumen', ['error' => $e->getMessage()]);
-            return ['success' => false, 'error' => 'Service WhatsApp tidak terjangkau. Pastikan service sudah berjalan.'];
-        } catch (\Throwable $e) {
-            Log::error('[WhatsApp] Galat kirim dokumen', ['error' => $e->getMessage()]);
-            return ['success' => false, 'error' => $e->getMessage()];
-        }
+        return $this->postSend([
+            'message'     => $message,
+            'file_base64' => $fileBase64,
+            'file_name'   => $fileName,
+            'mimetype'    => $mimetype,
+        ], $overrideTo, 30, 'kirim dokumen');
     }
 
     /**
@@ -257,7 +229,7 @@ class WhatsappService
     }
 
     /**
-     * Format teks pesan pengingat (reminder) validasi untuk Ka.KPLP / Validator.
+     * Format teks pesan pengingat (reminder) validasi untuk Kasubsi Keamanan / Validator.
      */
     public function formatValidatorReminderMessage(array $summaryData): string
     {
@@ -296,7 +268,7 @@ class WhatsappService
     }
 
     /**
-     * Kirim pesan pengingat validasi harian ke WhatsApp Ka.KPLP / Validator.
+     * Kirim pesan pengingat validasi harian ke WhatsApp Kasubsi Keamanan / Validator.
      *
      * @param array $summaryData
      * @param string|null $overrideTo
@@ -331,80 +303,68 @@ class WhatsappService
      */
     public function sendRaw(string $message, ?string $overrideTo = null): array
     {
-        $to = $overrideTo ?? $this->groupId;
+        return $this->postSend(['message' => $message], $overrideTo, $this->timeoutSeconds, 'kirim pesan');
+    }
 
+    /**
+     * Cek status koneksi service Node.js.
+     */
+    public function checkStatus(): array
+    {
+        return $this->getJson('status');
+    }
+
+    /**
+     * Ambil daftar grup yang diikuti akun bot WhatsApp.
+     */
+    public function getGroups(): array
+    {
+        return $this->getJson('groups');
+    }
+
+    private function postSend(array $payload, ?string $overrideTo, int $timeout, string $context): array
+    {
+        $to = $overrideTo ?? $this->groupId;
         if (empty($to)) {
             return ['success' => false, 'error' => 'ID grup/nomor tujuan belum dikonfigurasi.'];
         }
 
         try {
             $response = Http::withHeaders($this->buildHeaders())
-                ->timeout($this->timeoutSeconds)
-                ->post("{$this->nodeUrl}/send", [
-                    'to'      => $to,
-                    'message' => $message,
-                ]);
+                ->timeout($timeout)
+                ->post("{$this->nodeUrl}/send", ['to' => $to] + $payload);
 
             $data = $response->json();
-
             if ($response->successful() && ($data['success'] ?? false)) {
                 return ['success' => true];
             }
 
             $error = $data['error'] ?? "HTTP {$response->status()}";
-            Log::warning("[WhatsApp] Gagal kirim pesan: {$error}", ['to' => $to]);
+            Log::warning("[WhatsApp] Gagal {$context}: {$error}", ['to' => $to]);
 
             return ['success' => false, 'error' => $error];
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
-            Log::warning('[WhatsApp] Service tidak terjangkau — pesan diabaikan', ['error' => $e->getMessage()]);
+            Log::warning("[WhatsApp] Service tidak terjangkau saat {$context}", ['error' => $e->getMessage()]);
             return ['success' => false, 'error' => 'Service WhatsApp tidak terjangkau. Pastikan service sudah berjalan.'];
         } catch (\Throwable $e) {
-            Log::error('[WhatsApp] Galat tak terduga', ['error' => $e->getMessage()]);
+            Log::error("[WhatsApp] Galat {$context}", ['error' => $e->getMessage()]);
             return ['success' => false, 'error' => $e->getMessage()];
         }
     }
 
-    /**
-     * Cek status koneksi service Node.js.
-     *
-     * @return array{success: bool, status?: string, has_qr?: bool, error?: string}
-     */
-    public function checkStatus(): array
+    private function getJson(string $endpoint): array
     {
         try {
             $response = Http::withHeaders($this->buildHeaders())
                 ->timeout($this->timeoutSeconds)
-                ->get("{$this->nodeUrl}/status");
-
-            if ($response->successful()) {
-                return array_merge(['success' => true], $response->json() ?? []);
-            }
-
-            return ['success' => false, 'error' => "HTTP {$response->status()}"];
-        } catch (\Illuminate\Http\Client\ConnectionException) {
-            return ['success' => false, 'error' => 'Service WhatsApp tidak berjalan atau tidak terjangkau.'];
-        } catch (\Throwable $e) {
-            return ['success' => false, 'error' => $e->getMessage()];
-        }
-    }
-
-    /**
-     * Ambil daftar grup yang diikuti akun bot WhatsApp.
-     *
-     * @return array{success: bool, groups?: array<int, array{id: string, name: string, participants_count: int}>, error?: string}
-     */
-    public function getGroups(): array
-    {
-        try {
-            $response = Http::withHeaders($this->buildHeaders())
-                ->timeout($this->timeoutSeconds)
-                ->get("{$this->nodeUrl}/groups");
+                ->get("{$this->nodeUrl}/{$endpoint}");
 
             if ($response->successful()) {
                 return array_merge(['success' => true], $response->json() ?? []);
             }
 
             $data = $response->json();
+
             return ['success' => false, 'error' => $data['error'] ?? "HTTP {$response->status()}"];
         } catch (\Illuminate\Http\Client\ConnectionException) {
             return ['success' => false, 'error' => 'Service WhatsApp tidak berjalan atau tidak terjangkau.'];
